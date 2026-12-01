@@ -165,6 +165,74 @@ text = eng.transcribe(np.zeros(8, dtype=np.float32))
 assert text == "hola choom", text
 assert whisper.seen["beam_size"] == 5
 
+# Whisper also rests when the mic is ON but nothing was transcribed for sttIdleUnloadMin
+from stt_idle import stt_unload_reason, run_mic_test
+assert stt_unload_reason(1000, 600, 0, 500) == "", "used 500 s ago must stay"
+assert stt_unload_reason(1000, 600, 0, 399) == "stt-idle"
+assert stt_unload_reason(1000, 600, 0, 0) == "", "never used yet: unknown, keep"
+assert stt_unload_reason(1000, 600, 0, 100, busy=True) == "", "never while capturing"
+assert stt_unload_reason(1000, 600, 0, 100, wake_needs_whisper=True) == "", "whisper wake needs it"
+assert stt_unload_reason(1000, 0, 0, 1) == "", "0 minutes disables"
+assert stt_unload_reason(1000, 600, 300, 999) == "mic-idle", "mic off wins"
+
+logs.clear(); released.clear()
+eng = bare()
+eng.cfg["wakeWord"] = True
+eng._wake = object()           # openWakeWord is live: Whisper only transcribes commands
+eng._whisper = object()
+eng._stt_used_at = time.monotonic() - 11 * 60
+eng._maybe_unload_idle()
+assert eng._whisper is None, "idle STT kept Whisper"
+assert any(line.startswith("stt unloaded reason=stt-idle vram_free=") for line in logs), logs
+
+# ...but not when Whisper is the only wake word, nor while capturing, nor when recently used
+for tweak in ("nowake", "capturing", "recent"):
+    eng = bare()
+    eng.cfg["wakeWord"] = True
+    eng._wake = None if tweak == "nowake" else object()
+    eng._whisper = object()
+    eng._stt_used_at = time.monotonic() - (60 if tweak == "recent" else 11 * 60)
+    eng.capturing = tweak == "capturing"
+    eng._maybe_unload_idle()
+    assert eng._whisper is not None, tweak
+
+# a config push does not wake an idle-unloaded Whisper; real use (transcribe) does, and logs it
+logs.clear()
+eng = bare()
+eng.cfg["wakeWord"] = True
+eng._wake = object()
+eng._vad = object()
+eng._stt_error = ""
+eng._stt_loading = False
+eng._stt_idle = True
+loaded = []
+eng._load_whisper = lambda: loaded.append(1) or "whisper"
+eng.ensure_stt(True)
+assert eng._whisper is None and not loaded, "passive ensure reloaded Whisper"
+eng.ensure_stt()
+assert eng._whisper == "whisper" and loaded == [1]
+assert "stt reload after idle" in logs, logs
+assert eng._stt_idle is False and eng._stt_used_at > 0
+
+# Probar microfono: ~3 s of the live stream goes through the same transcribe
+eng = bare()
+assert run_mic_test(eng, 0.01)["error"] == "mic-off"
+eng.stream = object()
+eng.capturing = True
+assert run_mic_test(eng, 0.01)["error"] == "busy"
+eng.capturing = False
+heard = []
+eng.transcribe = lambda audio: heard.append(audio.size) or " hola capri "
+def feed():
+    while getattr(eng, "_test_buf", None) is None:
+        time.sleep(0.005)
+    for _ in range(4):
+        eng._test_buf.append(np.full(4000, 0.1, dtype=np.float32))
+threading.Thread(target=feed, daemon=True).start()
+result = run_mic_test(eng, 0.3)
+assert result["ok"] and result["text"] == "hola capri" and result["level"] > 0.05, result
+assert heard == [16000] and eng._test_buf is None
+assert run_mic_test(eng, 0.05)["error"] == "no-audio", "silence with no chunks"
 print("IDLE_UNLOAD_OK")
 `;
 

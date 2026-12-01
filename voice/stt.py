@@ -98,7 +98,8 @@ def native_runtime_module(err) -> str | None:
     return None
 
 class SttMixin:
-    def ensure_stt(self) -> None:
+    def ensure_stt(self, passive: bool = False) -> None:
+        # passive (config pushes): an idle-unloaded Whisper stays asleep until real mic use
         with self._stt_lock:
             if self._stt_loading:
                 # slow CPU: the first load takes minutes. Don't queue a second warmup behind it.
@@ -117,9 +118,13 @@ class SttMixin:
                     self._vad = S.EnergyVAD(self.wake_energy())
             if self._wake is None and self.cfg.get("wakeWord") and self.wake_mode() != "whisper":
                 self._wake = self._load_wake()
-            if self._whisper is None and not self._stt_error:
+            if self._whisper is None and not self._stt_error and not (passive and getattr(self, "_stt_idle", False)):
                 try:
+                    if getattr(self, "_stt_idle", False):
+                        S.log("stt reload after idle")
+                    self._stt_idle = False
                     self._whisper = self._load_whisper()
+                    self._stt_used_at = S.time.monotonic()
                 except Exception as err:
                     # keep the reason here: an exception escaping this executor was reported
                     # once as "Future exception was never retrieved" and every utterance
@@ -135,7 +140,10 @@ class SttMixin:
             with self._stt_lock:
                 self._stt_loading = False
 
-    def _unload_whisper(self) -> None:
+    def _unload_whisper(self, reason: str = "mic-idle") -> None:
+        if not reason:
+            return
+        self._stt_idle = reason == "stt-idle"
         with self._stt_lock:
             whisper = self._whisper
             self._whisper = None
@@ -146,7 +154,7 @@ class SttMixin:
             S.release_memory()
         except Exception:
             pass
-        S.log(f"stt unloaded reason=mic-idle vram_free={S.free_vram_mib()}")
+        S.log(f"stt unloaded reason={reason} vram_free={S.free_vram_mib()}")
 
     def _load_whisper(self):
         WhisperModel = S.import_whisper_model()
@@ -395,6 +403,8 @@ class SttMixin:
             if chunk is None:
                 break
             now = S.time.monotonic()
+            if getattr(self, "_test_buf", None) is not None:
+                self._test_buf.append(chunk)
             rms = float(S.np.sqrt(S.np.mean(S.np.square(chunk), dtype=S.np.float32)))
             if rms < 0.001 and self.stream_needed():
                 if not self._quiet_since:
@@ -521,6 +531,7 @@ class SttMixin:
 
     def transcribe(self, audio: S.np.ndarray) -> str:
         self.ensure_stt()
+        self._stt_used_at = S.time.monotonic()
         whisper = self._whisper
         if whisper is None:
             raise RuntimeError(self._stt_error or "whisper model unavailable")

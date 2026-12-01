@@ -24,31 +24,49 @@ const MUSIC_VALUES = ['pause', 'play', 'next', 'previous', 'up', 'down', 'mute',
 const TAG_NAMES = [...new Set([...MOODS, ...Object.keys(ALIAS), ...ACTION_KINDS])];
 
 // Told to her in the system prompt: the same closed list the parser accepts, built here so the
-// two can't drift.
-const ACTION_TAG_HELP = [
-  'Tus únicas acciones sobre la PC son etiquetas ocultas al inicio de tu respuesta (nunca las menciones):',
-  '[sleep], [wake], [minimize], [lock], [mic:on], [mic:off], [forget], [clip], [quit],',
-  '[open:<app>], [play:<canción>] o [play:hersong],',
-  `[music:${MUSIC_VALUES.join('|')}],`,
-  `[volume:${VOLUME_WORDS.join('|')}|0-100],`,
-  `[settings:${SETTINGS_PAGES.join('|')}],`,
-  `[theme:${THEME_VALUES.join('|')}],`,
-  `[info:${INFO_KINDS.join('|')}],`,
-  '[snip] / [pc:snip] solo si pidió explícitamente recortá/captura (nunca por mirá/ves mi pantalla),',
-  `[window:<app>|${WINDOW_POSITIONS.join('|')}] (ej. [window:Discord|left]),`,
-  `[files:<${FILE_KINDS.join('|')}>|<palabras>] (ej. [files:pdf|calculo]; solo abre la carpeta).`,
-  'Para un recordatorio o una alarma usá [remind:<fecha y hora ISO 8601 en la zona local que te dije>|<texto corto>],',
-  'por ejemplo [remind:2026-11-08T07:00:00-06:00|tomar agua] (suena a esa hora).',
-  'Si es un evento/reunión/cita ("mañana a las 8 tengo un evento"), avisá ANTES con un tercer campo en minutos:',
-  '[remind:2026-11-08T08:00:00-06:00|tengo un evento|60] (por defecto 60 = 1 h antes; si dice "avisame 2 horas antes", usá 120).',
-  'Al confirmar un evento, repetí la hora del evento Y la del aviso. Las horas relativas ("en media hora",',
-  '"mañana a las 8") calculalas desde la hora local de arriba.',
-  'Si arriba ya hay datos de batería/disco/RAM/IP, usalos (no inventes números). [info:…] es opcional.',
-  'En la respuesta visible escribí cantidades, tamaños e IPs con dígitos (el TTS los lee).',
-  'Solo esas se ejecutan; cualquier otra cosa es texto normal.',
-  'Nunca digas que ponés, abrís, cerrás o hacés algo si no incluiste la etiqueta correspondiente: sin etiqueta no pasó nada. Si no podés emitirla, no lo prometas.',
-].join(' ');
-
+// two can't drift. A skill that is off (config.skills) leaves its tags and notes out.
+function actionTagHelp(skills) {
+  const on = (key) => skills?.[key] !== false;
+  const tags = ['[sleep]', '[wake]', '[minimize]', '[lock]', '[mic:on]', '[mic:off]', '[forget]', '[clip]', '[quit]', '[open:<app>]'];
+  if (on('music')) tags.push('[play:<canción>] o [play:hersong]', `[music:${MUSIC_VALUES.join('|')}]`);
+  if (on('pcActions')) {
+    tags.push(
+      `[volume:${VOLUME_WORDS.join('|')}|0-100]`,
+      `[settings:${SETTINGS_PAGES.join('|')}]`,
+      `[theme:${THEME_VALUES.join('|')}]`,
+      `[info:${INFO_KINDS.join('|')}]`,
+      '[snip] / [pc:snip] solo si pidió explícitamente recortá/captura (nunca por mirá/ves mi pantalla)',
+      `[window:<app>|${WINDOW_POSITIONS.join('|')}] (ej. [window:Discord|left])`,
+      `[files:<${FILE_KINDS.join('|')}>|<palabras>] (ej. [files:pdf|calculo]; solo abre la carpeta)`,
+    );
+  }
+  const lines = [
+    'Tus únicas acciones sobre la PC son etiquetas ocultas al inicio de tu respuesta (nunca las menciones):',
+    `${tags.join(', ')}.`,
+  ];
+  if (on('reminders')) {
+    lines.push(
+      'Para un recordatorio o una alarma usá [remind:<fecha y hora ISO 8601 en la zona local que te dije>|<texto corto>],',
+      'por ejemplo [remind:2026-11-08T07:00:00-06:00|tomar agua] (suena a esa hora).',
+      'Si es un evento/reunión/cita ("mañana a las 8 tengo un evento"), avisá ANTES con un tercer campo en minutos:',
+      '[remind:2026-11-08T08:00:00-06:00|tengo un evento|60] (por defecto 60 = 1 h antes; si dice "avisame 2 horas antes", usá 120).',
+      'Al confirmar un evento, repetí la hora del evento Y la del aviso. Las horas relativas ("en media hora",',
+      '"mañana a las 8") calculalas desde la hora local de arriba.',
+    );
+  }
+  if (on('pcActions')) {
+    lines.push(
+      'Si arriba ya hay datos de batería/disco/RAM/IP, usalos (no inventes números). [info:…] es opcional.',
+      'En la respuesta visible escribí cantidades, tamaños e IPs con dígitos (el TTS los lee).',
+    );
+  }
+  lines.push(
+    'Solo esas se ejecutan; cualquier otra cosa es texto normal.',
+    'Nunca digas que ponés, abrís, cerrás o hacés algo si no incluiste la etiqueta correspondiente: sin etiqueta no pasó nada. Si no podés emitirla, no lo prometas.',
+  );
+  return lines.join(' ');
+}
+const ACTION_TAG_HELP = actionTagHelp();
 function normalizeMood(name) {
   const key = String(name || '').toLowerCase();
   if (ALIAS[key]) return ALIAS[key];
@@ -327,6 +345,6 @@ function createMoodStripper({ onText, onMood, onAction } = {}) {
 }
 
 module.exports = {
-  MOODS, ACTION_KINDS, ACTION_TAG_HELP, TOOL_LEAK_LINE,
+  MOODS, ACTION_KINDS, ACTION_TAG_HELP, actionTagHelp, TOOL_LEAK_LINE,
   normalizeMood, stripMoodTag, stripReplyTags, createMoodStripper, absorbToolCall,
 };

@@ -24,24 +24,25 @@ const { parseAppCommand, planAppCommand } = require('./app-command');
 const { isLookCommand } = require('./screen-look');
 
 /** First matching direct kind, or null (look is not direct — see classify). */
-function matchDirect(text, { apps = [], herSong, timeZone } = {}) {
+function matchDirect(text, { apps = [], herSong, timeZone, skills } = {}) {
+  const on = (key) => skills?.[key] !== false; // config.skills: a skill that is off never matches
   if (parseFixCommand(text)) return 'fix';
   if (parseNameCommand(text)) return 'name';
   if (isWhatsNewCommand(text)) return 'whatsNew';
   if (isAbilitiesCommand(text)) return 'abilities';
-  if (parseQuickSearch(text)) return 'search';
+  if (on('quickSearch') && parseQuickSearch(text)) return 'search';
   if (parseSystemCommand(text)) return 'system';
   if (isStopTtsCommand(text)) return 'stopTts';
-  if (parseReminderCommand(text, { timeZone })) return 'reminder';
-  const pc = parsePcCommand(text, { apps });
+  if (on('reminders') && parseReminderCommand(text, { timeZone })) return 'reminder';
+  const pc = on('pcActions') ? parsePcCommand(text, { apps }) : null;
   if (pc) {
     if (pc.kind === 'snip') return 'snip';
     if (pc.kind === 'window') return 'window';
     if (pc.kind === 'files') return 'files';
     return 'pc';
   }
-  if (parseQuickCommand(text)) return 'quick';
-  if (parseMusicCommand(text, { herSong, apps })) return 'music';
+  if (on('pcActions') && parseQuickCommand(text)) return 'quick';
+  if (on('music') && parseMusicCommand(text, { herSong, apps })) return 'music';
   if (isSleepCommand(text)) return 'sleep';
   if (isQuitCommand(text)) return 'quit';
   if (isClipCommand(text)) return 'clip';
@@ -53,15 +54,15 @@ function matchDirect(text, { apps = [], herSong, timeZone } = {}) {
   return null;
 }
 
-function isDirectCommand(text, apps = []) {
-  return Boolean(matchDirect(text, { apps }));
+function isDirectCommand(text, apps = [], skills) {
+  return Boolean(matchDirect(text, { apps, skills }));
 }
 
 /** Destination for a phrase: ladder kind, 'look', or 'llm'. */
 function classify(text, opts = {}) {
   const hit = matchDirect(text, opts);
   if (hit) return hit;
-  if (isLookCommand(text)) return 'look';
+  if (opts.skills?.screen !== false && isLookCommand(text)) return 'look';
   return 'llm';
 }
 

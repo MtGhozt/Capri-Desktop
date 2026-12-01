@@ -6,14 +6,18 @@ const path = require('node:path');
 const { spawn, spawnSync } = require('node:child_process');
 const { modelForProvider } = require('./chat-models');
 const { PROVIDERS } = require('./chat-providers');
+const { createIdleTimer, idleMs } = require('./idle-sleep');
 
 function defaultBin() {
   const name = process.platform === 'win32' ? 'lms.exe' : 'lms';
   return path.join(os.homedir(), '.lmstudio', 'bin', name);
 }
 
-function createLms({ loadConfig, onStatus }) {
-  let status = 'booting';
+// exists / run / probe / log are injectable so the idle sleep can be unit-tested.
+function createLms({
+  loadConfig, onStatus, exists = fs.existsSync, run: runOverride, probe: probeOverride, log = console.log,
+}) {
+  let status = 'booting'; // 'booting' | 'ready' | 'failed' | 'asleep' (idle: the model was released)
   let startedByCapri = false;
   let ready = null;
 
@@ -35,6 +39,7 @@ function createLms({ loadConfig, onStatus }) {
   }
 
   async function probe() {
+    if (probeOverride) return probeOverride();
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 1500);
     try {
@@ -47,7 +52,11 @@ function createLms({ loadConfig, onStatus }) {
     }
   }
 
-  function run(args, { timeoutMs = 60000, detached = false } = {}) {
+  function run(args, opts = {}) {
+    return (runOverride || spawnRun)(args, opts);
+  }
+
+  function spawnRun(args, { timeoutMs = 60000, detached = false } = {}) {
     const bin = binPath();
     return new Promise((resolve) => {
       let child;
@@ -92,7 +101,7 @@ function createLms({ loadConfig, onStatus }) {
   // Boots the local server if needed and loads the model: the shared half of start() and
   // reload().
   async function loadModel() {
-    if (!fs.existsSync(binPath())) {
+    if (!exists(binPath())) {
       emit('failed');
       return 'failed';
     }
@@ -132,6 +141,7 @@ function createLms({ loadConfig, onStatus }) {
   }
 
   function start() {
+    idle.start();
     ready = (async () => {
       const llm = cfg();
       if (llm.autoStart === false) {
@@ -153,19 +163,43 @@ function createLms({ loadConfig, onStatus }) {
     return ready;
   }
 
+  // Every use of the local model goes through here: it counts as activity, and a model that went
+  // to sleep is loaded again first.
   function whenReady() {
+    idle.touch();
+    if (status === 'asleep') return reload();
     return ready || Promise.resolve(status);
   }
 
+  const idleEnabled = () => idleMs(cfg().idleUnloadMin) > 0;
+
+  // Idle for llm.idleUnloadMin (30 by default): release RAM/VRAM, but only a model Capri loaded
+  // itself. Any failure just leaves it loaded.
+  async function sleep() {
+    if (!startedByCapri || status !== 'ready' || !idleEnabled() || !exists(binPath())) return false;
+    const out = await run(['unload', '--all'], { timeoutMs: 20000 });
+    if (!out.ok) return false;
+    status = 'asleep';
+    log('lms model released after idle');
+    return true;
+  }
+
+  const idle = createIdleTimer({
+    idleMs: () => idleMs(cfg().idleUnloadMin),
+    busy: () => status !== 'ready' || !startedByCapri,
+    onIdle: () => { sleep().catch(() => {}); },
+  });
+
   // The CLI is what boots it: no lms.exe, no local model to wait for.
   function installed() {
-    return fs.existsSync(binPath());
+    return exists(binPath());
   }
 
   function unload() {
+    idle.stop();
     if (!startedByCapri) return;
     const bin = binPath();
-    if (!fs.existsSync(bin)) return;
+    if (!exists(bin)) return;
     try {
       spawnSync(bin, ['unload', '--all'], { windowsHide: true, timeout: 12000, stdio: 'ignore' });
     } catch (err) {
@@ -177,7 +211,7 @@ function createLms({ loadConfig, onStatus }) {
   // unloading never freezes her window (it can take a few seconds).
   async function unloadAll() {
     const bin = binPath();
-    if (!fs.existsSync(bin)) return { ok: false, error: 'lms not found' };
+    if (!exists(bin)) return { ok: false, error: 'lms not found' };
     return run(['unload', '--all'], { timeoutMs: 20000 });
   }
 
@@ -188,6 +222,8 @@ function createLms({ loadConfig, onStatus }) {
     installed,
     unload,
     unloadAll,
+    sleep,
+    idleEnabled,
     status: () => status,
     get startedByCapri() { return startedByCapri; },
   };

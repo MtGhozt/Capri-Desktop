@@ -32,6 +32,7 @@ const { clipFolderLabel } = require('./clips');
 const { micActive } = require('./voice-config');
 const { cleanFixes } = require('./fixes');
 const { TYPE_LABEL } = require('./apps-config');
+const { normalizeSkills } = require('./skills');
 
 function createMenuState(deps) {
 
@@ -126,6 +127,7 @@ function createMenuState(deps) {
           minMinutes: Number(cfg.comments?.minMinutes) || 20,
           maxMinutes: Number(cfg.comments?.maxMinutes) || 40,
         },
+        skills: normalizeSkills(cfg.skills),
         behavior: {
           greetings: cfg.behavior?.greetings !== false,
           unlockGreeting: cfg.behavior?.unlockGreeting !== false,

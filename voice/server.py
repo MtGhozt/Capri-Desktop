@@ -181,6 +181,7 @@ from tts_runtime import (  # noqa: E402
     try_acquire_omni_lock,
 )
 
+from stt_idle import idle_reason, run_mic_test  # noqa: E402
 import wake as _wake_mod  # noqa: E402
 import stt as _stt_mod  # noqa: E402
 import tts_runtime as _tts_runtime_mod  # noqa: E402
@@ -465,10 +466,7 @@ class Engine(WakeMixin, SttMixin, TtsRuntimeMixin):
             if self._omni is not None or self._omni_loading:
                 self._want_tts = False
                 self._drop_tts("dormant-idle")
-        stt_limit = idle_unload_seconds(self.cfg.get("sttIdleUnloadMin"))
-        if stt_limit > 0 and self._mic_off_since and now - self._mic_off_since >= stt_limit:
-            if self._whisper is not None:
-                self._unload_whisper()
+        self._unload_whisper(idle_reason(self, now, idle_unload_seconds(self.cfg.get("sttIdleUnloadMin"))))
 
     def _as_id(self, raw) -> int:
         try:
@@ -625,8 +623,10 @@ async def session(ws, engine: Engine) -> None:
                         await asyncio.to_thread(preload_torch, log)
                     # STT loads in the background from boot: waiting here used to keep the
                     # control loop from answering a cached greet until Whisper was ready.
-                    asyncio.get_running_loop().run_in_executor(None, engine.ensure_stt)
+                    asyncio.get_running_loop().run_in_executor(None, engine.ensure_stt, True)
                     await asyncio.to_thread(engine.start_tts)
+            elif kind == "mic_test":
+                await ws.send(json.dumps(await asyncio.to_thread(run_mic_test, engine)))
             elif kind == "ptt_start":
                 await asyncio.to_thread(engine.request_ptt)
             elif kind == "follow_up":

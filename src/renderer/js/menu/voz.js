@@ -443,6 +443,23 @@ export function render(menu, state, ctx) {
   if (menu.expanded === 'fixes') body.append(fixPanel(menu, hearing, build));
   body.append(sensitivityRow(menu, hearing, build));
   body.append(talkKeyRow(menu, hearing, build, kbd));
+  action('Probar micrófono', {
+    value: menu.micTesting ? 'ESCUCHANDO…' : 'GRABAR 3 s',
+    onClick: async () => {
+      if (menu.micTesting) return;
+      menu.micTesting = true;
+      menu.micTestNote = 'Hablá ahora: grabo 3 segundos…';
+      menu.rerender();
+      try {
+        menu.micTestNote = (await menu.host.menuAction({ id: 'mic-test' }))?.message || '';
+      } catch {
+        menu.micTestNote = 'No pude probar el micrófono.';
+      }
+      menu.micTesting = false;
+      menu.rerender();
+    },
+  });
+  if (menu.micTestNote) body.append(build('div', 'appmenu__hint appmenu__mic-test', menu.micTestNote));
   selector('Pausa antes de cortar', {
     options: [
       { id: 'short', label: 'CORTA · 0.8 s' },

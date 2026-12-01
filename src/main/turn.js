@@ -31,6 +31,7 @@ const pcActions = require('./pc-actions');
 const { usesLms } = require('./chat-providers');
 const { parseQuickCommand, createQuickFlow } = require('./quick-command');
 const { runners } = require('./quick-run');
+const { skillOn } = require('./skills');
 
 function createTurn(deps) {
 
@@ -83,6 +84,7 @@ function createTurn(deps) {
   // Shared by chat:send and the splitter, so every part of "minimiza todo y ve a dormir" runs the
   // same detectors as when it is said alone.
   async function directCommand(line) {
+    const cfg = config.load(); // cfg.skills: a skill that is off skips its matcher below
     const fixOrder = parseFixCommand(line);
     if (fixOrder) {
       const done = goFixReply(fixOrder);
@@ -92,11 +94,11 @@ function createTurn(deps) {
     if (newName) return goNameReply(newName);
     if (isWhatsNewCommand(line)) return goWhatsNewReply();
     if (isAbilitiesCommand(line)) return goAbilitiesReply();
-    const searchOrder = parseQuickSearch(line);
+    const searchOrder = skillOn(cfg, 'quickSearch') ? parseQuickSearch(line) : null;
     if (searchOrder) return goSearchReply(searchOrder);
     const powerOrder = await getSystemFlow().command(line);
     if (powerOrder) return { ok: true };
-    const reminderOrder = parseReminderCommand(line, { timeZone: config.load().timeZone });
+    const reminderOrder = skillOn(cfg, 'reminders') ? parseReminderCommand(line, { timeZone: cfg.timeZone }) : null;
     if (reminderOrder) return goReminderReply(reminderOrder) || { ok: true };
     // stop speaking before system mute ("callate" ≠ silencio)
     if (isStopTtsCommand(line)) {
@@ -106,14 +108,14 @@ function createTurn(deps) {
     }
     // Weather/holiday questions go to the LLM with facts in temporalExtras; answerDirect is fallback only.
     // PC mute/theme/volume/snip/window before music so "silencio" / "poné modo oscuro" are not music.
-    const pcOrder = parsePcCommand(line, { apps: allApps() });
+    const pcOrder = skillOn(cfg, 'pcActions') ? parsePcCommand(line, { apps: allApps() }) : null;
     if (pcOrder) return pcReply(pcOrder);
-    const quickOrder = parseQuickCommand(line);
+    const quickOrder = skillOn(cfg, 'pcActions') ? parseQuickCommand(line) : null;
     if (quickOrder) return quick.command(quickOrder);
-    const musicOrder = parseMusicCommand(line, {
-      herSong: config.load().music?.herSong,
+    const musicOrder = skillOn(cfg, 'music') ? parseMusicCommand(line, {
+      herSong: cfg.music?.herSong,
       apps: allApps(),
-    });
+    }) : null;
     if (musicOrder) return musicReply(musicOrder);
     if (isSleepCommand(line)) return goSleepReply();
     if (quitFlow.pending) return answerQuit(line);
@@ -171,7 +173,7 @@ function createTurn(deps) {
       // While she's DORMANT any message wakes her first, as it always did.
       const segments = quitFlow.pending || state.overlayFolded
         ? null
-        : planMultiCommand(line, (part) => isDirectCommand(part, allApps()));
+        : planMultiCommand(line, (part) => isDirectCommand(part, allApps(), config.load().skills));
       if (segments) return endDirect(await runDirectSegments(segments));
       const direct = await directCommand(line);
       if (direct) return endDirect(direct);
@@ -179,7 +181,7 @@ function createTurn(deps) {
       let lookImage = null;
       let didLook = false;
       try {
-        if (isLookCommand(line)) {
+        if (skillOn(config.load(), 'screen') && isLookCommand(line)) {
           didLook = true;
           const cfgLook = config.load();
           if (!cfgLook.llm?.shareScreen) {

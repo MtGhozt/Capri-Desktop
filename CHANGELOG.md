@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.4.0
+
+### Actualizar con un clic (Bloque 1)
+
+- **Actualizar ahora:** Ajustes › Acerca de baja el instalador de la release de GitHub, verifica su SHA-256 (`SHA256SUMS.txt`, solo hosts de GitHub) y lo lanza al cerrar Capri. Si el hash no coincide, no se ejecuta.
+
+### Acciones rápidas sin modelo (Bloque 2)
+
+- **PC lenta, internet, inicio:** «mi PC anda lenta», «no me anda el internet», «qué se abre al iniciar» se contestan local con datos reales de Windows.
+- **Ventana perdida, brillo y ajustes:** «traé la ventana perdida», «subí el brillo», «abrí bluetooth».
+- **Liberar espacio y actualizar apps (`winget`):** siempre preguntan antes de tocar nada.
+
+### Robustez (Bloque 3)
+
+- **Overlay:** se recupera de un click-through trabado al arrancar y Ajustes no se destruye con campos sin guardar (voz propia, atajo, claves).
+
+### Sentir la PC, habilidades y reposo (Bloque 4)
+
+- **Sentir la PC:** cada ~20 s mira, sin modelo y sin salir de tu PC, si conectaste o sacaste auriculares/mando/celu, el cargador, CPU sostenida >90 % (2 lecturas) o batería <15 %. Dice una línea corta, con pausa por categoría (10 min dispositivos y cargador, 30 min CPU y batería). En pausa durante juegos / No molestar, DORMANT o mientras habla. Activada por defecto.
+- **Interruptores por habilidad:** Ajustes › Comportamiento: Música, Recordatorios, Acciones de PC, Búsquedas rápidas, Mirar la pantalla y Sentir la PC (`config.skills`, todo SÍ por defecto). Apagada, no corre su matcher ni su watcher y sus instrucciones salen del prompt del modelo (más chico y rápido).
+- **Whisper se duerme:** tras 10 min (`sttIdleUnloadMin`) sin transcribir se descarga, aunque el micro esté abierto (salvo que Whisper sea el único wake word); se recarga solo al próximo uso y ambos eventos quedan en `voice.log`.
+- **Modelo local en reposo:** el modelo de LM Studio que cargó Capri se descarga tras 30 min sin uso (`llm.idleUnloadMin`, 0 = nunca) y se vuelve a cargar con el próximo mensaje. Nunca toca uno que ya tenías cargado.
+- **Ajustes:** `Ctrl+F` filtra filas y secciones de todas las pestañas (Esc borra) y Oído y voz tiene «Probar micrófono»: graba ~3 s y muestra lo que Whisper oyó.
+- **«¿Qué sabés hacer?»:** suma diagnóstico/limpieza y Sentir la PC, y omite las habilidades apagadas.
+- **Tests:** pc-sense (cooldown y pausas), habilidades (matchers y prompt), temporizadores de reposo, búsqueda en Ajustes, probar micrófono y notas 0.4.0.
 ## 0.3.1
 
 ### Memoria

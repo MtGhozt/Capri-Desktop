@@ -272,7 +272,7 @@ function createReplies(deps) {
 
   // "¿qué sabés hacer?": the features that still exist, short and spoken, no model
   function goAbilitiesReply({ chat = true } = {}) {
-    const lines = abilitiesLines();
+    const lines = abilitiesLines(config.load().skills);
     const line = lines.length
       ? `Puedo hacer esto: ${lines.join(' ')}`
       : 'Todavía no tengo comandos cargados, choom.';

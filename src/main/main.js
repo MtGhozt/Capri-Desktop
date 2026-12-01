@@ -26,6 +26,8 @@ const { gameAppKey, windowedGameInFront } = require('./game-detect');
 const { detectAgents, pickAuto, openAgentIds, runAgent } = require('./agent-brain');
 const { renderSwitches, HINTS: RENDER_HINTS, SOFTWARE_CONFIRM } = require('./render-mode');
 const { createLms } = require('./lms');
+const { skillOn } = require('./skills');
+const { wirePcSense } = require('./pc-sense');
 const { createVoice } = require('./voice');
 const { createVoiceInstall, voiceInstallDir, hasNvidiaGpu } = require('./voice-install');
 const { VC_URL, VC_MESSAGE, missingVcRuntime } = require('./vc-runtime');
@@ -133,6 +135,7 @@ let gameMode = null;
 let gameWindow = null;
 const gameQuiet = createGameQuiet({ isActive: () => Boolean(gameMode?.locking?.()) });
 let reminders = null;
+let pcSense = null;
 let weather = null;
 let greeting = null;
 let whatsNewLines = null; // this boot's "what's new" lines, once only
@@ -758,61 +761,17 @@ const {
 
 // Every menu action, split by domain in menu-actions.js.
 const applyMenuAction = createMenuActions({
-  sendCommand,
-  playDemo,
-  toggleVisible,
-  updateConfig,
-  pickVoiceDir,
-  runVoiceInstall,
-  pickVoiceRefWav,
-  pickVoiceRefText,
-  saveVoiceRef,
-  clearVoiceRef,
-  setChatProvider,
-  reorderBrains,
-  setChatModel,
-  setChatKey,
-  probeChatFromMenu,
-  runUpdateCheck,
-  answerUpdatePrompt,
-  maybeOfferProfile,
-  answerProfilePrompt,
-  runDiagnostics,
-  armAutoLook,
-  doQuit,
-  connectSpotify,
-  disconnectSpotify,
-  fitOverlay,
+  sendCommand, playDemo, toggleVisible, updateConfig, pickVoiceDir, runVoiceInstall,
+  pickVoiceRefWav, pickVoiceRefText, saveVoiceRef, clearVoiceRef, setChatProvider, reorderBrains,
+  setChatModel, setChatKey, probeChatFromMenu, runUpdateCheck, answerUpdatePrompt,
+  maybeOfferProfile, answerProfilePrompt, runDiagnostics, armAutoLook, doQuit, connectSpotify,
+  disconnectSpotify, fitOverlay,
   rebuildTray: (...args) => rebuildTray(...args),
-  goMicReply,
-  goForgetReply,
-  pickProgram,
-  pickFolderOrFile,
-  addLink,
-  updateApp,
-  removeApp,
-  apps,
-  rescanApps,
-  promoteApp,
-  saveFix,
-  dropFix,
-  setShortcut,
-  askQuit,
-  answerQuit,
-  menuKeyboardOn,
-  goSleepReply,
-  goWakeReply,
-  commandReply,
-  goClipReply,
-  refreshSettingsMenu,
-  applyReminderEventMove,
-  reminderLabel,
-  runHooks,
-  assistants,
-  loginItemOptions,
-  userSoundsDir,
-  DEV,
-  getVoiceInstall: () => voiceInstall,
+  goMicReply, goForgetReply, pickProgram, pickFolderOrFile, addLink, updateApp, removeApp, apps,
+  rescanApps, promoteApp, saveFix, dropFix, setShortcut, askQuit, answerQuit, menuKeyboardOn,
+  goSleepReply, goWakeReply, commandReply, goClipReply, refreshSettingsMenu, applyReminderEventMove,
+  reminderLabel, runHooks, assistants, loginItemOptions, userSoundsDir, DEV,
+  getVoiceInstall: () => voiceInstall, getVoice: () => voice,
   getGameMode: () => gameMode,
   getGameWindow: () => gameWindow,
   getReminders: () => reminders,
@@ -1130,7 +1089,7 @@ function main() {
           } catch { /* offline / bad city: skip */ }
         }
         try {
-          bits.push(await pcActions.contextSnippet(user));
+          if (skillOn(cfg, 'pcActions')) bits.push(await pcActions.contextSnippet(user));
         } catch { /* PC probe failed: skip */ }
         return bits.filter(Boolean).join(' ');
       },
@@ -1155,6 +1114,7 @@ function main() {
     lms = createLms({
       loadConfig: () => config.load(),
       onStatus: (state) => overlay?.webContents.send('llm:boot', { state }),
+      log: (line) => logEvent(voiceLogPath(), `[capri] ${line}`),
     });
     lms.start();
     voiceInstall = createVoiceInstall({
@@ -1343,6 +1303,8 @@ function main() {
     });
     createTrayIcon();
     comments.start();
+    pcSense = wirePcSense({ config, state, sendCommand, speakLine, isGameActive: () => Boolean(gameMode?.active?.()), log: (line) => logEvent(voiceLogPath(), `[capri] ${line}`) });
+    pcSense.start();
     armAutoLook();
     reminders = createReminders({
       file: path.join(app.getPath('userData'), 'reminders.json'),
@@ -1460,6 +1422,7 @@ function main() {
     gameMode?.stop();
     reminders?.stop();
     comments?.stop();
+    pcSense?.stop();
     voice?.stop();
     lms?.unload();
   });

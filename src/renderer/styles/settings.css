@@ -18,3 +18,4 @@
 .appmenu__brain-table-grid{display:grid;grid-template-columns:1.1fr 1.2fr 1.2fr;gap:6px 10px;margin-top:6px;font:11px JetBrains,monospace;color:var(--muted)}
 .appmenu__brain-table-h{color:var(--accent);letter-spacing:.04em}
 .appmenu__brain-table-c{line-height:1.3}
+.settings__search{flex:0 1 280px;min-width:120px;margin:0 12px;padding:3px 8px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 80%,#000);color:#fff;font:12px JetBrains,monospace;-webkit-app-region:no-drag}.settings__search:focus{outline:1px solid var(--label)}.settings__search[hidden]{display:none}.appmenu__mic-test{color:var(--accent)}

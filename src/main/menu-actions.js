@@ -25,11 +25,12 @@ const { cleanName } = require('./name-command');
 const { copyErrorPayload } = require('./diagnose');
 const { normalizeTimeFormat, calendarUrl } = require('./reminders');
 const {
-  thresholdFromPct, wakeSensitivity,
+  thresholdFromPct, wakeSensitivity, micTestMessage,
 } = require('./hearing');
 const { voiceLogPath } = require('./log');
 const { PYTHON_URL } = require('./voice-install');
 const { VC_URL } = require('./vc-runtime');
+const { SKILLS } = require('./skills');
 
 const NOT_MINE = Symbol('not-mine');
 
@@ -91,6 +92,7 @@ function createMenuActions(deps) {
     userSoundsDir,
     DEV,
     getVoiceInstall,
+    getVoice,
     getGameMode,
     getGameWindow,
     getReminders,
@@ -145,6 +147,7 @@ function createMenuActions(deps) {
         break;
       case 'mic': goMicReply(Boolean(value), { chat: false }); break;
       case 'mic-device': updateConfig({ voice: { inputDevice: value } }); break;
+      case 'mic-test': return Promise.resolve(getVoice()?.micTest?.() ?? { ok: false, error: 'no-voice' }).then(micTestMessage);
       case 'wake-sensitivity':
         updateConfig({ voice: { wakeThreshold: thresholdFromPct(value) } }); // live: the sidecar gets the new config
         break;
@@ -450,6 +453,13 @@ function createMenuActions(deps) {
         return done
           ? { ok: true, message: `Borrado: ${done.text}.` }
           : { ok: false, message: 'No encontré ese recordatorio.' };
+      }
+      case 'skill': {
+        const key = String(value?.key || '');
+        if (!SKILLS.includes(key)) return { ok: false };
+        updateConfig({ skills: { [key]: Boolean(value?.on) } });
+        armAutoLook(); // the screen skill also owns the auto look watcher
+        break;
       }
       case 'comments': updateConfig({ comments: { enabled: Boolean(value) } }); break;
       case 'comments-range': updateConfig({ comments: {

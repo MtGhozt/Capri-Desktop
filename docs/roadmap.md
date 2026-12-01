@@ -1,4 +1,4 @@
-# Capri — Roadmap (actualizado 2026-11-10)
+# Capri — Roadmap (actualizado 2026-11-30)
 
 Upstream de referencia: mochiiwuff/capri-desktop v0.4.0 (`bde7b42`). Nunca push a upstream. Traer cosas por partes (port manual o cherry-pick), no merge completo.
 
@@ -15,6 +15,7 @@ Resumen de lo cerrado (el detalle está en el historial de git y en el CHANGELOG
 - **Fixes 0.2.x — Hecho:** 0.2.2 (aviso de VC++ faltante, barra "Cargando voz", "Modo juego" → "No molestar" + ayuda "?", OpenGL experimental, etiquetas de Mis apps); 0.2.4 (Diagnóstico en Acerca de con "Copiar detalles de error" y "Abrir log"); 0.2.5 (varios comandos en una frase, CLIs fuera del PATH, Spotify con más frases y reintentos, voz que cae a Kokoro en GPUs débiles y contexto sin charla vieja); 0.2.6 (hora local elegible, timers y recordatorios persistentes con aviso en burbuja y voz, primera descarga de voz explicada); **0.2.7 publicada** (`v0.2.7`: Gemini vuelve a `gemini-flash-lite-latest` y corrige configs guardadas, el modelo dice qué proveedor/modelo lo hace funcionar, CUDA forward-compatible para clonar voz, voz personalizada en 2 pasos claros, aviso hablado de recordatorios más firme si falla el TTS).
 - **0.2.8 — Hecho:** clima y feriados por ciudad (Open-Meteo + Nager.Date); recordatorios editables con aviso antes y formato 12h/24h; limpieza de Ajustes; clip sin NVIDIA (Xbox Game Bar / Win+Alt+G); "mirá mi pantalla" por el monitor de la ventana activa; fixes de instalación de voz y lock de voz clonada.
 - **0.3.1 — Hecho:** agregar recordatorios con fecha a Google Calendar sin login ni API (botón en Ajustes y comando por chat/voz con el enlace `action=TEMPLATE`); «¿qué sabés hacer?» / «ayuda» responde local con un resumen de sus comandos; búsquedas rápidas por voz en Google y Spotify (solo abren la búsqueda); Ajustes cierra y a los 60 s libera la RAM del renderer. Login real con OAuth queda como idea.
+- **0.4.0 — Hecho:** actualización con un clic (SHA-256), acciones rápidas sin modelo, Sentir la PC (dispositivos, cargador, CPU, batería), interruptores por habilidad, Whisper y modelo local de LM Studio en reposo, Ctrl+F y «Probar micrófono» en Ajustes. Detalle en el CHANGELOG.
 
 Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía corta por opción y leer el estado del juego.
 
@@ -59,13 +60,24 @@ Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía 
 - **Hecho:** Ajustes oculto 1 minuto se destruye para liberar RAM del renderer (se recrea al abrir); no se toca el overlay ni el chat; si hay edits sin guardar, no se destruye.
 - **Más adelante:** login real de Google (OAuth) para crear el evento sin abrir el navegador; por ahora queda como idea.
 
+### 0.4.0 — PC, habilidades y reposo (v0.4.0)
+
+- **Hecho (Bloque 1):** actualizar con un clic: instalador de GitHub verificado con SHA-256 (update-install.js).
+- **Hecho (Bloque 2):** acciones rápidas sin LLM (quick-command.js / quick-run.js): PC lenta, internet, inicio, ventana perdida, brillo, ajustes; liberar espacio y winget preguntan antes.
+- **Hecho (Bloque 3):** overlay recupera un click-through trabado al arrancar y Ajustes protege campos sin guardar.
+- **Hecho (Bloque 4):** Sentir la PC (pc-sense.js): poll de ~20 s sin modelo; dispositivos y cargador (pausa 10 min), CPU >90 % ×2 y batería <15 % (pausa 30 min); en pausa con juego/No molestar, DORMANT o hablando.
+- **Hecho (Bloque 4):** config.skills (skills.js): Música, Recordatorios, Acciones de PC, Búsquedas rápidas, Mirar la pantalla y Sentir la PC; apagada = sin matcher/watcher y sin sus instrucciones en el prompt.
+- **Hecho (Bloque 4):** reposo: Whisper se descarga a los 10 min sin transcribir y recarga perezosa (oice/stt_idle.py); el modelo de LM Studio que cargó Capri se descarga a los 30 min (idle-sleep.js, llm.idleUnloadMin).
+- **Hecho (Bloque 4):** Ajustes con Ctrl+F (filtra todas las pestañas, Esc borra) y «Probar micrófono» (~3 s, muestra lo que oyó Whisper).
+- **No verificado a ojo/oído:** hardware real (dispositivos, cargador, CPU), micrófono/Whisper, LM Studio, y la UI de Ajustes.
+
 ## Próximo, por prioridad
 
 ### P1 — Estabilidad (versiones chicas de fixes)
 
 - Probar el fix de "Mirá mi pantalla" en una PC con dos monitores (código ya en 0.2.8).
 - Que el wake word no interfiera con audífonos Bluetooth.
-- Actualización con un clic.
+- Actualización con un clic (hecho en 0.4.0).
 
 ### P2 — Que el chat haga cosas en la PC (idea de upstream `cb33e87`)
 

@@ -69,3 +69,17 @@ test('the same combo, however it is written', () => {
   assert.equal(sameCombo('Ctrl+Alt+C', 'Ctrl+Alt+V'), false);
   assert.equal(sameCombo('', ''), false);
 });
+
+test('Probar micrófono shows exactly what Whisper heard, or says why not', () => {
+  const { micTestMessage } = require('../src/main/hearing');
+  assert.deepEqual(micTestMessage({ ok: true, text: 'hola capri', level: 0.05 }), { ok: true, heard: 'hola capri', message: 'Whisper oyó: «hola capri»' });
+  assert.match(micTestMessage({ ok: true, text: '', level: 0.0004 }).message, /casi no capta/);
+  assert.match(micTestMessage({ ok: true, text: '', level: 0.05 }).message, /ninguna palabra/);
+  assert.match(micTestMessage({ ok: false, error: 'mic-off' }).message, /apagado/);
+  assert.match(micTestMessage({ ok: false, error: 'busy' }).message, /otra cosa/);
+  assert.match(micTestMessage({ ok: false, error: 'no-audio' }).message, /No llegó audio/);
+  assert.match(micTestMessage({ ok: false, error: 'no-voice' }).message, /voz/);
+  assert.match(micTestMessage({ ok: false, error: 'timeout' }).message, /tardó/);
+  assert.match(micTestMessage({ ok: false, error: 'boom' }).message, /boom/);
+  assert.equal(micTestMessage(null).ok, false);
+});

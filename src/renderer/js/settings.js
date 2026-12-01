@@ -1,5 +1,6 @@
 import { AppMenu, SETTINGS_TABS } from './menu.js';
 import { trackDirtyFields } from './settings-dirty.js';
+import { searchKeyStep } from './menu/search.js';
 
 const root = document.querySelector('#settings');
 const close = () => window.host.closeSettings();
@@ -26,10 +27,31 @@ window.capriSettingsHasUnsaved = () => Boolean(
   || (menu.voiceRefForm && String(menu.pendingRefText || '').trim())
   || hasDirtyFields(),
 );
+// Ctrl+F opens the search box (every tab at once); Esc clears it, and only then closes Ajustes.
+const search = document.querySelector('#settings-search');
+function setSearch(value) {
+  menu.searchQuery = value;
+  search.hidden = !value && document.activeElement !== search;
+  if (value && menu.view !== 'main') menu.view = 'main';
+  if (menu.lastState) menu.render(menu.lastState);
+}
+search.addEventListener('input', () => setSearch(search.value));
 window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape') {
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'f') {
     event.preventDefault();
-    menu.onEscape();
+    search.hidden = false;
+    search.focus();
+    search.select();
+  } else if (event.key === 'Escape') {
+    event.preventDefault();
+    if (searchKeyStep(event.key, search.value)) {
+      search.value = '';
+      search.hidden = true;
+      setSearch('');
+    } else {
+      search.hidden = true;
+      menu.onEscape();
+    }
   }
 });
 for (const tab of SETTINGS_TABS) {
@@ -39,6 +61,9 @@ for (const tab of SETTINGS_TABS) {
   button.addEventListener('click', () => {
     menu.settingsSection = tab.id;
     menu.view = tab.id === 'apps' ? 'apps' : 'main';
+    search.value = '';
+    search.hidden = true;
+    menu.searchQuery = '';
     nav.querySelector('.is-active')?.classList.remove('is-active');
     button.classList.add('is-active');
     menu.render(menu.lastState);

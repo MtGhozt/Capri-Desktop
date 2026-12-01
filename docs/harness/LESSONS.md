@@ -9,3 +9,4 @@ Only real mistakes that cost time. One line each: symptom → rule.
 - **`src/main/main.js` line-count ratchet:** `test/size-limits.test.js` fails if it grows. Put new logic in a new module; lower the number when you shrink it, never raise it.
 - **Overlay click-through:** after any focus/style/window change, restore `setIgnoreMouseEvents` or the overlay swallows clicks (or becomes stuck).
 - **Reminder dedupe on "sí":** confirming twice saved the same reminder twice. Dedupe in the pure helper (`test/reminders.test.js`).
+- **PowerShell edits:** double-quoted strings eat backticks and ${...} (mangled a JS template literal); edit with the StrReplace tool or single-quoted here-strings.

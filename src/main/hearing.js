@@ -126,7 +126,34 @@ function shortcutConflict(accel, combos, skipId = '') {
   return (combos || []).find(([id, combo]) => id !== skipId && sameCombo(combo, accel)) || null;
 }
 
+// Ajustes › Oído › Probar micrófono: what to show for the sidecar's answer (mic_test event).
+const MIC_TEST_ERRORS = {
+  'no-voice': 'La voz no está activa: abrí Ajustes › Oído y voz y revisá que haya voz instalada.',
+  'mic-off': 'El micrófono está apagado: activalo y probá de nuevo.',
+  busy: 'Estoy escuchando otra cosa: probá en un momento.',
+  'no-audio': 'No llegó audio del micrófono: revisá el dispositivo de entrada.',
+  timeout: 'Whisper tardó demasiado en cargar: probá de nuevo en un rato.',
+};
+
+function micTestMessage(result) {
+  if (!result?.ok) {
+    const error = String(result?.error || '');
+    return { ok: false, heard: '', message: MIC_TEST_ERRORS[error] || `No pude probar el micrófono: ${error || 'error desconocido'}.` };
+  }
+  const heard = String(result.text || '').trim();
+  if (heard) return { ok: true, heard, message: `Whisper oyó: «${heard}»` };
+  const quiet = Number(result.level) < 0.003;
+  return {
+    ok: true,
+    heard: '',
+    message: quiet
+      ? 'No oí nada: el micrófono casi no capta sonido (revisá el dispositivo de entrada).'
+      : 'Captó sonido pero ninguna palabra: hablá más cerca y probá de nuevo.',
+  };
+}
+
 module.exports = {
+  micTestMessage,
   SENS_MIN, SENS_MAX, SENS_STEP, DEFAULT_THRESHOLD,
   thresholdFromPct, pctFromThreshold, WAKE_LEVELS, wakeSensitivity,
   PAUSE_LEVELS, pauseBeforeCutMs,

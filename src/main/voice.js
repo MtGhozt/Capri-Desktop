@@ -144,6 +144,18 @@ function createVoice({ root, loadConfig, onEvent, markNoticeShown, missingVc = m
     emit({ type: 'vc-missing' });
   }
 
+  // Ajustes › Oído › Probar micrófono: the sidecar records ~3 s and answers with what Whisper heard.
+  let micTestDone = null;
+  function micTest() {
+    if (!ws || ws.readyState !== 1) return Promise.resolve({ ok: false, error: 'no-voice' });
+    if (micTestDone) return Promise.resolve({ ok: false, error: 'busy' });
+    return new Promise((resolve) => {
+      const timer = setTimeout(() => { micTestDone = null; resolve({ ok: false, error: 'timeout' }); }, 45_000);
+      micTestDone = (msg) => { clearTimeout(timer); micTestDone = null; resolve(msg); };
+      send({ type: 'mic_test' });
+    });
+  }
+
   function speakCfg() {
     return sidecarConfig(loadConfig(), { sleeping, wakeMuted });
   }
@@ -197,6 +209,7 @@ function createVoice({ root, loadConfig, onEvent, markNoticeShown, missingVc = m
         vcMissing();
         return;
       }
+      if (msg.type === 'mic_test') { micTestDone?.(msg); return; }
       emit(msg);
       if (msg.type === 'ready') {
         send({ type: 'config', ...speakCfg() });
@@ -421,6 +434,7 @@ function createVoice({ root, loadConfig, onEvent, markNoticeShown, missingVc = m
     },
     pttStop: () => send({ type: 'ptt_stop' }),
     followUp: (seconds) => send({ type: 'follow_up', seconds }),
+    micTest,
     push: send,
     speak: (text, id) => send({ type: 'speak', text, id }),
     speakFlush: (id) => send({ type: 'speak_flush', id }),

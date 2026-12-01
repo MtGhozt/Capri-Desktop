@@ -23,6 +23,7 @@ export function optimisticAct(app, id, value) {
     case 'unlock-greeting': cfg.behavior = { ...(cfg.behavior || {}), unlockGreeting: Boolean(value) }; return true;
     case 'caresses': cfg.behavior = { ...(cfg.behavior || {}), caresses: Boolean(value) }; return true;
     case 'music-dance': cfg.behavior = { ...(cfg.behavior || {}), musicDance: Boolean(value) }; return true;
+    case 'skill': cfg.skills = { ...(cfg.skills || {}), [value?.key]: Boolean(value?.on) }; return true;
     case 'app-fx': cfg.fx = { ...(cfg.fx || {}), apps: Boolean(value) }; return true;
     case 'scanlines': cfg.fx = { ...(cfg.fx || {}), scanlines: Boolean(value) }; return true;
     case 'time-zone': cfg.timeZone = value; return true;
@@ -47,7 +48,7 @@ export async function act(app, id, value) {
     || id === 'startup' || id === 'gaming-mode' || id === 'gaming-play' || id === 'drone-mode' || id === 'comments' || id === 'comments-range'
     || id === 'desktop-shortcut'
     || id === 'greetings' || id === 'unlock-greeting' || id === 'caresses' || id === 'music-dance'
-    || id === 'app-fx' || id === 'scanlines' || id === 'game-list'
+    || id === 'skill' || id === 'app-fx' || id === 'scanlines' || id === 'game-list'
     || id === 'time-zone' || id === 'time-format' || id === 'weather-place' || id === 'reminder-update' || id === 'reminder-delete';
   if (keep && app.open && optimisticAct(app, id, value)) {
     app.render(app.lastState);

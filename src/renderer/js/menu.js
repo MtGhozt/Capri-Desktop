@@ -27,6 +27,7 @@ import {
   helpPanel as makeHelpPanel,
 } from './menu/help.js';
 import { act as runAct, optimisticAct as runOptimisticAct } from './menu/actions.js';
+import { applySearch } from './menu/search.js';
 
 export { placeHelpPanel };
 
@@ -496,7 +497,7 @@ export class AppMenu {
   }
 
   filterSettingsBody(body) {
-    if (!this.settingsMode) return;
+    if (!this.settingsMode || applySearch(body, this.searchQuery)) return; // Ctrl+F searches every tab
     const groups = {
       model: ['model'], agents: ['agents'], memory: ['memory'], hearing: ['hearing'], apps: ['apps', 'apps-add', 'apps-found', 'apps-test'],
       bubble: ['bubble'], music: ['music'], shortcuts: ['shortcuts'], behavior: ['behavior'], reminders: ['reminders'],
@@ -518,23 +519,13 @@ export class AppMenu {
 
   // program or a link, and "Probar comando" (what she would do, done nothing).
 
-
-
-
   textInput(build, value, placeholder, max = 60) {
     return widgetTextInput(this, build, value, placeholder, max);
   }
 
-
-
-
   rerender() {
     if (this.open && this.lastState) this.render(this.lastState);
   }
-
-
-
-
 
   providerLabel(model, fallback) {
     return (model.providers || []).find((p) => p.id === model.provider)?.label || fallback;

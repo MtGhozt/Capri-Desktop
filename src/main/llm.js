@@ -7,7 +7,7 @@ const {
 } = require('./chat-providers');
 const { modelForProvider } = require('./chat-models');
 const { createStreamCleaner } = require('./chat-text');
-const { stripReplyTags, createMoodStripper, absorbToolCall, ACTION_TAG_HELP } = require('./mood-tag');
+const { stripReplyTags, createMoodStripper, absorbToolCall, actionTagHelp } = require('./mood-tag');
 const { userContentWithImage } = require('./screen-look');
 
 const HISTORY_LIMIT = 20; // ~10 user+assistant turns
@@ -153,7 +153,7 @@ function createLlm({
     const name = String(cfg.userName || '').trim();
     if (name) parts.push(`El usuario se llama ${name}; llamalo así de vez en cuando, sin abusar.`);
     parts.push('Si el mensaje es corto, ambiguo o parece dicho a otra persona, no inventes contexto: preguntá brevemente qué quiso decir o respondé algo neutro. Nunca supongas temas (código, juegos, etc.) que el usuario no mencionó en esta charla.');
-    parts.push(ACTION_TAG_HELP);
+    parts.push(actionTagHelp(cfg.skills));
     // her answer is shown in a terminal box and read out loud: markers would be spelled out
     if (cloud) parts.push('Responde en texto plano, sin Markdown, sin asteriscos ni listas; frases cortas para ser leídas en voz alta. Nada de etiquetas de seguridad ni de tu razonamiento.');
     // Screen images ride on the user turn (screen-look), not the system prompt.
@@ -173,7 +173,7 @@ function createLlm({
     const messages = [{ role: 'system', content: systemPrompt(cfg, cloud, id) }];
     messages.push(...history);
     if (freshComment) messages.push({ role: 'assistant', content: freshComment });
-    const fg = String(screenContext?.() || '').trim();
+    const fg = cfg.skills?.screen === false ? '' : String(screenContext?.() || '').trim();
     const text = image && fg ? `${user}\n\n(Ventana al frente: ${fg})` : user;
     messages.push({ role: 'user', content: userContentWithImage(text, image) });
     return messages;

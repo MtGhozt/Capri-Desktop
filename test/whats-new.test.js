@@ -182,3 +182,22 @@ test('"¿qué hay de nuevo?" is recognized, also with the wake word', () => {
     assert.equal(isWhatsNewCommand(text), false, text);
   }
 });
+
+test('0.4.0 has 4–6 short lines: update, quick actions, PC awareness, skills, idle sleep and Ajustes', () => {
+  const lines = notesFor('0.4.0');
+  assert.equal(Array.isArray(lines), true);
+  assert.ok(lines.length >= 4 && lines.length <= 6, String(lines.length));
+  for (const line of lines) assert.ok(line.length < 120, line);
+  const all = lines.join(' ');
+  assert.match(all, /clic|SHA/i);
+  assert.match(all, /lenta|internet|liberar/i);
+  assert.match(all, /auriculares|cargador|bater[ií]a/i);
+  assert.match(all, /habilidad/i);
+  assert.match(all, /micr[óo]fono/i);
+  assert.match(all, /Ctrl\+F/);
+});
+
+test('coming from 0.3.1 shows the 0.4.0 notes once; the same version says nothing', () => {
+  assert.deepEqual(bootNotes({ version: '0.4.0', lastSeenVersion: '0.3.1' }), notesFor('0.4.0'));
+  assert.equal(bootNotes({ version: '0.4.0', lastSeenVersion: '0.4.0' }), null);
+});

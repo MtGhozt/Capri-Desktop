@@ -46,3 +46,21 @@ test('the summary is 4–6 short lines covering the main abilities', () => {
   assert.match(all, /busc/i);
   assert.match(all, /juegos|No molestar/i);
 });
+
+test('0.4.0: mentions diagnostics/cleanup and PC awareness, within 6 short lines', () => {
+  const all = abilitiesLines().join(' ');
+  assert.match(all, /diagn[óo]stico|limpieza/i);
+  assert.match(all, /auriculares|cargador|bater[ií]a/i);
+});
+
+test('a skill that is off drops its line from the summary', () => {
+  const full = abilitiesLines();
+  const lean = abilitiesLines({ music: false, reminders: false, pcSense: false, quickSearch: false });
+  assert.ok(lean.length < full.length);
+  const all = lean.join(' ');
+  assert.doesNotMatch(all, /recordatorios|Spotify/i);
+  assert.doesNotMatch(all, /auriculares/i);
+  assert.doesNotMatch(all, /buscame/i);
+  assert.match(all, /PC/);
+  assert.deepEqual(abilitiesLines({ pcActions: true }), full);
+});

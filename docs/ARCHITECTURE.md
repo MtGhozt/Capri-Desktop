@@ -24,6 +24,9 @@ El estado mutable compartido está en `state.js`.
 | `updates.js` | Comprobación opcional de releases (nunca bloquea el arranque) y descarga del instalador con verificación SHA-256 (`SHA256SUMS.txt`), solo hosts de GitHub. |
 | `update-install.js` | Actualizar ahora: estado/progreso, lanza el instalador verificado y cierra Capri. |
 | `diagnose.js` | El informe de "Diagnóstico": sin rutas ni claves. |
+| `skills.js` | Interruptores por habilidad (`config.skills`: música, recordatorios, acciones de PC, búsquedas, pantalla, sentir la PC). Apagada: `direct-match.js` / `turn.js` no la matchean, `actionTagHelp` y el contexto del prompt la omiten, y sus watchers no corren. |
+| `pc-sense.js` | Sentir la PC: poll de ~20 s (PowerShell + `os.cpus`) de dispositivos, cargador, CPU y batería; decisiones puras (`diffSnapshots`, `senseStep`, `pickReaction`) y pausa por categoría; en pausa con juego/No molestar, DORMANT o hablando. Hardware real no verificado. |
+| `idle-sleep.js` | Temporizador de reposo puro (inyectable); `lms.js` lo usa para descargar el modelo que Capri cargó tras `llm.idleUnloadMin` (30) y recargarlo al próximo uso. |
 
 ## IPC
 
@@ -56,7 +59,7 @@ El estado mutable compartido está en `state.js`.
 | `command-text.js` | Normaliza el texto del chat o de Whisper: sin acentos, minúsculas, sin wake word. |
 | `chat-providers.js`, `chat-models.js` | Quién responde (LM Studio local o nube) y qué modelo se recuerda por proveedor. |
 | `llm.js` | Cliente compatible con OpenAI, streaming, visión y cancelación. |
-| `lms.js` | Hablar con LM Studio: cargar/descargar el modelo, estado, VRAM. |
+| `lms.js` | Hablar con LM Studio: cargar/descargar el modelo, estado, VRAM, y dormirlo tras inactividad (solo si lo cargó Capri). |
 | `chat-text.js` | Limpia la respuesta de la nube (clasificadores, Markdown, pensar en voz alta) antes de mostrarla o decirla. |
 | `mood-tag.js` | Etiquetas ocultas al inicio: `[calm]` elige la referencia de TTS, `[volume:…]`/`[pc:snip]` ejecutan una acción cerrada. |
 | `follow-up.js` | Si su respuesta termina en pregunta, el micro se abre unos segundos sin wake word. |
@@ -68,7 +71,7 @@ El estado mutable compartido está en `state.js`.
 1. **Voz.** El sidecar (Python, `voice/`) oye la wake word o el push-to-talk, transcribe con
    faster-whisper y manda `{type:'transcript', text, turn, stt}` por WebSocket a `127.0.0.1`.
    `server.py` es el shell (`Engine` + WebSocket); la lógica vive en mixins hermanos:
-   `wake.py` (wake/VAD), `stt.py` (mic/Whisper), `tts_runtime.py` (sintesis/OmniVoice).
+   `wake.py` (wake/VAD), `stt.py` (mic/Whisper), `stt_idle.py` (descarga de Whisper en reposo, 10 min, y «probar micrófono»), `tts_runtime.py` (sintesis/OmniVoice).
    Helpers compartidos: `heavy.py`, `greet.py`, `tts.py`, `tts_text.py`, `vram.py`.
 2. **Oído.** `voice.js` entrega el evento a `main.js`; `hearTranscript()` descarta alucinaciones
    del STT, aplica `hearing.fixes` (`fixes.js`) y quita la wake word (`command-text.js`).
@@ -121,7 +124,7 @@ El estado mutable compartido está en `state.js`.
 | `chat-settings.js` | Cerebro: proveedor, modelo, claves cifradas y el probe desde Ajustes. |
 | `offers.js` | Burbujas opcionales al arrancar: actualización en GitHub y perfil de hardware. |
 | `recommend-profile.js`, `assistants.js`, `agent-brain.js` | Perfiles sugeridos, agentes que vigila y usarlos como cerebro. |
-| `hearing.js` | Sensibilidad de la wake word y hotkey del push-to-talk. |
+| `hearing.js` | Sensibilidad de la wake word, hotkey del push-to-talk y el texto de «Probar micrófono» (`voice.micTest()` ↔ evento `mic_test` del sidecar). |
 | `game-detect.js`, `game-mode.js`, `game-quiet.js`, `game-window.js`, `game-comment.js` | Un juego a pantalla completa: bajarse de la GPU, no robar foco ni clics, comentar sólo con voz. |
 | `render-mode.js`, `renderer-recover.js` | Cómo se dibuja la ventana y qué hacer si el renderer cae. |
 | `vram.js` | VRAM en uso para el log de game mode. |
@@ -146,6 +149,7 @@ sección en el mismo orden DOM que antes.
 | `menu/agentes.js` | AGENTES. |
 | `menu/memoria.js` | MEMORIA Y PERSONALIDAD. |
 | `menu/apps.js` | entrada APPS, vista de tabla, escaneo, editor y enlaces. |
+| `menu/search.js` | Ctrl+F de Ajustes: filtro puro por texto (`searchVisibility`), Esc borra. |
 | `menu/comportamiento.js` | CLIPS, COMPORTAMIENTO (`render`) y toggles posteriores (`renderTail`, después de recordatorios en `menu.js`). |
 | `menu/recordatorios.js` | RECORDATORIOS y helpers de hora local. |
 | `menu/apariencia.js` | APARIENCIA y `pickRender`. |

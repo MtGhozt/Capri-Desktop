@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { app } = require('electron');
 const { PROVIDERS } = require('./chat-providers');
+const { normalizeSkills } = require('./skills');
 
 const DEFAULTS = {
   scale: 0.6,        // sprite scale, 0.6 ≈ 250px tall
@@ -40,6 +41,7 @@ const DEFAULTS = {
     contextLength: 8192,
     gpu: 'max',
     bootTimeoutMs: 120000,
+    idleUnloadMin: 30,       // LM Studio: release the model Capri loaded after this idle time (0 = never)
   },
   updates: {
     enabled: true,           // check GitHub Releases on boot (at most once / 24 h)
@@ -101,6 +103,7 @@ const DEFAULTS = {
     minMinutes: 20,          // shortest wait between two lines
     maxMinutes: 40,          // longest wait between two lines
   },
+  skills: normalizeSkills(), // per-skill switches (skills.js): all on until you turn one off
   behavior: {
     greetings: true,
     unlockGreeting: true,
@@ -304,6 +307,7 @@ function load() {
     gaming: { ...DEFAULTS.gaming, ...(saved.gaming || {}) },
     greeting: { ...DEFAULTS.greeting, ...(saved.greeting || {}) },
     comments: { ...DEFAULTS.comments, ...(saved.comments || {}) },
+    skills: { ...DEFAULTS.skills, ...(saved.skills || {}) },
     behavior: (() => {
       const behavior = { ...DEFAULTS.behavior, ...(saved.behavior || {}) };
       delete behavior.compact; // removed feature: ignore legacy config.json
@@ -385,6 +389,7 @@ function save(patch) {
     gaming: { ...DEFAULTS.gaming, ...(current.gaming || {}), ...(patch.gaming || {}) },
     greeting: { ...DEFAULTS.greeting, ...(current.greeting || {}), ...(patch.greeting || {}) },
     comments: { ...DEFAULTS.comments, ...(current.comments || {}), ...(patch.comments || {}) },
+    skills: { ...DEFAULTS.skills, ...(current.skills || {}), ...(patch.skills || {}) },
     behavior: (() => {
       const behavior = { ...DEFAULTS.behavior, ...(current.behavior || {}), ...(patch.behavior || {}) };
       delete behavior.compact;

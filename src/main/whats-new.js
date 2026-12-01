@@ -6,6 +6,13 @@
 const { normalizeCommandText } = require('./command-text');
 
 const NOTES = {
+  '0.4.0': [
+    'Actualizo con un clic: bajo el instalador, verifico su SHA-256 y listo.',
+    'Sin modelo: «mi PC anda lenta», internet, ventana perdida, brillo y liberar espacio (te pregunto antes).',
+    'Siento tu PC: te aviso si conectás auriculares o cargador, o si la CPU o la batería andan mal.',
+    'Habilidades con interruptor en Ajustes: apagá lo que no uses y el modelo lee menos.',
+    'Duermo oído y modelo local si no los usás. En Ajustes: «Probar micrófono» y Ctrl+F para buscar.',
+  ],
   '0.3.1': [
     'Recordatorios con fecha y hora: «agregalo a mi calendario» o el botón en Ajustes abren Google Calendar ya completado.',
     'Sin login ni API: se abre la página del evento en tu navegador; mis burbujas y avisos de voz siguen igual.',

@@ -13,6 +13,7 @@ const {
 } = require('./screen-look');
 const { supportsVision, isAgent, provider } = require('./chat-providers');
 const { logEvent, voiceLogPath } = require('./log');
+const { skillOn } = require('./skills');
 
 function createScreenCapture(deps) {
   const {
@@ -106,7 +107,7 @@ function createScreenCapture(deps) {
       autoLookTimer = null;
     }
     const cfg = config.load();
-    if (!cfg.llm?.autoLook || !cfg.llm?.shareScreen) return;
+    if (!cfg.llm?.autoLook || !cfg.llm?.shareScreen || !skillOn(cfg, 'screen')) return;
     autoLookTimer = setInterval(() => {
       void maybeAutoLook();
     }, 60_000);
@@ -117,7 +118,7 @@ function createScreenCapture(deps) {
     let idleSeconds = 0;
     try { idleSeconds = powerMonitor.getSystemIdleTime(); } catch { idleSeconds = 0; }
     if (!shouldAutoLook({
-      enabled: cfg.llm?.autoLook === true,
+      enabled: cfg.llm?.autoLook === true && skillOn(cfg, 'screen'),
       shareScreen: cfg.llm?.shareScreen === true,
       lastAt: lastAutoLookAt,
       intervalMs: AUTO_LOOK_MS,

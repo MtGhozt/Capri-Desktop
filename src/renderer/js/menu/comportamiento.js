@@ -1,6 +1,12 @@
 import { TIME_ZONE_OPTIONS, validTimeZone, resolvedTimeZone } from './widgets.js';
 import { textInput } from './widgets.js';
 
+// Habilidades: off = her matcher/watcher is skipped and the model's prompt leaves it out.
+const SKILL_ROWS = [
+  ['music', 'Música'], ['reminders', 'Recordatorios'], ['pcActions', 'Acciones de PC'],
+  ['quickSearch', 'Búsquedas rápidas'], ['screen', 'Mirar la pantalla'], ['pcSense', 'Sentir la PC'],
+];
+
 export function render(menu, state, ctx) {
   const { cfg } = state;
   const { section, action, toggle, selector, body, build } = ctx;
@@ -145,6 +151,17 @@ export function renderTail(menu, state, ctx) {
     labels: ['NO', 'SÍ'],
     onChange: (on) => menu.act('music-dance', on),
   });
+  const skillsHint = build('div', 'appmenu__hint', 'HABILIDADES: apagá lo que no uses. Capri deja de buscarlo y el modelo ya no lo lee (prompt más chico y rápido). «Sentir la PC» avisa si conectás o sacás auriculares/mando/celu, el cargador, CPU alta o batería baja.');
+  skillsHint.dataset.setting = 'behavior';
+  body.append(skillsHint);
+  for (const [key, label] of SKILL_ROWS) {
+    toggle(label, {
+      setting: 'behavior',
+      on: cfg.skills?.[key] !== false,
+      labels: ['NO', 'SÍ'],
+      onChange: (on) => menu.act('skill', { key, on }),
+    });
+  }
   action('Recomendar perfil para mi PC', {
     setting: 'behavior',
     onClick: () => menu.act('recommend-profile'),
