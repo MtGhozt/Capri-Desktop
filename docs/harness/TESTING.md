@@ -1,7 +1,7 @@
 # TESTING
 
 ## Run
-`pnpm test` runs `node --test test/*.test.js --test-force-exit` (built-in `node:test`, no framework). One file: `node --test test/foo.test.js`. Python tests (`test/test_*.py`) are driven by their JS wrappers where present (e.g. `voice-py.js`).
+`pnpm test` runs `node --test test/*.test.js --test-force-exit` (built-in `node:test`, no framework). One file: `node --test test/foo.test.js`. Voice (Python) logic is tested from JS tests that run Python through `test/voice-py.js`; `test/test_*.py` are not picked up by the glob.
 
 `pnpm test:e2e` is a Playwright smoke test; slow, needs a real Electron window, not part of the gate.
 
@@ -21,7 +21,7 @@ const assert = require('node:assert/strict');
 const { fn } = require('../src/main/<module>');
 test('does X', () => assert.equal(fn('in'), 'out'));
 ```
-3. Main/renderer helpers: same pattern; for source-shape checks see `main-source.js` / `menu-source.js`. Voice helpers: Python test in `test/` plus a JS wrapper using `voice-py.js`.
+3. Main/renderer helpers: same pattern; for source-shape checks see `main-source.js` / `menu-source.js`. Voice helpers: a `test/voice-*.test.js` that calls Python via `voice-py.js`.
 4. Bug fix: the test must fail before the fix.
 
 ## Not testable headlessly (report "not verified by eye/ear")
