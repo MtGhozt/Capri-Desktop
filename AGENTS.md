@@ -1,48 +1,42 @@
-# AGENTS.md — Capri Desktop (versión personal de Matias)
+# AGENTS.md — Capri Desktop
 
-Proyecto **privado y personal** (no se publica). Asistente de escritorio con el personaje Capri (Cyberpunk: Edgerunners 2). Base: fork de [mochiiwuff/capri-desktop](https://github.com/mochiiwuff/capri-desktop) (remote `upstream`). Referencia de lo que queremos lograr: el proyecto "Capri Desktop" de CursedMan (aún no publicado; ver `docs/referencia/` si existe).
+Capri, desktop companion (Project Capricorn / Edgerunners). Personal project of Matias; public releases at `MtGhozt/Capri-Desktop` (current: v0.3.1).
 
-Si algo no está claro, **pregunta**. Haz cambios quirúrgicos, simples y verificables.
+## Stack & scope
+- Electron + JS (CommonJS main, ESM renderer). **Windows-only.** Package manager: **pnpm**.
+- Python 3.11 voice sidecar in `voice/` (wake word, STT, TTS: OmniVoice with Kokoro fallback), talks to Electron over `127.0.0.1`.
+- LLM: Gemini (default) or any OpenAI-compatible endpoint (LM Studio local).
+- Architecture: `docs/ARCHITECTURE.md`. Plans/status: `docs/roadmap.md`. Do not duplicate them here.
 
-## Objetivo final
-- Overlay sin bordes, siempre encima.
-- Widget compacto `CAPRI // DORMANT` (estrella roja/verde con ojo azul) que se expande con glitch VHS (aberración cian/magenta) a una burbuja estilo terminal (borde cian con muescas, fuente monoespaciada, fondo negro).
-- Máquina de estados visible: `DORMANT → LISTENING → THINKING (decrypting ### %) → TALKING → ONLINE`.
-- Retrato de Capri animado con glitch mientras habla.
-- Chat por texto (`YOU > say something...`) y por voz ("Hello Capri").
-- Personalidad Cyberpunk (choom, gonk, nova), respuestas cortas, puede ser sarcástica.
-- Control de música: **Namida** (reproductor principal, datos en `%USERPROFILE%\.namida`) y Spotify como extra.
-- Reaccionar a lo que hacen mis agentes de código (Cursor y OpenCode).
+## Before starting
+1. Read this file, `docs/harness/LESSONS.md`, `docs/harness/TESTING.md`.
+2. Skim `docs/ARCHITECTURE.md` for the modules you will touch.
+3. `git status` and `git log --oneline -10`.
 
-## Stack
-- **App de escritorio:** Electron + JS (migrar gradualmente a TypeScript). Gestor de paquetes: **pnpm**.
-- **LLM:** LM Studio local, API compatible con OpenAI en `http://localhost:1235/v1` (chat completions con streaming). Modelo 3–8B en Q4.
-- **Voz (fase 3, proceso Python 3.11 aparte en `voice/`):** openWakeWord (wake word), Silero VAD, faster-whisper (STT, en CPU), TTS intercambiable con interfaz `speak(text) -> audio` (OmniVoice con voz clonada de Capri; Kokoro como fallback). Comunicación con Electron por WebSocket solo en `127.0.0.1`.
-- **Hardware:** RTX 4060 8 GB VRAM, 32 GB RAM, Ryzen 7 5700X3D, Windows 11. La VRAM es el límite: LLM + TTS en GPU, STT en CPU.
+## Hard rules
+- Windows-only; no cross-platform shims.
+- Never copy/merge code from mochiiwuff 0.4.4+ (PolyForm Noncommercial: ideas only). Keep `LICENSE`, `docs/THIRD_PARTY.md`, `CREDITS.md`.
+- Keep the Gemini default model at `gemini-flash-lite-latest`.
+- No game character control, input injection, or memory reading.
+- Never read browser/app secrets (cookies, tokens, password stores).
+- UTF-8 without BOM for every file.
+- Never claim Electron UI/voice/audio works unless verified; otherwise say "not verified by eye/ear".
+- Local commits only (Conventional Commits, English). Never push, never rewrite history.
+- Servers bind to `127.0.0.1` only. No telemetry.
 
-## Mapa del código heredado
-- `src/main/main.js` — ventana overlay, IPC (`overlay:interactive` ya existe).
-- `src/main/bridge.js` — servidor HTTP en `127.0.0.1:47823` (eventos de hooks). Rechaza peticiones con `Origin`.
-- `src/main/config.js` — config en `%APPDATA%\Capri\config.json`.
-- `src/renderer/js/` — `sprite.js` (retrato), `fx.js` (glitch/RGB shader), `panel.js` (panel de transmisión, base para la burbuja), `chip.js` (base para el widget DORMANT), `brain.js` (interpreta eventos de Claude Code), `voice.js` (sonidos Web Audio), `lines.js` (frases).
-- `hooks/capri-hook.js` — hook de Claude Code.
+## Token budget
+- Orchestrate multi-step prompts with pinned subagents: `capri-step` (mechanical/medium), `capri-hard` (hard/tricky).
+- Read narrow: `rg` and line ranges, not whole files.
+- No extra unrequested tests. Reports ≤10 lines.
 
-## Reglas
-- Todo local: nada de telemetría ni servicios externos salvo LM Studio local y, opcionalmente, Spotify.
-- Servidores solo en `127.0.0.1`. Si se agrega WebSocket, usar un token compartido.
-- No romper lo que ya funciona del upstream sin preguntar.
-- Código, nombres y commits en inglés; textos de la UI pueden estar en inglés/español.
-- Commits pequeños con Conventional Commits. No hacer push sin que yo lo pida.
+## Gate (every code commit)
+`pnpm test` green (includes architecture, size-ratchet, intent-collision tests).
 
-## Fases
-1. **Chat por texto + LM Studio** (actual) — ver `PROMPT-FASE-1.md`.
-2. **(actual, ver `PROMPT-FASE-2.md`)** Widget DORMANT + transición glitch + máquina de estados completa.
-3. Voz: wake word, STT, TTS con voz clonada.
-4. Música: Namida (now playing, play/pause/next, "pon X") y Spotify (Web API, requiere Premium).
-5. Adaptadores para Cursor (`~/.cursor/hooks.json`) y OpenCode (plugin), usando como referencia el diseño de clawd-on-desk (AGPL: no copiar código).
-## LM Studio (verificado 25-oct-2026)
-- Servidor: `http://localhost:1235/v1` (en esta PC LM Studio levantó en el puerto **1235**, no 1234). Hacerlo configurable en config.js.
-- Modelo: `google/gemma-4-e2b` (Q4_K_M, ~2.9 GB en VRAM con contexto 8192; respuestas en ~0.4 s). Alternativa más lista pero pesada: `google/gemma-4-e4b` (~4.5 GB). Windows y otras apps ya usan ~2.2 GB de VRAM.
-- **Enviar `"reasoning_effort": "none"`** en cada request: Gemma 4 piensa por defecto y gasta tokens/latencia. Con eso responde en ~2-3 s.
-- Arrancar desde terminal: `lms server start` y `lms load google/gemma-4-e2b --context-length 8192 --gpu max -y` (lms está en `%USERPROFILE%\.lmstudio\bin\lms.exe`).
-- VRAM: con E2B cargado se usan ~5.1 GB de 8, quedan ~3 GB para el TTS de voz (OmniVoice ~2 GB). El backend del LLM debe ser intercambiable (cualquier endpoint compatible con OpenAI) para poder usar un modelo en la nube más adelante.
+## TDD loop
+- **Bug:** write a failing `node:test` first, watch it fail, fix with the smallest change, run `pnpm test`.
+- **Feature:** parsing/state/decision logic in pure functions, tested; keep Electron/IPC/DOM wiring thin.
+- Anything needing real Electron/Windows/audio/GPU: report "not verified by eye/ear".
+
+## After every task
+- Add a line to `docs/harness/LESSONS.md` only for real mistakes that cost time.
+- Update `docs/ARCHITECTURE.md` or `docs/roadmap.md` if you changed what they describe.

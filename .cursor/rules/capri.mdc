@@ -1,0 +1,7 @@
+---
+description: Capri Desktop harness
+alwaysApply: true
+---
+- Follow `AGENTS.md` (stack, hard rules, TDD loop) and read `docs/harness/LESSONS.md` before starting.
+- Token budget: orchestrate with pinned subagents `capri-step` / `capri-hard`, read narrow with `rg`/line ranges, no unrequested tests, reports ≤10 lines.
+- Gate: `pnpm test` must be green before every code commit. Local commits only; never push.
