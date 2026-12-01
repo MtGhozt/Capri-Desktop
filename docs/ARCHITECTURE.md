@@ -21,7 +21,8 @@ El estado mutable compartido está en `state.js`.
 | `user-files.js` | Persona y memoria editables en `userData`, copiadas la primera vez. |
 | `windows.js`, `rects.js` | Posición de las otras ventanas (PowerShell + Win32), convertida a coordenadas del overlay. |
 | `bridge.js` | Servidor HTTP local `127.0.0.1:47823`; los hooks POSTean ahí. |
-| `updates.js` | Comprobación opcional de releases; nunca bloquea el arranque. |
+| `updates.js` | Comprobación opcional de releases (nunca bloquea el arranque) y descarga del instalador con verificación SHA-256 (`SHA256SUMS.txt`), solo hosts de GitHub. |
+| `update-install.js` | Actualizar ahora: estado/progreso, lanza el instalador verificado y cierra Capri. |
 | `diagnose.js` | El informe de "Diagnóstico": sin rutas ni claves. |
 
 ## IPC

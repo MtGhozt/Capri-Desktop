@@ -7,6 +7,7 @@ const { app, shell } = require('electron');
 
 const config = require('./config');
 const { checkForUpdate } = require('./updates');
+const { setAvailable, installUpdate } = require('./update-install');
 const {
   recommendProfile, detectHardware, hardwareFingerprint, shouldOfferBubble,
   applyPatch, bubbleLine, matchesConfig,
@@ -22,6 +23,11 @@ function createOffers(deps) {
 
   let pendingUpdate = null;
   let pendingProfile = null;
+
+  function askUpdate(update, text) {
+    pendingUpdate = update;
+    sendCommand('update-ask', { text, version: update.version, url: update.url });
+  }
 
   async function runUpdateCheck({ force = false } = {}) {
     const cfg = config.load();
@@ -42,19 +48,21 @@ function createOffers(deps) {
       return force ? { ok: true, message: 'Ya estás al día.' } : { ok: true };
     }
     pendingUpdate = result.update;
-    sendCommand('update-ask', {
-      text: `¡Salió Capri v${result.update.version}! ¿Querés actualizar?`,
-      version: result.update.version,
-      url: result.update.url,
-    });
+    setAvailable(result.update);
+    askUpdate(result.update, `¡Salió Capri v${result.update.version}! ¿Querés actualizar?`);
     return { ok: true, update: result.update };
   }
 
-  function answerUpdatePrompt(value) {
+  async function answerUpdatePrompt(value) {
     const update = pendingUpdate;
     pendingUpdate = null;
     const answer = String(value || '');
-    if (answer === 'yes' && update?.url) {
+    if (answer === 'yes' && update?.installerUrl) {
+      const res = await installUpdate({ notify: (text) => sendCommand('line', { badge: 'UPDATE', text, hold: 6000 }) });
+      if (!res.ok) askUpdate(update, res.message); // buttons again: retry or open the release page
+      return res;
+    }
+    if ((answer === 'yes' || answer === 'page') && update?.url) {
       shell.openExternal(update.url);
       return { ok: true };
     }

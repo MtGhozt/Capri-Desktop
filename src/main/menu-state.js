@@ -16,6 +16,7 @@ const {
 } = require('./chat-providers');
 const { gameAppKey } = require('./game-detect');
 const { aboutInfo } = require('./about');
+const { status: updateStatus } = require('./update-install');
 const { detectAgents } = require('./agent-brain');
 const { modelForProvider } = require('./chat-models');
 const { parseRenderMode, HINTS: RENDER_HINTS, SOFTWARE_CONFIRM } = require('./render-mode');
@@ -204,6 +205,7 @@ function createMenuState(deps) {
         enabled: cfg.updates?.enabled !== false,
         skippedVersion: String(cfg.updates?.skippedVersion || ''),
         lastCheck: Number(cfg.updates?.lastCheck) || 0,
+        ...updateStatus(),
       },
       apps: extra.light ? { list: [] } : appsMenuState(),
       agents: extra.light ? [] : assistants.statusAll(),

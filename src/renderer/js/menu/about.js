@@ -100,7 +100,34 @@ export function aboutPanel(menu, state, { build }) {
     await menu.refresh();
   });
   upd.append(toggle);
-  upd.append(build('div', 'appmenu__hint', 'Como máximo una vez cada 24 h. Si hay release nuevo, te pregunta; Sí abre la página (no instala sola).'));
+  if (updates.available) {
+    const v = updates.available;
+    const now = build('button', 'appmenu__toggle-btn is-active', updates.busy ? 'Actualizando…' : `Actualizar ahora (v${v.version})`);
+    now.type = 'button';
+    now.dataset.state = 'on';
+    now.disabled = Boolean(updates.busy);
+    now.addEventListener('click', async (e) => {
+      e.stopPropagation();
+      now.disabled = true;
+      const timer = setInterval(async () => {
+        const s = await menu.host.menuAction({ id: 'update-status' }).catch(() => null);
+        if (s?.text) { menu.probeNote = s.text; menu.render(menu.lastState); }
+      }, 500);
+      const res = await menu.host.menuAction({ id: 'update-install' }).catch(() => null);
+      clearInterval(timer);
+      menu.probeNote = res?.message || 'No pude actualizar.';
+      await menu.refresh();
+    });
+    upd.append(now);
+    const page = build('button', 'appmenu__toggle-btn', 'Abrir página del release');
+    page.type = 'button';
+    page.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.host.menuAction({ id: 'open-url', value: v.url }).catch(() => {});
+    });
+    upd.append(page);
+  }
+  upd.append(build('div', 'appmenu__hint', 'Como máximo una vez cada 24 h. Si hay release nuevo, te pregunta; Actualizar ahora descarga, verifica el SHA-256 y abre el instalador.'));
   wrap.append(upd);
 
   if (menu.probeNote) {

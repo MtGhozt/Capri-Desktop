@@ -16,6 +16,7 @@ const { provider, isCloud } = require('./chat-providers');
 const { consentNotice } = require('./screen-look');
 const { patchGamingApps } = require('./game-detect');
 const { isAllowedOpenUrl } = require('./about');
+const { installUpdate, status: updateStatus } = require('./update-install');
 const { detectAgents } = require('./agent-brain');
 const { parseRenderMode } = require('./render-mode');
 const { COMMENT_WARN, normalizeGamingMode } = require('./game-comment');
@@ -291,6 +292,10 @@ function createMenuActions(deps) {
         return { ok: true };
       case 'check-updates':
         return runUpdateCheck({ force: true });
+      case 'update-install':
+        return installUpdate();
+      case 'update-status':
+        return updateStatus();
       case 'update-answer':
         return answerUpdatePrompt(value);
       case 'recommend-profile':

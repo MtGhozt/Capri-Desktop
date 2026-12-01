@@ -209,14 +209,15 @@ export function wireCommands({
           line: cmd.text,
           hold: null,
           actions: [
-            { id: 'update-yes', label: 'Sí', primary: true },
+            { id: 'update-yes', label: 'Actualizar ahora', primary: true },
+            { id: 'update-page', label: 'Abrir página' },
             { id: 'update-later', label: 'Más tarde' },
             { id: 'update-skip', label: 'Saltar esta versión' },
           ],
         });
         panel.onAction = (id) => {
-          if (id === 'update-yes' || id === 'update-later' || id === 'update-skip') {
-            const map = { 'update-yes': 'yes', 'update-later': 'later', 'update-skip': 'skip' };
+          if (id === 'update-yes' || id === 'update-page' || id === 'update-later' || id === 'update-skip') {
+            const map = { 'update-yes': 'yes', 'update-page': 'page', 'update-later': 'later', 'update-skip': 'skip' };
             host.menuAction({ id: 'update-answer', value: map[id] }).catch(() => {});
             panel.onAction = prevAction;
             panel.hide();
