@@ -1,0 +1,241 @@
+'use strict';
+
+// Offline PC quick actions (no LLM): diagnostics (slow PC, internet, startup apps), safe fixes
+// (lost window, brightness, Bluetooth/Sound settings) and two things that change the system
+// (clean temp + recycle bin, winget upgrade), which ALWAYS wait for a "sí" (app-confirm flow).
+// Parsing and formatting are pure; the real Windows work is injected as `run` (see quick-run.js).
+
+const { normalizeCommandText } = require('./command-text');
+const { createConfirm } = require('./app-confirm');
+
+const ORDERS = [
+  ['topProcesses', /^(?:por que )?(?:(?:esta|anda|va) (?:tan |muy )?(?:lent[ao]|trabad[ao]) (?:mi |la |el )?(?:pc|compu|computadora|maquina)|(?:mi |la )?(?:pc|compu|computadora|maquina) (?:esta|anda|va) (?:tan |muy )?(?:lent[ao]|trabad[ao]))$/],
+  ['topProcesses', /^(?:que|quien) (?:esta )?consum(?:iendo|e) (?:mas|todo)(?: (?:recursos|ram|memoria|cpu|procesador))?$/],
+  ['internet', /^(?:no me (?:anda|funciona|va|carga) (?:el |la )?(?:internet|wifi|wi fi|red|conexion)|no (?:anda|funciona|hay|tengo) (?:el |la )?(?:internet|wifi|wi fi|conexion)|(?:se cayo|esta caido) (?:el |la )?(?:internet|wifi|wi fi|conexion)|(?:revisa|chequea|verifica|proba|checa)(?:me)? (?:el |la |mi )?(?:internet|wifi|wi fi|red|conexion))$/],
+  ['startup', /^(?:que se abre al iniciar(?: windows| la pc| la compu)?|(?:apps|aplicaciones|programas) de inicio|que (?:apps|programas|aplicaciones) (?:se abren|arrancan|inician) al (?:iniciar|arrancar|prender)(?: windows| la pc)?|que arranca con (?:windows|la pc))$/],
+  ['offscreen', /^(?:(?:trae|traeme|traer|recupera|rescata)(?:me)? (?:la |las |esa )?)?ventanas? (?:perdidas?|fuera de (?:la )?pantalla)$/],
+  ['cleanup', /^(?:libera(?:me)? espacio(?: en (?:el )?disco)?|limpia(?:me)? (?:los |mis )?(?:temporales|archivos temporales|temp))$/],
+  ['winget', /^actualiza(?:me)? (?:mis |las |todas las )?(?:apps|aplicaciones|programas)$/],
+];
+
+const BRIGHT_UP = /^(?:(?:sube|subi|aumenta)(?:le)?(?: el)? brillo(?: de la pantalla)?|mas brillo)$/;
+const BRIGHT_DOWN = /^(?:(?:baja|bajale|reduce)(?: el)? brillo(?: de la pantalla)?|menos brillo)$/;
+const BRIGHT_SET = /^(?:pon(?:e|me|eme)? )?(?:el )?brillo(?: a| al| en)? (\d{1,3})$/;
+const SETTINGS_OPEN = /^(?:abri|abre|abrime|abreme|mostrame|muestrame) (?:la |el |los |las )?(?:(?:configuracion|ajustes|panel|opciones) (?:de |del )?(?:la )?)?(bluetooth|salida de sonido|salida de audio|sonido|audio)$/;
+const SETTINGS_URI = { bluetooth: 'ms-settings:bluetooth', sound: 'ms-settings:sound', startup: 'ms-settings:startupapps', display: 'ms-settings:display' };
+
+/** { kind, … } for a quick action phrase, or null (it's for another command or the model). */
+function parseQuickCommand(text) {
+  const n = normalizeCommandText(text).replace(/\s+(?:por favor|porfa|plis)$/, '').trim();
+  if (!n) return null;
+  for (const [kind, re] of ORDERS) if (re.test(n)) return { kind };
+  if (BRIGHT_UP.test(n)) return { kind: 'brightness', mode: 'up' };
+  if (BRIGHT_DOWN.test(n)) return { kind: 'brightness', mode: 'down' };
+  const set = BRIGHT_SET.exec(n);
+  if (set && Number(set[1]) <= 100) return { kind: 'brightness', mode: 'set', value: Number(set[1]) };
+  const open = SETTINGS_OPEN.exec(n);
+  if (open) return { kind: 'settings', page: open[1] === 'bluetooth' ? 'bluetooth' : 'sound' };
+  return null;
+}
+
+// ---- formatting (Spanish, spoken) ----
+
+const joinEs = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`);
+
+function formatBytes(n) {
+  const mb = Number(n) / (1024 * 1024);
+  if (mb >= 1024) return `${(mb / 1024).toFixed(1).replace('.', ',')} GB`;
+  return `${Math.max(0, Math.round(mb))} MB`;
+}
+
+const pretty = (name) => String(name || '?').replace(/\.exe$/i, '').replace(/^./, (c) => c.toUpperCase());
+
+/** Perf-counter rows ({ n: "chrome#3", c: cpu% of one core, m: private bytes }) → one entry per
+ * program, sorted by RAM. `cores` turns per-core % into whole-PC %. */
+function aggregateProcesses(rows, cores = 1) {
+  const by = new Map();
+  for (const r of Array.isArray(rows) ? rows : []) {
+    const name = String(r?.n || '').replace(/#\d+$/, '');
+    if (!name || /^(?:idle|_total|system idle process|memory compression|registry)$/i.test(name)) continue;
+    const e = by.get(name.toLowerCase()) || { name: pretty(name), cpu: 0, ram: 0 };
+    e.cpu += (Number(r.c) || 0) / Math.max(1, cores);
+    e.ram += Number(r.m) || 0;
+    by.set(name.toLowerCase(), e);
+  }
+  return [...by.values()].sort((a, b) => b.ram - a.ram);
+}
+
+/** Top 3 by CPU when something is really burning it (≥ 30%), else top 3 by RAM. */
+function formatTopProcesses(list) {
+  if (!list?.length) return 'No pude ver los procesos ahora.';
+  const byCpu = [...list].sort((a, b) => b.cpu - a.cpu).slice(0, 3);
+  if (byCpu[0].cpu >= 30) {
+    return `Lo que más CPU gasta: ${joinEs(byCpu.map((p) => `${p.name} usa ${Math.round(p.cpu)}% de CPU`))}.`;
+  }
+  const top = list.slice(0, 3);
+  return `Lo que más RAM ocupa: ${joinEs(top.map((p) => `${p.name} usa ${formatBytes(p.ram)} de RAM`))}.`;
+}
+
+/** probes: { adapter(), gateway() -> ip|null, ping(ip), dns(), https() } (each may be async).
+ * → 'wifi' | 'router' | 'dns' | 'web' | 'ok'. A router that ignores ping but lets DNS and HTTPS
+ * through is fine ("ok"). */
+async function diagnoseInternet(probes) {
+  const attempt = async (fn, ...args) => {
+    try { return Boolean(await fn(...args)); } catch { return false; }
+  };
+  if (!await attempt(probes.adapter)) return 'wifi';
+  let gw = null;
+  try { gw = await probes.gateway(); } catch { gw = null; }
+  if (!gw) return 'wifi';
+  const routerUp = await attempt(probes.ping, gw);
+  const dnsUp = await attempt(probes.dns);
+  const webUp = dnsUp && await attempt(probes.https);
+  if (dnsUp && webUp) return 'ok';
+  if (!routerUp) return 'router';
+  return dnsUp ? 'web' : 'dns';
+}
+
+const INTERNET_LINES = {
+  wifi: 'No hay conexión de red: revisá que el Wi-Fi o el cable estén conectados.',
+  router: 'Tengo red pero el router no responde: reinicialo o revisá el cable.',
+  dns: 'El router responde pero fallan los DNS: probá reiniciar el router o cambiar el DNS.',
+  web: 'Resuelvo nombres pero no llego a internet por HTTPS: puede ser tu proveedor o un firewall.',
+  ok: 'Todo anda bien: la red, el router, el DNS y la web responden.',
+};
+const internetLine = (state) => INTERNET_LINES[state] || INTERNET_LINES.ok;
+
+function formatStartup(names) {
+  const list = [...new Set((names || []).map((s) => String(s).trim()).filter(Boolean))];
+  if (!list.length) return 'No encontré apps de inicio activas.';
+  const shown = list.slice(0, 8);
+  const more = list.length > shown.length ? ` y ${list.length - shown.length} más` : '';
+  return `Al iniciar se abren ${list.length}: ${joinEs(shown)}${more}. ¿Abro la configuración de Apps de inicio?`;
+}
+
+function formatOffscreen(count) {
+  if (!count) return 'No hay ninguna ventana fuera de pantalla.';
+  return count === 1 ? 'Listo, traje 1 ventana de vuelta.' : `Listo, traje ${count} ventanas de vuelta.`;
+}
+
+function nextBrightness(current, { mode, value }) {
+  const base = Number.isFinite(current) ? current : 50;
+  const next = mode === 'set' ? value : base + (mode === 'up' ? 10 : -10);
+  return Math.min(100, Math.max(0, Math.round(next)));
+}
+
+function formatCleanupAsk({ temp, bin }) {
+  return `Tenés ${formatBytes(temp)} en temporales y ${formatBytes(bin)} en la papelera. `
+    + '¿Borro los temporales y vacío la papelera? No toco Documentos, Escritorio ni Descargas.';
+}
+
+/** Package names from `winget upgrade` output (first column of the table). */
+function parseWingetList(out) {
+  const lines = String(out || '').split(/\r?\n/);
+  const sep = lines.findIndex((l) => /^-{5,}\s*$/.test(l.trim()));
+  if (sep < 0) return [];
+  const names = [];
+  for (const raw of lines.slice(sep + 1)) {
+    const l = raw.trim();
+    if (!l || /^\d+\s/.test(l) || /^(?:the following|los siguientes)/i.test(l)) break;
+    names.push(l.split(/\s{2,}/)[0]);
+  }
+  return names;
+}
+
+function formatWingetAsk(names) {
+  const shown = names.slice(0, 5);
+  const more = names.length > shown.length ? ` y ${names.length - shown.length} más` : '';
+  return `Hay ${names.length} para actualizar: ${joinEs(shown)}${more}. ¿Las actualizo todas en una terminal visible?`;
+}
+
+// ---- flow ----
+
+// run: { processes, adapter, gateway, ping, dns, https, startup, offscreen, getBrightness,
+//        setBrightness, tempSizes, cleanTemp, wingetAvailable, wingetList, wingetUpgrade }
+// say(text) -> the announced line; openExternal(url); log(text)
+function createQuickFlow({ run, say, openExternal = () => {}, log = () => {}, confirm = createConfirm() }) {
+  const reply = (text, ok = true) => ({ ok, line: say(text) });
+  const guard = async (what, fn) => {
+    try { return await fn(); } catch (err) {
+      log(`quick ${what} failed: ${err.message}`);
+      return reply('No pude hacer eso en la PC.', false);
+    }
+  };
+
+  const handlers = {
+    topProcesses: async () => reply(formatTopProcesses(aggregateProcesses(await run.processes(), run.cores))),
+    internet: async () => reply(internetLine(await diagnoseInternet(run))),
+    startup: async () => {
+      const names = await run.startup();
+      confirm.ask({ type: 'startup' });
+      return reply(formatStartup(names));
+    },
+    offscreen: async () => reply(formatOffscreen(await run.offscreen())),
+    brightness: async (order) => {
+      const current = await run.getBrightness();
+      if (current == null) {
+        openExternal(SETTINGS_URI.display);
+        return reply('No puedo controlar el brillo de este monitor; te abro la configuración de pantalla.', false);
+      }
+      const level = nextBrightness(current, order);
+      await run.setBrightness(level);
+      return reply(`Brillo al ${level}%.`);
+    },
+    settings: async ({ page }) => {
+      openExternal(SETTINGS_URI[page]);
+      return reply(page === 'bluetooth' ? 'Te abro Bluetooth.' : 'Te abro la salida de sonido.');
+    },
+    cleanup: async () => {
+      const sizes = await run.tempSizes();
+      confirm.ask({ type: 'cleanup' });
+      return reply(formatCleanupAsk(sizes));
+    },
+    winget: async () => {
+      if (!await run.wingetAvailable()) return reply('No encuentro winget en esta PC.', false);
+      const names = parseWingetList(await run.wingetList());
+      if (!names.length) return reply('Tus apps ya están al día.');
+      confirm.ask({ type: 'winget' });
+      return reply(formatWingetAsk(names));
+    },
+  };
+
+  // what a confirmed "sí" runs; nothing else ever reaches the system
+  const confirmed = {
+    startup: async () => {
+      openExternal(SETTINGS_URI.startup);
+      return reply('Te abro Apps de inicio.');
+    },
+    cleanup: async () => {
+      const before = await run.tempSizes();
+      await run.cleanTemp();
+      const after = await run.tempSizes();
+      const freed = Math.max(0, before.temp + before.bin - after.temp - after.bin);
+      return reply(`Listo, liberé ${formatBytes(freed)}.`);
+    },
+    winget: async () => {
+      await run.wingetUpgrade();
+      return reply('Abrí una terminal con la actualización; ahí ves el progreso.');
+    },
+  };
+
+  return {
+    get pending() { return confirm.pending; },
+
+    /** An order from parseQuickCommand: { ok, line }. Cleanup and winget only ask here. */
+    command: (order) => guard(order.kind, () => handlers[order.kind](order)),
+
+    /** Your answer while a question waits: yes runs it, no cancels, anything else cancels and
+     * returns null so the message is routed normally. */
+    async answer(text) {
+      const got = confirm.take(text);
+      if (!got) return null;
+      if (got.kind === 'yes') return guard(got.action.type, () => confirmed[got.action.type]());
+      return got.explicit ? reply('Bueno, no hago nada.') : null;
+    },
+  };
+}
+
+module.exports = {
+  parseQuickCommand, aggregateProcesses, formatTopProcesses, diagnoseInternet, internetLine, formatStartup,
+  formatOffscreen, nextBrightness, formatCleanupAsk, parseWingetList, formatWingetAsk, formatBytes, createQuickFlow,
+};

@@ -13,6 +13,7 @@ const { isStopTtsCommand } = require('./stop-tts-command');
 const { parseReminderCommand } = require('./reminders');
 const { parsePcCommand } = require('./pc-actions');
 const { parseMusicCommand } = require('./music-command');
+const { parseQuickCommand } = require('./quick-command');
 const { isSleepCommand } = require('./sleep-command');
 const { isQuitCommand } = require('./quit-command');
 const { isClipCommand } = require('./clip-command');
@@ -39,6 +40,7 @@ function matchDirect(text, { apps = [], herSong, timeZone } = {}) {
     if (pc.kind === 'files') return 'files';
     return 'pc';
   }
+  if (parseQuickCommand(text)) return 'quick';
   if (parseMusicCommand(text, { herSong, apps })) return 'music';
   if (isSleepCommand(text)) return 'sleep';
   if (isQuitCommand(text)) return 'quit';

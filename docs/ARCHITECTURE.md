@@ -93,6 +93,7 @@ El estado mutable compartido está en `state.js`.
 | `fix-command.js` | "Cuando digo X quiero decir Y". |
 | `name-command.js` | Cómo llamarte. |
 | `system-command.js` | Apagar, reiniciar, suspender: preguntan primero. |
+| `quick-command.js` / `quick-run.js` | Acciones rápidas sin LLM: diagnóstico (procesos, internet, inicio), ventana perdida, brillo, ajustes; liberar espacio y `winget` preguntan primero. Windows real en `quick-run.js` (no verificado a ojo). |
 | `pc-actions.js` | Acciones cerradas (`[volume:…]`, `[theme:…]`, `[window:…]`) y datos del sistema para el LLM. |
 | `reminders.js` | Temporizadores y recordatorios que sobreviven a un reinicio. |
 | `weather.js` | Clima (Open-Meteo) y festivos, sin claves. |

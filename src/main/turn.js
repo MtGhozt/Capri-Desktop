@@ -29,6 +29,8 @@ const { isWeatherOrHolidayQuestion } = require('./weather');
 const { logEvent, voiceLogPath } = require('./log');
 const pcActions = require('./pc-actions');
 const { usesLms } = require('./chat-providers');
+const { parseQuickCommand, createQuickFlow } = require('./quick-command');
+const { runners } = require('./quick-run');
 
 function createTurn(deps) {
 
@@ -69,6 +71,14 @@ function createTurn(deps) {
     getOverlay,
   } = deps;
 
+  // Offline PC quick actions; cleanup and winget only run after her question gets a yes.
+  const quick = createQuickFlow({
+    run: runners,
+    say: (text) => announce(text, { chat: true, badge: 'PC' }),
+    openExternal: (url) => require('electron').shell.openExternal(url),
+    log: (text) => logEvent(voiceLogPath(), `[capri] ${text}`),
+  });
+
   // The direct-command ladder, from a chat/voice line to her reply: null when it's for the model.
   // Shared by chat:send and the splitter, so every part of "minimiza todo y ve a dormir" runs the
   // same detectors as when it is said alone.
@@ -98,6 +108,8 @@ function createTurn(deps) {
     // PC mute/theme/volume/snip/window before music so "silencio" / "poné modo oscuro" are not music.
     const pcOrder = parsePcCommand(line, { apps: allApps() });
     if (pcOrder) return pcReply(pcOrder);
+    const quickOrder = parseQuickCommand(line);
+    if (quickOrder) return quick.command(quickOrder);
     const musicOrder = parseMusicCommand(line, {
       herSong: config.load().music?.herSong,
       apps: allApps(),
@@ -130,7 +142,7 @@ function createTurn(deps) {
         : await directCommand(run.text);
       if (!result) break;
       last = result;
-      if (getSystemFlow().pending || getSystemFlow().running || quitFlow.pending || apps().confirm.pending) break;
+      if (getSystemFlow().pending || getSystemFlow().running || quitFlow.pending || apps().confirm.pending || quick.pending) break;
     }
     return last;
   }
@@ -148,6 +160,9 @@ function createTurn(deps) {
       // her "¿seguro que apago la compu?" waiting for this answer (Paso 4G)
       const powerAnswer = await getSystemFlow().answer(line);
       if (powerAnswer) return endDirect({ ok: true });
+      // her "¿borro los temporales?" / "¿actualizo?" waiting for this answer
+      const quickAnswered = quick.pending ? await quick.answer(line) : null;
+      if (quickAnswered) return endDirect(quickAnswered);
       // her "¿quisiste decir…?" / "¿seguro?" waiting for this answer (Paso 4C)
       const answered = await apps().answer(line);
       if (answered) return endDirect(appReply(answered));
