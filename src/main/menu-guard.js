@@ -10,6 +10,7 @@
 
 const SILENT_MS = 6000;   // no heartbeat for this long: she's stalled
 const FORCE_WAIT_MS = 2500; // after a forced close, the time she has to answer before a reload
+const STUCK_MS = 5000;      // clicks taken for this long with nothing asking for them: give them back
 
 function createMenuGuard({
   now = () => Date.now(),
@@ -19,12 +20,16 @@ function createMenuGuard({
   keyboardOff = () => {},
   reload = () => {},
   onMenu = () => {}, // (open) => void: Esc taken while it's open
+  holdingClicks = () => false, // () => bool: quitSolid / menu keyboard / confirmed hover
+  releaseFlags = () => {},     // () => void: clear quitSolid + hover (tray "Destrabar clics")
   log = () => {},
 } = {}) {
   let menuOpen = false;
   let lastBeat = now();
   let forcedAt = 0;
   let silent = false;
+  let beatInteractive = false; // what her last heartbeat said about hover
+  let takenSince = 0;          // since when the window has been taking clicks unasked
 
   function menuChanged(open) {
     open = Boolean(open);
@@ -41,6 +46,7 @@ function createMenuGuard({
       log('[capri] overlay answering again');
     }
     if (forcedAt) forcedAt = 0;
+    beatInteractive = state.interactive === true;
     menuChanged(Boolean(state.menu));
     if (state.shown && !state.menu) log('[capri] menu drawn while closed: hidden again');
     // Menu must capture clicks even when Win+L killed hover-forwarding (interactive stays false).
@@ -85,10 +91,37 @@ function createMenuGuard({
       sendCommand('menu-close', { force: true });
       menuChanged(false);
       setClickThrough(true, 'silent');
+      beatInteractive = false;
+    }
+    // Watchdog: right after boot (Explorer not settled) the window can end up taking every click
+    // with no menu, no ¿Salir?, no keyboard and no hover confirmed by her page.
+    if (clickThrough() || menuOpen || beatInteractive || holdingClicks()) takenSince = 0;
+    else if (!takenSince) takenSince = t;
+    else if (t - takenSince >= STUCK_MS) {
+      log(`[capri] click-through recovered: window took clicks for ${Math.round((t - takenSince) / 1000)}s unasked`);
+      takenSince = 0;
+      setClickThrough(true, 'watchdog');
     }
   }
 
-  return { beat, forceClose, tick, menuChanged, get menuOpen() { return menuOpen; } };
+  // Startup / did-finish-load / ready-to-show: click-through on unless something asked for clicks.
+  function enforce(reason = 'startup') {
+    if (menuOpen || beatInteractive || holdingClicks()) return;
+    setClickThrough(true, reason);
+  }
+
+  // Tray "Destrabar clics": click-through back on, stuck hover/quitSolid/menu/keyboard flags cleared.
+  function unstick() {
+    log('[capri] unstick clicks (tray)');
+    releaseFlags();
+    keyboardOff();
+    beatInteractive = false;
+    takenSince = 0;
+    menuChanged(false);
+    setClickThrough(true, 'unstick');
+  }
+
+  return { beat, forceClose, tick, menuChanged, enforce, unstick, get menuOpen() { return menuOpen; } };
 }
 
-module.exports = { createMenuGuard, SILENT_MS, FORCE_WAIT_MS };
+module.exports = { createMenuGuard, SILENT_MS, FORCE_WAIT_MS, STUCK_MS };

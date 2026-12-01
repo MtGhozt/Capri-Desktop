@@ -13,7 +13,7 @@ function createTray(deps) {
     root,
     menuState,
     applyMenuAction,
-    forceCloseMenu,
+    getMenuGuard,
     sendCommand,
     getMenuCloseCombo,
     getTalkCombo,
@@ -45,7 +45,8 @@ function createTray(deps) {
       { label: s.online, enabled: false },
       { type: 'separator' },
       // always there: her menu stuck open can't hold the screen
-      { label: t.closeMenu, accelerator: getMenuCloseCombo() || undefined, click: () => forceCloseMenu('tray') },
+      { label: t.closeMenu, accelerator: getMenuCloseCombo() || undefined, click: () => getMenuGuard().forceClose('tray') },
+      { label: 'Destrabar clics', click: () => getMenuGuard().unstick() }, // click-through back on
       { label: t.teleport, click: () => applyMenuAction('teleport') },
       ...(!s.folded ? [
         { label: t.satellite, click: () => applyMenuAction('satellite') },

@@ -1,4 +1,5 @@
 import { AppMenu, SETTINGS_TABS } from './menu.js';
+import { trackDirtyFields } from './settings-dirty.js';
 
 const root = document.querySelector('#settings');
 const close = () => window.host.closeSettings();
@@ -16,11 +17,14 @@ root.append(nav, content);
 
 const menu = new AppMenu({ el: menuEl, host: window.host, folded: () => false });
 menu.settingsMode = true;
-// Main asks this before idle-destroying the hidden Ajustes window (pending voice / shortcut).
+// Main asks this before idle-destroying the hidden Ajustes window (pending voice / shortcut /
+// any typed-in field, e.g. Cerebro API key, model, URL).
+const hasDirtyFields = trackDirtyFields(menuEl);
 window.capriSettingsHasUnsaved = () => Boolean(
   menu.capturingId
   || menu.pendingRefWav
-  || (menu.voiceRefForm && String(menu.pendingRefText || '').trim()),
+  || (menu.voiceRefForm && String(menu.pendingRefText || '').trim())
+  || hasDirtyFields(),
 );
 window.addEventListener('keydown', (event) => {
   if (event.key === 'Escape') {

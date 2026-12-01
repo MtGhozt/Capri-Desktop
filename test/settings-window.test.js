@@ -156,3 +156,39 @@ test('settings shows Cargando… then light getMenu, then full (Oído does not s
   const main = require('./main-source');
   assert.match(main, /setImmediate\(\(\) => \{ try \{ getVoice\(\)\?\.listDevices\(\)/);
 });
+
+test('Ajustes: a typed-in, unsaved field blocks idle destroy until saved or cleared', async () => {
+  const { trackDirtyFields } = await import('../src/renderer/js/settings-dirty.js');
+  let listener;
+  const root = { addEventListener: (name, fn, capture) => { assert.equal(name, 'input'); assert.equal(capture, true); listener = fn; } };
+  const hasDirty = trackDirtyFields(root);
+  const key = { tagName: 'INPUT', value: '', isConnected: true };
+  assert.equal(hasDirty(), false);
+  key.value = 'sk-123';
+  listener({ target: key });
+  assert.equal(hasDirty(), true);
+
+  const timers = fakeTimers();
+  const { FakeWindow } = fakeBrowserWindow();
+  const win = createSettingsWindow({
+    BrowserWindow: FakeWindow, existing: null, url: 'capri://app/settings.html',
+    hasUnsaved: async () => hasDirty(),
+    setTimeoutFn: timers.setTimeout, clearTimeoutFn: timers.clearTimeout, idleMs: IDLE_DESTROY_MS,
+  });
+  win.handlers['ready-to-show']?.forEach((fn) => fn());
+  hideSettingsWindow(win);
+  timers.tick(IDLE_DESTROY_MS);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(win.destroyed, false); // dirty: kept
+
+  key.value = '  '; // cleared
+  assert.equal(hasDirty(), false);
+  key.value = 'sk-456';
+  assert.equal(hasDirty(), true);
+  key.isConnected = false; // saved: menu re-rendered, old field is gone
+  assert.equal(hasDirty(), false);
+  hideSettingsWindow(win); win.show(); hideSettingsWindow(win);
+  timers.tick(IDLE_DESTROY_MS);
+  await new Promise((r) => setImmediate(r));
+  assert.equal(win.destroyed, true);
+});

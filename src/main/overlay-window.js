@@ -111,6 +111,8 @@ function createOverlayWindow(deps) {
       ? true
       : (quitSolid || getMenuGuard()?.menuOpen) ? false : clickThrough;
     // Hover can flip dozens of times/sec at the hit edge — only act (and log) on real changes.
+    // Recovery reasons rewrite it even if our flag agrees: the OS state may be what drifted.
+    if (/^(startup|watchdog|unstick)/.test(reason)) lastThrough = null;
     if (through === lastThrough) return;
     lastThrough = through;
     if (reason !== 'hover-on' && reason !== 'hover-off' && reason !== 'heartbeat') {
@@ -345,11 +347,15 @@ function createOverlayWindow(deps) {
     overlay.loadURL('capri://app/src/renderer/index.html');
     overlay.showInactive();
     logEvent(voiceLogPath(), `[capri] startup window show visible=${overlay.isVisible()} opacity=${overlay.getOpacity()} render=${config.load().render}`);
+    getMenuGuard()?.enforce('startup');
+    // Explorer may not have settled yet: say it again a few times.
+    for (const s of [2, 6, 15]) setTimeout(() => getMenuGuard()?.enforce(`startup-${s}s`), s * 1000);
     // always shown: put away, she's still there as her biochip in the corner. Sized again first:
     // Windows keeps a new window inside the work area, and resting on the taskbar it covers it too.
     overlay.once('ready-to-show', () => {
       fitOverlay();
       overlay.showInactive();
+      getMenuGuard()?.enforce('startup-ready');
       logEvent(voiceLogPath(), `[capri] startup ready-to-show visible=${overlay.isVisible()} opacity=${overlay.getOpacity()}`);
       if (!getMenuGuardTimer()) setMenuGuardTimer(setInterval(() => getMenuGuard().tick(), 2000));
       for (const payload of getVoiceQueue()) overlay.webContents.send('voice:event', payload);
@@ -370,6 +376,7 @@ function createOverlayWindow(deps) {
     overlay.webContents.on('did-finish-load', () => {
       fitOverlay();
       overlay.showInactive();
+      getMenuGuard()?.enforce('startup-loaded');
       logEvent(voiceLogPath(), `[capri] startup did-finish-load visible=${overlay.isVisible()} opacity=${overlay.getOpacity()}`);
       getRendererRecover().reset();
       for (const payload of getVoiceQueue()) overlay.webContents.send('voice:event', payload);
@@ -445,6 +452,11 @@ function createOverlayWindow(deps) {
     setLastInteractive: (value) => { lastInteractive = value; },
     getHandedBackAt: () => handedBackAt,
     getMenuKeyboard: () => menuKeyboard,
+    // for menu-guard: what keeps the window taking clicks on purpose, and the tray "Destrabar clics"
+    guardHooks: {
+      holdingClicks: () => quitSolid || menuKeyboard || lastInteractive === true,
+      releaseFlags: () => { quitSolid = false; lastInteractive = null; },
+    },
     takeEscape,
     systemEscape,
     sendCommand,

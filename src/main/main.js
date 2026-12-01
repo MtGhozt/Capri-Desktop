@@ -195,7 +195,7 @@ const rendererRecover = createRendererRecover({
 
 // Her menu can't hold the screen (menu-guard.js): heartbeat, forced close, Esc while it's open.
 const menuGuard = createMenuGuard({
-  clickThrough: () => getClickThrough(),
+  clickThrough: () => getClickThrough(), ...overlayWin.guardHooks,
   setClickThrough,
   sendCommand: (name, payload) => {
     sendCommand(name, payload);
@@ -856,7 +856,7 @@ const trayWiring = createTray({
   root: ROOT,
   menuState,
   applyMenuAction,
-  forceCloseMenu: (...args) => menuGuard.forceClose(...args),
+  getMenuGuard: () => menuGuard,
   sendCommand,
   getMenuCloseCombo,
   getTalkCombo,
