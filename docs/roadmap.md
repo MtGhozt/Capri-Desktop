@@ -65,7 +65,7 @@ Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía 
 - **Hecho (Bloque 1):** actualizar con un clic: instalador de GitHub verificado con SHA-256 (update-install.js).
 - **Hecho (Bloque 2):** acciones rápidas sin LLM (quick-command.js / quick-run.js): PC lenta, internet, inicio, ventana perdida, brillo, ajustes; liberar espacio y winget preguntan antes.
 - **Hecho (Bloque 3):** overlay recupera un click-through trabado al arrancar y Ajustes protege campos sin guardar.
-- **Hecho (Bloque 4):** Sentir la PC (pc-sense.js): poll de ~20 s sin modelo; dispositivos y cargador (pausa 10 min), CPU >90 % ×2 y batería <15 % (pausa 30 min); en pausa con juego/No molestar, DORMANT o hablando.
+- **Hecho (Bloque 4):** Sentir la PC (pc-sense.js): CPU cada 20 s y dispositivos/batería cada 60 s, sin modelo; dispositivos y cargador (pausa 10 min), CPU >90 % ×2 y batería <15 % (pausa 30 min); en pausa con juego/No molestar, DORMANT o hablando.
 - **Hecho (Bloque 4):** config.skills (skills.js): Música, Recordatorios, Acciones de PC, Búsquedas rápidas, Mirar la pantalla y Sentir la PC; apagada = sin matcher/watcher y sin sus instrucciones en el prompt.
 - **Hecho (Bloque 4):** reposo: Whisper se descarga a los 10 min sin transcribir y recarga perezosa (oice/stt_idle.py); el modelo de LM Studio que cargó Capri se descarga a los 30 min (idle-sleep.js, llm.idleUnloadMin).
 - **Hecho (Bloque 4):** Ajustes con Ctrl+F (filtra todas las pestañas, Esc borra) y «Probar micrófono» (~3 s, muestra lo que oyó Whisper).

@@ -8,7 +8,9 @@
 const os = require('node:os');
 const { execFile } = require('node:child_process');
 
-const POLL_MS = 20_000;
+const POLL_MS = 20_000;         // tick: CPU via os.cpus() only (no subprocess)
+const DEVICE_POLL_MS = 60_000;  // devices + battery via PowerShell, at most this often
+const PS_TIMEOUT_MS = 5_000;
 const CPU_HIGH = 90;      // % of all cores
 const CPU_POLLS = 2;      // this many polls in a row above CPU_HIGH
 const BATTERY_LOW = 15;   // % while on battery
@@ -22,8 +24,10 @@ const COOLDOWN_MS = {
 const CHARGING = [2, 3, 6, 7, 8, 9];
 
 // One PowerShell call: present audio / phone / camera / controller endpoints + the battery.
+// Runs at low priority; the CIM filter is evaluated by WMI (no full PnP scan in PowerShell).
 const PS_READ = [
-  "$d=@(Get-CimInstance Win32_PnPEntity -Filter \"Status='OK' AND (PNPClass='AudioEndpoint' OR PNPClass='WPD' OR PNPClass='Camera' OR PNPClass='XboxComposite' OR (PNPClass='HIDClass' AND (Name LIKE '%controller%' OR Name LIKE '%gamepad%')))\" | ForEach-Object { $_.Name } | Where-Object { $_ } | Sort-Object -Unique)",
+  "[Diagnostics.Process]::GetCurrentProcess().PriorityClass='BelowNormal'",
+  "$d=@(Get-CimInstance Win32_PnPEntity -Filter \"Status='OK' AND (PNPClass='AudioEndpoint' OR PNPClass='WPD' OR PNPClass='Camera' OR PNPClass='XboxComposite' OR PNPClass='XnaComposite' OR (PNPClass='HIDClass' AND (Name LIKE '%controller%' OR Name LIKE '%gamepad%' OR Name LIKE '%juego%' OR Name LIKE '%mando%' OR Name LIKE '%xbox%' OR Name LIKE '%dualsense%' OR Name LIKE '%dualshock%')))\" | ForEach-Object { $_.Name } | Where-Object { $_ } | Sort-Object -Unique)",
   '$b=Get-CimInstance Win32_Battery | Select-Object -First 1 EstimatedChargeRemaining, BatteryStatus',
   '@{ devices = $d; battery = $b } | ConvertTo-Json -Compress -Depth 3',
 ].join('; ');
@@ -103,7 +107,7 @@ function canSense({ enabled = true, skill = true, gameActive = false, asleep = f
 
 const DEVICE_KIND = [
   [/head|auricular|audifon|earbud|airpod|buds|headset/i, 'unos auriculares'],
-  [/controller|gamepad|mando|xbox/i, 'un control'],
+  [/controller|gamepad|mando|xbox|xna|juego|dualsense|dualshock/i, 'un control'],
   [/phone|iphone|android|galaxy|pixel|celular/i, 'un celu'],
   [/camera|webcam|c[áa]mara/i, 'una cámara'],
   [/speaker|parlante|altavoz|bocina/i, 'unos parlantes'],
@@ -130,30 +134,28 @@ function lineFor(event, rand = Math.random) {
   return line.replace('{what}', deviceLabel(event.name || '')).replace('{pct}', String(event.pct ?? ''));
 }
 
-/** The real read: PowerShell for devices + battery, os.cpus() for the CPU. Null if it fails. */
-function readSystem({ prevCpu, execFileImpl = execFile } = {}) {
+/** The real read: PowerShell for devices + battery. Null if it fails or times out. */
+function readDevices({ execFileImpl = execFile } = {}) {
   return new Promise((resolve) => {
-    const cpus = os.cpus();
     execFileImpl(
       'powershell.exe',
       ['-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass', '-Command', PS_READ],
-      { windowsHide: true, timeout: 15_000, encoding: 'utf8' },
-      (err, out) => {
-        const snap = err ? null : parseSnapshot(out);
-        resolve(snap ? { ...snap, cpu: cpuPercent(prevCpu, cpus), cpus } : null);
-      },
+      { windowsHide: true, timeout: PS_TIMEOUT_MS, encoding: 'utf8' },
+      (err, out) => resolve(err ? null : parseSnapshot(out)),
     );
   });
 }
 
 function createPcSense({
-  read = readSystem,
+  readDevices: readDev = readDevices,  // () => { devices, battery } | null, every deviceMs
+  readCpus = () => os.cpus(),          // pure Node, every tick
   gate,                       // () => canSense inputs; paused when it says no
   onReact,                    // (line, event) => void
   busy = () => false,         // talking / thinking: skip the line, keep the baseline
   now = Date.now,
   rand = Math.random,
   intervalMs = POLL_MS,
+  deviceMs = DEVICE_POLL_MS,
   setTimer = setInterval,
   clearTimer = clearInterval,
   cooldowns = COOLDOWN_MS,
@@ -161,22 +163,31 @@ function createPcSense({
   let state = { prev: null, highPolls: 0 };
   let lastAt = {};
   let cpus = null;
+  let dev = null;            // last devices + battery read
+  let devAt = -Infinity;
   let timer = null;
-  let running = false;
+  let running = false;       // also skips a tick while a slow PowerShell poll is still running
 
   async function tick() {
     if (running) return;
     if (!canSense(gate())) {
       state = { prev: null, highPolls: 0 }; // what changed while paused is not news afterwards
       cpus = null;
+      dev = null;
+      devAt = -Infinity;
       return;
     }
     running = true;
     try {
-      const snap = await read({ prevCpu: cpus });
-      if (!snap) return;
-      cpus = snap.cpus || null;
-      const step = senseStep(state, snap);
+      const curCpus = readCpus();
+      const cpu = cpuPercent(cpus, curCpus);
+      cpus = curCpus;
+      if (now() - devAt >= deviceMs) {
+        devAt = now();
+        dev = (await readDev()) || dev;
+      }
+      if (!dev) return;
+      const step = senseStep(state, { ...dev, cpu });
       state = step.state;
       if (!step.events.length || busy()) return;
       const pick = pickReaction(step.events, lastAt, now(), cooldowns);
@@ -221,7 +232,7 @@ function wirePcSense({ config, state, isGameActive, sendCommand, speakLine, log,
 
 module.exports = {
   wirePcSense,
-  POLL_MS, CPU_HIGH, CPU_POLLS, BATTERY_LOW, COOLDOWN_MS,
+  POLL_MS, DEVICE_POLL_MS, CPU_HIGH, CPU_POLLS, BATTERY_LOW, COOLDOWN_MS,
   parseSnapshot, cpuPercent, diffSnapshots, senseStep, pickReaction, canSense, lineFor,
-  readSystem, createPcSense,
+  readDevices, createPcSense,
 };

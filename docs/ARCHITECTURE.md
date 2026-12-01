@@ -25,7 +25,7 @@ El estado mutable compartido está en `state.js`.
 | `update-install.js` | Actualizar ahora: estado/progreso, lanza el instalador verificado y cierra Capri. |
 | `diagnose.js` | El informe de "Diagnóstico": sin rutas ni claves. |
 | `skills.js` | Interruptores por habilidad (`config.skills`: música, recordatorios, acciones de PC, búsquedas, pantalla, sentir la PC). Apagada: `direct-match.js` / `turn.js` no la matchean, `actionTagHelp` y el contexto del prompt la omiten, y sus watchers no corren. |
-| `pc-sense.js` | Sentir la PC: poll de ~20 s (PowerShell + `os.cpus`) de dispositivos, cargador, CPU y batería; decisiones puras (`diffSnapshots`, `senseStep`, `pickReaction`) y pausa por categoría; en pausa con juego/No molestar, DORMANT o hablando. Hardware real no verificado. |
+| `pc-sense.js` | Sentir la PC: CPU cada 20 s (`os.cpus`, sin subproceso) y dispositivos/cargador/batería por PowerShell cada 60 s (timeout 5 s, prioridad baja); decisiones puras (`diffSnapshots`, `senseStep`, `pickReaction`) y pausa por categoría; en pausa con juego/No molestar, DORMANT o hablando. Hardware real no verificado. |
 | `idle-sleep.js` | Temporizador de reposo puro (inyectable); `lms.js` lo usa para descargar el modelo que Capri cargó tras `llm.idleUnloadMin` (30) y recargarlo al próximo uso. |
 
 ## IPC

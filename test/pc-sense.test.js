@@ -100,29 +100,40 @@ test('lines are short Spanish and name the kind of device', () => {
 function harness({ gate = () => ({}), busy = () => false } = {}) {
   const reads = [];
   const said = [];
-  let clock = 1_000_000;
+  let clock = 100_000_000;
   const queue = [];
+  let idle = 0;
+  let busyTime = 0;
+  const cpuLoad = { pct: 0 }; // each os.cpus() reading adds 100 ticks at this busy share
   const sense = S.createPcSense({
-    read: async () => { reads.push(1); return queue.shift() ?? null; },
+    readDevices: async () => { reads.push(1); return queue.shift() ?? null; },
+    readCpus: () => {
+      busyTime += cpuLoad.pct;
+      idle += 100 - cpuLoad.pct;
+      return [{ times: { user: busyTime, idle } }];
+    },
     gate: () => gate(),
     busy: () => busy(),
     onReact: (line, event) => said.push({ line, event }),
     now: () => clock,
     rand: () => 0,
   });
-  return { sense, reads, said, queue, advance: (ms) => { clock += ms; } };
+  const advance = (ms) => { clock += ms; };
+  // one device poll per call (60 s apart); `sense.tick()` alone is a 20 s CPU-only tick
+  const devTick = () => { advance(S.DEVICE_POLL_MS); return sense.tick(); };
+  return { sense, reads, said, queue, advance, devTick, cpuLoad };
 }
 
 test('first poll is only a baseline; the next change speaks once and then waits out the cooldown', async () => {
   const h = harness();
   h.queue.push(snap(['Speakers']), snap(['Speakers', 'Headset']), snap(['Speakers']), snap(['Speakers', 'Headset']));
-  await h.sense.tick();
+  await h.devTick();
   assert.equal(h.said.length, 0);
-  await h.sense.tick();
+  await h.devTick();
   assert.equal(h.said.length, 1);
   assert.equal(h.said[0].event.kind, 'added');
-  await h.sense.tick(); // removal 20 s later: still inside the 10 min device cooldown
-  await h.sense.tick();
+  await h.devTick(); // removal 60 s later: still inside the 10 min device cooldown
+  await h.devTick();
   assert.equal(h.said.length, 1);
   h.queue.push(snap(['Speakers']));
   h.advance(11 * 60_000);
@@ -131,20 +142,53 @@ test('first poll is only a baseline; the next change speaks once and then waits 
   assert.equal(h.said[1].event.kind, 'removed');
 });
 
+test('20 s ticks only read the CPU; PowerShell (devices + battery) runs once per 60 s', async () => {
+  const h = harness();
+  h.queue.push(snap(['A']), snap(['A', 'B']));
+  await h.sense.tick();
+  assert.equal(h.reads.length, 1, 'first tick: baseline read');
+  h.advance(S.POLL_MS); await h.sense.tick();
+  h.advance(S.POLL_MS); await h.sense.tick();
+  assert.equal(h.reads.length, 1, 'two 20 s ticks: no PowerShell');
+  assert.equal(h.said.length, 0);
+  h.advance(S.POLL_MS); await h.sense.tick();
+  assert.equal(h.reads.length, 2, 'the 60 s mark polls devices');
+  assert.equal(h.said.length, 1);
+});
+
+test('sustained CPU is caught from the 20 s ticks without any device poll', async () => {
+  const h = harness();
+  h.queue.push(snap(['A']));
+  await h.sense.tick(); // baseline (cpu has no previous reading yet)
+  h.cpuLoad.pct = 95;
+  h.advance(S.POLL_MS); await h.sense.tick();
+  assert.equal(h.said.length, 0);
+  h.advance(S.POLL_MS); await h.sense.tick();
+  assert.equal(h.reads.length, 1);
+  assert.equal(h.said.length, 1);
+  assert.equal(h.said[0].event.category, 'cpu');
+});
+
+test('Spanish / HID controllers are named "un control"', () => {
+  for (const name of ['Dispositivo de juego compatible con HID', 'Mando inalámbrico Xbox', 'Xbox 360 Controller for Windows', 'Wireless Controller DualSense', 'DualShock 4']) {
+    assert.match(S.lineFor({ category: 'device', kind: 'added', name }, () => 0), /un control/, name);
+  }
+});
+
 test('while paused (game, No molestar, DORMANT, skill off) it does not even read, and forgets the baseline', async () => {
   let paused = false;
   const h = harness({ gate: () => ({ gameActive: paused }) });
   h.queue.push(snap(['A']));
-  await h.sense.tick();
+  await h.devTick();
   paused = true;
   const before = h.reads.length;
-  await h.sense.tick();
+  await h.devTick();
   assert.equal(h.reads.length, before, 'no poll while paused');
   paused = false;
   h.queue.push(snap(['A', 'B']), snap(['A', 'B', 'C']));
-  await h.sense.tick(); // new baseline: B appeared while paused, that is not news
+  await h.devTick(); // new baseline: B appeared while paused, that is not news
   assert.equal(h.said.length, 0);
-  await h.sense.tick();
+  await h.devTick();
   assert.equal(h.said.length, 1);
   assert.equal(h.said[0].event.name, 'C');
 });
@@ -153,23 +197,23 @@ test('busy talking: the change is dropped silently and does not burn the cooldow
   let talking = true;
   const h = harness({ busy: () => talking });
   h.queue.push(snap(['A']), snap(['A', 'B']));
-  await h.sense.tick();
-  await h.sense.tick();
+  await h.devTick();
+  await h.devTick();
   assert.equal(h.said.length, 0);
   talking = false;
   h.queue.push(snap(['A', 'B', 'C']));
-  await h.sense.tick();
+  await h.devTick();
   assert.equal(h.said.length, 1);
 });
 
 test('a failed read changes nothing, and start/stop only manage the timer', async () => {
   const h = harness();
   h.queue.push(null);
-  await h.sense.tick();
+  await h.devTick();
   assert.equal(h.said.length, 0);
   const timers = [];
   const sense = S.createPcSense({
-    read: async () => null, gate: () => ({}), onReact() {},
+    readDevices: async () => null, gate: () => ({}), onReact() {},
     setTimer: (fn, ms) => { timers.push(ms); return { unref() {} }; },
     clearTimer: (t) => timers.push('cleared'),
   });
@@ -186,13 +230,16 @@ test('wirePcSense: reads the pcSense skill, game and DORMANT state, and speaks p
   const spoken = [];
   const sent = [];
   const logs = [];
+  let clock = 1_000_000;
   const queue = [snap(['A']), snap(['A', 'Headset'])];
   const sense = S.wirePcSense({
     config: { load: () => cfg }, state, isGameActive: () => game,
     sendCommand: (name, payload) => sent.push([name, payload]),
     speakLine: (line) => spoken.push(line),
     log: (m) => logs.push(m),
-    read: async () => queue.shift() ?? null,
+    readDevices: async () => queue.shift() ?? null,
+    readCpus: () => [],
+    now: () => (clock += S.DEVICE_POLL_MS),
     rand: () => 0,
   });
   cfg.skills.pcSense = false;
