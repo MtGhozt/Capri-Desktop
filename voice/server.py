@@ -19,12 +19,8 @@ import websockets
 
 from greet import greet_path, read_wav, write_wav
 from heavy import IMPORT_LOCK, import_omnivoice, import_whisper_model, preload_torch
-from ssl_util import (
-    KOKORO_DOWNLOAD_MSG,
-    KokoroDownloadError,
-    download as _https_download,
-    kokoro_on_disk,
-)
+from mem_debug import log_rss
+from ssl_util import KOKORO_DOWNLOAD_MSG, KokoroDownloadError, download as _https_download, kokoro_on_disk
 from tts import (
     NullTTS,
     OMNI_MODEL,
@@ -647,6 +643,7 @@ async def amain() -> None:
         log("CAPRI_VOICE_TOKEN missing")
         sys.exit(1)
     MODELS.mkdir(parents=True, exist_ok=True)
+    log_rss("interpreter-start", log)
     server_pid_file = MODELS / ".server.pid"
     try:
         server_pid_file.write_text(str(os.getpid()), encoding="utf-8")

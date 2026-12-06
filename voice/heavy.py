@@ -3,6 +3,8 @@ from __future__ import annotations
 
 import threading
 
+from mem_debug import log_rss
+
 IMPORT_LOCK = threading.Lock()
 _ready = False
 _missing = False
@@ -43,6 +45,7 @@ def preload_torch(log=None) -> bool:
             if log:
                 log(f"transformers skip: {err}")
         _ready = True
+        log_rss("torch-import", log)
         return True
 
 
@@ -67,4 +70,5 @@ def import_omnivoice(log=None):
 
         if log:
             log("omnivoice imported")
+        log_rss("omnivoice-import", log)
         return torch, OmniVoice, VoiceClonePrompt

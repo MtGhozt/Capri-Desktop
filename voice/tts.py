@@ -12,13 +12,8 @@ from pathlib import Path
 import numpy as np
 
 from heavy import import_omnivoice, import_torch
-from ssl_util import (
-    KOKORO_DOWNLOAD_MSG,
-    KokoroDownloadError,
-    download as _download,
-    kokoro_on_disk,
-    ssl_context,
-)
+from mem_debug import log_rss
+from ssl_util import KOKORO_DOWNLOAD_MSG, KokoroDownloadError, download as _download, kokoro_on_disk
 from tts_text import clean_for_tts, split_for_tts
 
 KOKORO_ONNX_URL = (
@@ -279,6 +274,7 @@ class KokoroTTS(TTSEngine):
         _download(KOKORO_VOICES_URL, voices, self.log)
         self._kokoro = Kokoro(str(onnx), str(voices))
         self.log(f"kokoro ready voice={KOKORO_VOICE} lang={KOKORO_LANG} speed={self.speed}")
+        log_rss("kokoro-load", self.log)
         self.warmup()
 
     def close(self) -> None:

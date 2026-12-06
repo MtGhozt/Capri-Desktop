@@ -274,16 +274,14 @@ class TtsRuntimeMixin:
                 self._broadcast_talk({"type": "talking_done", "interrupted": False}, rid)
 
     def _announce_tts(self, engine: str, state: str) -> None:
-        # Sticky download error until settings change / drop: never mask with downloading or fallback.
+        # Sticky kokoro download error until settings change / drop.
         if getattr(self, "_tts_state", ("", "")) == ("kokoro", "error") and state != "error":
             return
         self._tts_state = (engine, state)
         self._tts_announced = True
         if state not in ("ready", "fallback", "error", "off", "downloading") and getattr(self, "_downloads", 0) > 0:
             engine, state = "voice", "downloading"
-        reason = ""
-        if engine == "off" and bool(self.cfg.get("sleeping")):
-            reason = "sleeping"
+        reason = "sleeping" if engine == "off" and bool(self.cfg.get("sleeping")) else ""
         S.log(f"tts state engine={engine} state={state}{f' reason={reason}' if reason else ''}")
         payload = {"type": "tts_state", "engine": engine, "state": state}
         if reason:
@@ -291,7 +289,7 @@ class TtsRuntimeMixin:
         self.broadcast(payload)
 
     def _set_download(self, on: bool) -> None:
-        """A first-time Hugging Face download: say so, so the long wait is not a frozen bar."""
+        """First-time HF download: say so, so the wait is not a frozen bar."""
         self._downloads = max(0, getattr(self, "_downloads", 0) + (1 if on else -1))
         if self._downloads:
             self.broadcast({"type": "tts_state", "engine": "voice", "state": "downloading"})
@@ -364,6 +362,7 @@ class TtsRuntimeMixin:
         except Exception:
             pass
         S.log(f"tts unloaded reason={reason} vram_free={S.free_vram_mib()}")
+        S.log_rss("idle-unload-tts", S.log)
 
     def _omni_gen_alive(self, gen: int) -> bool:
         with self._tts_lock:
@@ -653,6 +652,7 @@ class TtsRuntimeMixin:
                 S.log(f"omnivoice load discarded reason=stale-gen gen={gen}")
                 return
             S.log(f"tts engine=omnivoice reason=ready vram_free={S.free_vram_mib()} vram_usable={usable}")
+            S.log_rss("omnivoice-load", S.log)
             if had_notice:
                 self.broadcast({"type": "notice", "message": "Ya cargó tu voz."})
             self._announce_tts("omnivoice", "ready")

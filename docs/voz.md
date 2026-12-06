@@ -2,6 +2,8 @@
 
 Capri escucha y habla en local. El audio no sale de la PC.
 
+Para medir RSS del sidecar (off por defecto): `CAPRI_VOICE_MEM=1` → líneas `mem rss_mb=N step=…` en `voice.log` tras interpreter-start, torch-import, whisper/kokoro/omnivoice load e idle-unload.
+
 ## Setup
 
 Hace falta **Python 3.11** (`py -3.11`). En la carpeta del repo:

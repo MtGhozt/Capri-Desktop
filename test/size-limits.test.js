@@ -21,8 +21,8 @@ const ALLOW = {
   'src/main/pc-actions.js': 899,
   'src/renderer/js/bubble.js': 664,
   'src/main/voice-install.js': 602,
-  'voice/server.py': 680,
-  'voice/tts.py': 623,
+  'voice/server.py': 677,
+  'voice/tts.py': 619,
   'voice/tts_runtime.py': 841,
 };
 

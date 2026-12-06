@@ -11,6 +11,8 @@ from queue import Empty, Full, Queue
 import numpy as np
 import sounddevice as sd
 
+from mem_debug import log_rss
+
 S = None  # bound to server/__main__ by S.py after import
 
 
@@ -155,6 +157,7 @@ class SttMixin:
         except Exception:
             pass
         S.log(f"stt unloaded reason={reason} vram_free={S.free_vram_mib()}")
+        log_rss("idle-unload-stt", S.log)
 
     def _load_whisper(self):
         WhisperModel = S.import_whisper_model()
@@ -221,6 +224,7 @@ class SttMixin:
         S.log(f"whisper ready name={name} device={device} {ms:.0f}ms")
         if timed_out["hit"]:
             S.log(f"whisper ready after timeout ({tag})")
+        log_rss("whisper-load", S.log)
         return model
 
     def stream_needed(self) -> bool:
