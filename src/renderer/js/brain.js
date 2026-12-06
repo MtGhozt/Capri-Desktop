@@ -2,6 +2,7 @@
 
 import { LINES } from './lines.js';
 import { pick, fmt, duration, basename } from './util.js';
+import { shouldVisuallyReact } from './hook-react.js';
 
 const EDIT_TOOLS = new Set(['Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const HACKING_TOOLS = new Set(['Bash', 'PowerShell', 'WebFetch', 'WebSearch', 'Agent', 'Task']);
@@ -24,6 +25,7 @@ export class Brain {
     this.onShowcase = null; // the demo's second half (app.js)
     this.onArtKit = null; // artist handoff reel (art-kit.js)
     this.onPulse = null;    // any hook event (idle / wake the DORMANT widget)
+    this.reactState = {};   // Pre/PostToolUse visual throttle per origin
   }
 
   get t() {
@@ -70,9 +72,14 @@ export class Brain {
     }
     const s = this.session(evt);
     const name = evt.hook_event_name;
-    // these three put her somewhere themselves; anything else just brings her out of hiding
-    if (name === 'UserPromptSubmit' || name === 'Stop' || name === 'Notification') this.capri.wake();
-    else this.capri.attend();
+    const decision = shouldVisuallyReact(evt, this.reactState);
+    this.reactState = decision.state;
+    const visual = decision.react;
+    // Meaningful events always move her; tool bursts at most once / 10s / origin (no focus).
+    if (visual) {
+      if (name === 'UserPromptSubmit' || name === 'Stop' || name === 'Notification') this.capri.wake();
+      else this.capri.attend();
+    }
 
     // anything happening after a permission prompt means it was answered
     if (s.waiting && name !== 'Notification') {
@@ -86,14 +93,15 @@ export class Brain {
     switch (name) {
       case 'SessionStart': return this.onSessionStart(evt, s);
       case 'UserPromptSubmit': return this.onPrompt(evt, s);
-      case 'PreToolUse': return this.onTool(evt, s);
+      case 'PreToolUse': return this.onTool(evt, s, visual);
+      case 'PostToolUse': return undefined; // bookkeeping only via throttle/attend above
       case 'PostToolUseFailure': return this.onToolFailure(evt, s);
       case 'Notification': return this.onNotification(evt, s);
       case 'Stop': return this.onStop(evt, s);
       case 'StopFailure': return this.onStopFailure(evt, s);
       case 'SubagentStart': return this.onSubagent(evt, s, true);
       case 'SubagentStop': return this.onSubagent(evt, s, false);
-      case 'PreCompact': return this.say('info', pick(this.t.compact), s, { face: 'aside', hold: 4000 });
+      case 'PreCompact': return visual ? this.say('info', pick(this.t.compact), s, { face: 'aside', hold: 4000 }) : undefined;
       case 'SessionEnd': return this.onSessionEnd(evt, s);
       default: return undefined;
     }
@@ -116,7 +124,7 @@ export class Brain {
     this.say('work', pick(this.t.prompt), s, { quote: prompt ? clip(prompt, 110) : '', hold: 4500 });
   }
 
-  onTool(evt, s) {
+  onTool(evt, s, visual = true) {
     const action = this.describe(evt);
     s.working = true;
     s.count += 1;
@@ -127,6 +135,7 @@ export class Brain {
       const file = evt.tool_input?.file_path || evt.tool_input?.notebook_path;
       if (file) s.files.add(file);
     }
+    if (!visual) return; // still counted; no pulse/ticker/spark on a tool burst
     if (this.capri.mode !== 'alert') this.capri.setMode('work');
     this.capri.pulse();
     if (HACKING_TOOLS.has(evt.tool_name)) this.capri.spark(); // red sparks: she's in the system

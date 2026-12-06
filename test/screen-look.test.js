@@ -357,11 +357,14 @@ test('unlock, resume, and display changes use the same overlay resync', () => {
   assert.match(main, /quitSolid \|\| getMenuGuard\(\)\?\.menuOpen/);
 });
 
-test('click-through is logged only when it changes, not on every hover', () => {
+test('click-through is logged once per real change, including hover flips', () => {
   const main = require('./main-source');
   assert.match(main, /let lastThrough = null;/);
   assert.match(main, /if \(through === lastThrough\) return;/);
-  assert.match(main, /reason !== 'hover-on' && reason !== 'hover-off'/);
+  assert.match(main, /click-through \$\{through \? 'on' : 'off'\} reason=\$\{reason\}/);
+  assert.match(main, /setIgnoreMouseEvents/);
+  // hover still must not clear lastInteractive (only non-hover reasons do)
+  assert.match(main, /reason !== 'hover-on' && reason !== 'hover-off'\) lastInteractive = null/);
 });
 
 test('look captures the display with the foreground window, not the mouse', () => {
@@ -384,6 +387,6 @@ test('the look and the boot keep the shot only with voice.debugSave on', () => {
 
 test('menu opens with explicit mouse capture and restores click-through on close', () => {
   const main = require('./main-source');
-  assert.match(main, /onMenu: \(open\) => \{[\s\S]*?setClickThrough\(false, 'menu-open'\)[\s\S]*?overlay\?\.focus\(\)/);
-  assert.match(main, /setClickThrough\(true, 'menu-close'\)/);
+  assert.match(main, /onMenu: \(open\) => \{[\s\S]*?takeKeyboard\('menu-open'[\s\S]*?setClickThrough\(false, 'menu-open'\)/);
+  assert.match(main, /dropKeyboard\('menu-close'\)[\s\S]*?setClickThrough\(true, 'menu-close'\)/);
 });

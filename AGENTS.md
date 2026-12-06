@@ -10,8 +10,9 @@ Capri, desktop companion (Project Capricorn / Edgerunners). Personal project of 
 
 ## Before starting
 1. Read this file, `docs/harness/LESSONS.md`, `docs/harness/TESTING.md`.
-2. Skim `docs/ARCHITECTURE.md` for the modules you will touch.
-3. `git status` and `git log --oneline -10`.
+2. Skim `docs/harness/BUGS.md` — if a symptom matches, start from that fix.
+3. Skim `docs/ARCHITECTURE.md` for the modules you will touch.
+4. `git status` and `git log --oneline -10`.
 
 ## Hard rules
 - Windows-only; no cross-platform shims.

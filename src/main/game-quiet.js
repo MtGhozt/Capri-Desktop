@@ -14,7 +14,7 @@ function createGameQuiet({ isActive = () => false } = {}) {
   const apply = (win, { top = true } = {}) => {
     if (!win || win.isDestroyed()) return;
     if (top) win.setAlwaysOnTop(true, TOP_LEVEL);
-    win.showInactive();
+    win.showInactive(); // never show()/focus() — games must keep the keyboard
     win.setIgnoreMouseEvents(true, { forward: true });
   };
 

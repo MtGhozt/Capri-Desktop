@@ -12,6 +12,7 @@ const {
 const config = require('./config');
 const { restoreForeground } = require('./windows');
 const { logEvent, voiceLogPath } = require('./log');
+const { createWinTrace } = require('./win-trace');
 
 const DEMO_TERMINAL = `<body style="margin:0;background:#14101c;color:#8f8aa3;font:13px/1.7 Consolas,monospace;padding:14px 18px">
 <div style="color:#36ff7a">PS C:\\night-city-api&gt; npm test -- gigs</div>
@@ -55,6 +56,13 @@ function createOverlayWindow(deps) {
   let menuKeyboard = false;
   let demoWin = null;
   let demoTimer = null;
+  const winTrace = createWinTrace({
+    log: (line) => logEvent(voiceLogPath(), line),
+  });
+  const winOp = (overlay, op, reason, run) => {
+    winTrace.call(op, reason);
+    try { return run(); } catch { /* window gone */ }
+  };
 
   // capri://app/...        -> files of this repo
   // capri://usersounds/... -> the user's own sound overrides
@@ -115,9 +123,9 @@ function createOverlayWindow(deps) {
     if (/^(startup|watchdog|unstick)/.test(reason)) lastThrough = null;
     if (through === lastThrough) return;
     lastThrough = through;
-    if (reason !== 'hover-on' && reason !== 'hover-off' && reason !== 'heartbeat') {
-      logEvent(voiceLogPath(), `[capri] click-through ${through ? 'on' : 'off'} reason=${reason}`);
-    }
+    // One line per real change (hover included): value + reason for click-eaten forensics.
+    logEvent(voiceLogPath(), `[capri] click-through ${through ? 'on' : 'off'} reason=${reason}`);
+    winTrace.call('setIgnoreMouseEvents', reason, `value=${through}`);
     if (through) overlay.setIgnoreMouseEvents(true, { forward: true });
     else overlay.setIgnoreMouseEvents(false);
   }
@@ -129,8 +137,8 @@ function createOverlayWindow(deps) {
     const overlay = getOverlay();
     if (!overlay || overlay.isDestroyed()) return;
     if (gameQuiet.active()) return; // a game owns the screen: clicks stay passed through
-    overlay.setIgnoreMouseEvents(false);
-    overlay.setAlwaysOnTop(true, 'screen-saver');
+    winOp(overlay, 'setIgnoreMouseEvents', 'rearm', () => overlay.setIgnoreMouseEvents(false));
+    winOp(overlay, 'setAlwaysOnTop', 'rearm', () => overlay.setAlwaysOnTop(true, 'screen-saver'));
     fitOverlay();
     setTimeout(() => {
       if (!getOverlay() || getOverlay().isDestroyed() || getMenuGuard().menuOpen) return;
@@ -144,9 +152,9 @@ function createOverlayWindow(deps) {
   function resetOverlayInput(reason = 'reset') {
     const overlay = getOverlay();
     if (!overlay || overlay.isDestroyed()) return;
-    try {
-      if (!overlay.isVisible()) overlay.showInactive();
-    } catch { /* gone */ }
+    if (!overlay.isVisible()) {
+      winOp(overlay, 'showInactive', reason, () => overlay.showInactive());
+    }
     // show()/hide() can desync ignoreMouseEvents from our clickThrough flag — reapply.
     setClickThrough(clickThrough);
     sendCommand('input-reset', { reason: String(reason || 'reset') });
@@ -205,9 +213,10 @@ function createOverlayWindow(deps) {
     if (gameQuiet.active()) return; // no show()/focus() and no chat while a game is on
     if (!chatVisible.get()) previousForeground = captureForeground();
     chatVisible.set(true, source);
-    overlay.setFocusable(true);
-    overlay.show();
-    overlay.focus();
+    winTrace.expectFocus(`chat:${source}`);
+    winOp(overlay, 'setFocusable', `chat:${source}`, () => overlay.setFocusable(true));
+    winOp(overlay, 'show', `chat:${source}`, () => overlay.show());
+    winOp(overlay, 'focus', `chat:${source}`, () => overlay.focus());
     setClickThrough(clickThrough);
     sendCommand('chat', { on: true });
   }
@@ -222,8 +231,11 @@ function createOverlayWindow(deps) {
     // Restore first while we still own focus, then drop keyboard on the overlay.
     handedBackAt = Date.now();
     if (target != null) restoreForeground(target);
-    getOverlay()?.setFocusable(false);
-    getOverlay()?.showInactive();
+    const ov = getOverlay();
+    if (ov) {
+      winOp(ov, 'setFocusable', `chat-close:${source}`, () => ov.setFocusable(false));
+      winOp(ov, 'showInactive', `chat-close:${source}`, () => ov.showInactive());
+    }
     setClickThrough(clickThrough);
   }
 
@@ -235,9 +247,10 @@ function createOverlayWindow(deps) {
     if (on) {
       if (!menuKeyboard && !chatVisible.get()) previousForeground = captureForeground();
       menuKeyboard = true;
-      overlay.setFocusable(true);
-      overlay.show();
-      overlay.focus();
+      winTrace.expectFocus('menu-keyboard');
+      winOp(overlay, 'setFocusable', 'menu-keyboard', () => overlay.setFocusable(true));
+      winOp(overlay, 'show', 'menu-keyboard', () => overlay.show());
+      winOp(overlay, 'focus', 'menu-keyboard', () => overlay.focus());
       setClickThrough(clickThrough);
       return;
     }
@@ -248,8 +261,8 @@ function createOverlayWindow(deps) {
     previousForeground = null;
     handedBackAt = Date.now();
     if (target != null) restoreForeground(target);
-    overlay.setFocusable(false);
-    overlay.showInactive();
+    winOp(overlay, 'setFocusable', 'menu-keyboard-off', () => overlay.setFocusable(false));
+    winOp(overlay, 'showInactive', 'menu-keyboard-off', () => overlay.showInactive());
     setClickThrough(clickThrough);
   }
 
@@ -268,14 +281,15 @@ function createOverlayWindow(deps) {
 
   // Back on top of everything, the taskbar included (it comes up over her when it's clicked). Twice:
   // the taskbar can come up again a moment later, as its menus and previews open.
-  function raiseOverlay() {
+  function raiseOverlay(reason = 'raise') {
     if (gameQuiet.active()) return; // never moveTop() over a game
     for (const wait of [0, 400]) {
       setTimeout(() => {
         const overlay = getOverlay();
         if (!overlay || overlay.isDestroyed()) return;
-        overlay.setAlwaysOnTop(true, 'screen-saver');
-        overlay.moveTop();
+        // showInactive: never focus; setAlwaysOnTop only when raising for taskbar/unlock — not hooks.
+        winOp(overlay, 'setAlwaysOnTop', reason, () => overlay.setAlwaysOnTop(true, 'screen-saver'));
+        winOp(overlay, 'moveTop', reason, () => overlay.moveTop());
       }, wait);
     }
   }
@@ -292,18 +306,20 @@ function createOverlayWindow(deps) {
     menuKeyboardOn(false);
     if (chatVisible.get()) closeChat('unlock');
     else {
-      overlay.setFocusable(false);
-      overlay.showInactive();
+      winOp(overlay, 'setFocusable', reason, () => overlay.setFocusable(false));
+      winOp(overlay, 'showInactive', reason, () => overlay.showInactive());
     }
     // Clear busy/drag + reapply click-through (look/speak fault path). 'rearmed' alone leaves them.
     resetOverlayInput(reason);
     rearmOverlay();
     // force Esc re-bind: Windows drops the accelerator on the lock screen while we still think it's ours
     takeEscape(false);
-    raiseOverlay();
+    raiseOverlay(reason);
     const settingsWindow = getSettingsWindow();
     if (settingsWindow && !settingsWindow.isDestroyed()) {
-      try { settingsWindow.moveTop(); settingsWindow.focus(); } catch { /* gone */ }
+      winTrace.expectFocus(`settings:${reason}`);
+      winOp(settingsWindow, 'moveTop', `settings:${reason}`, () => settingsWindow.moveTop());
+      winOp(settingsWindow, 'focus', `settings:${reason}`, () => settingsWindow.focus());
     }
   }
 
@@ -342,10 +358,10 @@ function createOverlayWindow(deps) {
     });
     setOverlay(overlay);
 
-    overlay.setAlwaysOnTop(true, 'screen-saver');
-    overlay.setIgnoreMouseEvents(true, { forward: true });
+    winOp(overlay, 'setAlwaysOnTop', 'create', () => overlay.setAlwaysOnTop(true, 'screen-saver'));
+    winOp(overlay, 'setIgnoreMouseEvents', 'create', () => overlay.setIgnoreMouseEvents(true, { forward: true }));
     overlay.loadURL('capri://app/src/renderer/index.html');
-    overlay.showInactive();
+    winOp(overlay, 'showInactive', 'create', () => overlay.showInactive());
     logEvent(voiceLogPath(), `[capri] startup window show visible=${overlay.isVisible()} opacity=${overlay.getOpacity()} render=${config.load().render}`);
     getMenuGuard()?.enforce('startup');
     // Explorer may not have settled yet: say it again a few times.
@@ -354,7 +370,7 @@ function createOverlayWindow(deps) {
     // Windows keeps a new window inside the work area, and resting on the taskbar it covers it too.
     overlay.once('ready-to-show', () => {
       fitOverlay();
-      overlay.showInactive();
+      winOp(overlay, 'showInactive', 'ready-to-show', () => overlay.showInactive());
       getMenuGuard()?.enforce('startup-ready');
       logEvent(voiceLogPath(), `[capri] startup ready-to-show visible=${overlay.isVisible()} opacity=${overlay.getOpacity()}`);
       if (!getMenuGuardTimer()) setMenuGuardTimer(setInterval(() => getMenuGuard().tick(), 2000));
@@ -375,7 +391,7 @@ function createOverlayWindow(deps) {
     });
     overlay.webContents.on('did-finish-load', () => {
       fitOverlay();
-      overlay.showInactive();
+      winOp(overlay, 'showInactive', 'did-finish-load', () => overlay.showInactive());
       getMenuGuard()?.enforce('startup-loaded');
       logEvent(voiceLogPath(), `[capri] startup did-finish-load visible=${overlay.isVisible()} opacity=${overlay.getOpacity()}`);
       getRendererRecover().reset();
@@ -469,6 +485,26 @@ function createOverlayWindow(deps) {
     playDemo,
     demoWindow,
     resetOverlayInput,
+    winTrace,
+    // Shared by tray menu / ¿Salir?: focusful path + diagnostics. `show` only when needed.
+    takeKeyboard(reason = 'keyboard', { show: doShow = true } = {}) {
+      const overlay = getOverlay();
+      if (!overlay || overlay.isDestroyed()) return;
+      winTrace.expectFocus(reason);
+      winOp(overlay, 'setFocusable', reason, () => overlay.setFocusable(true));
+      if (doShow) winOp(overlay, 'show', reason, () => overlay.show());
+      winOp(overlay, 'focus', reason, () => overlay.focus());
+    },
+    dropKeyboard(reason = 'keyboard-off') {
+      const overlay = getOverlay();
+      if (!overlay || overlay.isDestroyed()) return;
+      winOp(overlay, 'setFocusable', reason, () => overlay.setFocusable(false));
+    },
+    raiseAlwaysOnTop(reason = 'raise') {
+      const overlay = getOverlay();
+      if (!overlay || overlay.isDestroyed()) return;
+      winOp(overlay, 'setAlwaysOnTop', reason, () => overlay.setAlwaysOnTop(true, 'screen-saver'));
+    },
   };
 }
 

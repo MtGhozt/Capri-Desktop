@@ -82,8 +82,9 @@ test('startup keeps the intro animation enabled by default', () => {
 
 test('overlay is shown when the renderer finishes loading, not only ready-to-show', () => {
   const source = require('./main-source');
-  assert.match(source, /did-finish-load[\s\S]{0,300}overlay\.showInactive\(\)/);
-  assert.match(source, /overlay\.loadURL\('capri:\/\/app\/src\/renderer\/index\.html'\);\s*overlay\.showInactive\(\)/);
+  assert.match(source, /did-finish-load[\s\S]{0,300}showInactive/);
+  assert.match(source, /overlay\.loadURL\('capri:\/\/app\/src\/renderer\/index\.html'\);[\s\S]{0,120}showInactive/);
+  assert.doesNotMatch(source, /did-finish-load[\s\S]{0,300}overlay\.show\(\)/);
 });
 
 test('render changes do not relaunch the development process', () => {

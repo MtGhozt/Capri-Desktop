@@ -66,9 +66,12 @@ function createSettingsWindow({
   clearTimeoutFn = clearTimeout,
   idleMs = IDLE_DESTROY_MS,
 } = {}) {
+  const { onTrace, ...windowOptions } = options;
   if (existing && !existing.isDestroyed()) {
     cancelIdleDestroy(existing);
+    onTrace?.('show', 'settings-reuse');
     existing.show?.();
+    onTrace?.('focus', 'settings-reuse');
     existing.focus();
     return existing;
   }
@@ -84,13 +87,16 @@ function createSettingsWindow({
     title: 'Capri · Ajustes',
     backgroundColor: '#0b0712',
     autoHideMenuBar: true,
-    ...options,
+    ...windowOptions,
   });
   win.setMenu?.(null);
   win.removeMenu?.();
   wireIdleDestroy(win, { hasUnsaved, setTimeoutFn, clearTimeoutFn, idleMs });
   win.loadURL(url);
-  win.once?.('ready-to-show', () => win.show());
+  win.once?.('ready-to-show', () => {
+    onTrace?.('show', 'settings-ready');
+    win.show();
+  });
   return win;
 }
 

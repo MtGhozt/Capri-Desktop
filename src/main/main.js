@@ -169,7 +169,8 @@ const {
   serveProtocol, targetDisplay, overlayArea, fitOverlay, rearmOverlay, recoverAfterUnlock,
   resyncOverlay, raiseOverlay, createOverlay, setClickThrough, takeEscape, systemEscape,
   sendCommand, openChat, closeChat, menuKeyboardOn, toggleChat, toggleVisible, playDemo,
-  demoWindow, resetOverlayInput,
+  demoWindow, resetOverlayInput, winTrace, overlayHwnd,
+  takeKeyboard, dropKeyboard, raiseAlwaysOnTop,
 } = overlayWin;
 const getClickThrough = overlayWin.getClickThrough;
 const getQuitSolid = overlayWin.getQuitSolid;
@@ -213,14 +214,11 @@ const menuGuard = createMenuGuard({
   onMenu: (open) => {
     takeEscape(open);
     if (open) {
-      overlay?.setFocusable(true);
+      takeKeyboard('menu-open', { show: false });
       setClickThrough(false, 'menu-open');
-      try { overlay?.focus(); } catch { /* focus can fail during unlock */ }
-    } else {
-      if (!chatVisible.get() && !getMenuKeyboard()) {
-        overlay?.setFocusable(false);
-        setClickThrough(true, 'menu-close');
-      }
+    } else if (!chatVisible.get() && !getMenuKeyboard()) {
+      dropKeyboard('menu-close');
+      setClickThrough(true, 'menu-close');
     }
   },
   log: (line) => logEvent(voiceLogPath(), line),
@@ -464,10 +462,8 @@ function setQuitSolid(on) {
     setQuitSolidFlag(true);
     if (!overlay || overlay.isDestroyed()) return;
     setClickThrough(false);
-    overlay.setAlwaysOnTop(true, 'screen-saver');
-    overlay.setFocusable(true);
-    overlay.show();
-    try { overlay.focus(); } catch { /* focus can fail mid-quit */ }
+    raiseAlwaysOnTop('quit-ask');
+    takeKeyboard('quit-ask');
     return;
   }
   // restore normal click-through only after the confirm closes (+~300 ms)
@@ -475,7 +471,7 @@ function setQuitSolid(on) {
     quitSolidTimer = 0;
     setQuitSolidFlag(false);
     if (!overlay || overlay.isDestroyed()) return;
-    if (!chatVisible.get() && !getMenuKeyboard()) overlay.setFocusable(false);
+    if (!chatVisible.get() && !getMenuKeyboard()) dropKeyboard('quit-clear');
     setClickThrough(getClickThrough());
   }, 300);
 }
@@ -617,6 +613,7 @@ function openSettingsTab(tab = null, hint = '') {
     existing: settingsWindow,
     url: 'capri://app/src/renderer/settings.html',
     options: {
+      onTrace: (op, reason) => { winTrace.expectFocus(reason); winTrace.call(op, reason); },
       webPreferences: {
         preload: path.join(__dirname, '..', 'preload.js'),
         contextIsolation: true,
@@ -1337,8 +1334,9 @@ function main() {
         // vanish behind it. Back on top.
         const barUp = Boolean(rest && lastWindows && data.bar?.shown && !lastWindows.bar?.shown);
         const start = Boolean(lastWindows && data.start && !lastWindows.start);
-        if (barUp || start || (rest && data.taskbar && !lastWindows?.taskbar)) raiseOverlay();
+        if (barUp || start || (rest && data.taskbar && !lastWindows?.taskbar)) raiseOverlay('taskbar');
         lastWindows = data;
+        winTrace.noteForeground({ fg: data.fg, selfHwnd: overlayHwnd() });
         gameMode?.update(data);
         const cfg = config.load();
         const gameApps = cfg.gaming?.apps || [];
