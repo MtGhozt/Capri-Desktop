@@ -216,8 +216,11 @@ function createTurn(deps) {
             return endDirect({ ok: false });
           }
         }
+        // Side chat speaks one short line at the end. Forcing speakId to 0 must
+        // not blanket-stop: stop() with no live id sends stop_speak 0, and the
+        // sidecar treats 0 as whatever utterance is live, which drops that line.
         const speakId = fromSideChat ? 0 : startSpeakTurn();
-        if (!speakId) getSpeakQueue()?.stop();
+        if (!speakId && !fromSideChat) getSpeakQueue()?.stop();
         state.llmBusy = true;
         let said = '';
         let sideSpoken = false;
