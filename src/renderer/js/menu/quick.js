@@ -78,6 +78,7 @@ export function renderQuick(app, state) {
     (anchor) => openSubmenu('theme', THEME_OPTIONS, cfg.theme, 'theme', anchor));
   const rule = build('div', 'appmenu__quick-rule');
   body.append(rule);
+  row('Abrir chat', '', 'side-chat', () => app.act('side-chat'));
   row('Ajustes…', '', 'settings', () => { app.hide(); app.host.openSettings(); });
   row('Salir', '', 'quit', () => app.act('quit'));
   const foot = build('div', 'appmenu__rail appmenu__quick-foot');

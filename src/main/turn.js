@@ -21,6 +21,8 @@ const { isWhatsNewCommand } = require('./whats-new');
 const { isAbilitiesCommand } = require('./abilities');
 const { parseQuickSearch } = require('./quick-search');
 const { isWakeCommand } = require('./wake-command');
+const { isOpenChatCommand } = require('./open-chat-command');
+const { sideChatSpeakLine } = require('./side-chat-speak');
 const { parseMusicCommand } = require('./music-command');
 const { parsePcCommand, filterReplySnip } = require('./pc-actions');
 const { parseFixCommand } = require('./fix-command');
@@ -32,7 +34,7 @@ const { usesLms } = require('./chat-providers');
 const { parseQuickCommand, createQuickFlow } = require('./quick-command');
 const { runners } = require('./quick-run');
 const { skillOn } = require('./skills');
-const { bindChatRelay } = require('./chat-window');
+const { bindChatRelay, openSideChat } = require('./chat-window');
 
 function createTurn(deps) {
   bindChatRelay(deps.getOverlay);
@@ -128,6 +130,10 @@ function createTurn(deps) {
     if (isForgetCommand(line)) return goForgetReply();
     // typing to her while she's DORMANT (or asking her to wake) brings her back, no model needed
     if (state.overlayFolded || isWakeCommand(line)) return goWakeReply();
+    if (isOpenChatCommand(line)) {
+      openSideChat();
+      return { ok: true, line: announce('Listo, ahí tenés el chat.', { chat: true, badge: 'CHAT' }) };
+    }
     const appOrder = await apps().command(line); // "abre Discord", "cierra Spotify"
     if (appOrder) return appReply(appOrder);
     return null;
@@ -155,6 +161,7 @@ function createTurn(deps) {
       const line = String(text || '').trim();
       if (!line || !getOverlay()) return { ok: false };
       const info = meta && typeof meta === 'object' ? meta : null;
+      const fromSideChat = info?.src === 'window';
       const turn = turns.begin(info?.src === 'voice' ? 'voice' : 'text', info?.turn, info?.stt);
       enterTurn(turn);
       const endDirect = (value) => {
@@ -209,10 +216,11 @@ function createTurn(deps) {
             return endDirect({ ok: false });
           }
         }
-        const speakId = startSpeakTurn();
+        const speakId = fromSideChat ? 0 : startSpeakTurn();
         if (!speakId) getSpeakQueue()?.stop();
         state.llmBusy = true;
         let said = '';
+        let sideSpoken = false;
         let outcome = null;
         const reminderAsked = readsAsReminderRequest(line);
         const mayWeatherFallback = isWeatherOrHolidayQuestion(line);
@@ -227,13 +235,22 @@ function createTurn(deps) {
             onToken: (piece) => {
               said += typeof piece === 'string' ? piece : piece?.text || '';
               getOverlay()?.webContents.send('chat:token', piece);
-              if (speakId) getSpeakQueue()?.feed(piece);
+              if (speakId && !fromSideChat) getSpeakQueue()?.feed(piece);
             },
             onDone: (payload) => {
               // the text first: on a weak GPU the voice can take many seconds, and the bubble is not
               // allowed to look ignored while the audio is generated.
               getOverlay()?.webContents.send('chat:done', payload);
-              followUp.reply(payload?.text || said, { spoken: Boolean(speakId && !payload?.toolLeak) });
+              if (fromSideChat && !payload?.toolLeak) {
+                const short = sideChatSpeakLine(payload?.text || said);
+                const id = startSpeakTurn();
+                if (id && short) {
+                  getSpeakQueue()?.feed(short);
+                  getSpeakQueue()?.flush(id);
+                  sideSpoken = true;
+                }
+              }
+              followUp.reply(payload?.text || said, { spoken: Boolean((speakId && !payload?.toolLeak) || sideSpoken) });
               if (payload?.toolLeakUnknown && payload.toolLeak) {
                 // logEvent already runs redactSecrets
                 logEvent(voiceLogPath(), `[capri] tool-call leak: ${payload.toolLeak}`);
@@ -250,7 +267,7 @@ function createTurn(deps) {
                   chat: true, badge: 'RECORDATORIO',
                 });
               }
-              if (speakId) {
+              if (speakId && !fromSideChat) {
                 if (payload?.toolLeak) {
                   // drop any leaked JSON already fed; speak only the friendly unknown line
                   getSpeakQueue()?.stop(speakId);

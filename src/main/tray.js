@@ -53,6 +53,7 @@ function createTray(deps) {
         { label: t.demo, click: () => applyMenuAction('demo') },
       ] : []),
       { label: t.help, click: () => applyMenuAction('help') },
+      { label: t.openChat, click: () => applyMenuAction('side-chat') },
       ...(!s.folded ? [{
         label: s.cfg.visible ? t.hide : t.show,
         accelerator: s.shortcuts.find((k) => k.id === 'toggle')?.accel || undefined,

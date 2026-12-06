@@ -31,6 +31,7 @@ const { voiceLogPath } = require('./log');
 const { PYTHON_URL } = require('./voice-install');
 const { VC_URL } = require('./vc-runtime');
 const { SKILLS } = require('./skills');
+const { openSideChat } = require('./chat-window');
 
 const NOT_MINE = Symbol('not-mine');
 
@@ -397,6 +398,7 @@ function createMenuActions(deps) {
       case 'satellite': sendCommand('satellite'); break;
       case 'demo': playDemo(); break;
       case 'help': sendCommand('welcome'); break;
+      case 'side-chat': openSideChat(); break;
       case 'visible': toggleVisible(); break;
       case 'sleep': goSleepReply({ chat: false }); break;
       case 'wake': goWakeReply({ chat: false }); break;

@@ -47,6 +47,8 @@ const ROWS = [
   ['pasa', 'llm'],
   ['pasá', 'llm'],
   ['abrí el reproductor', 'music'],
+  ['abrí el chat', 'chat'],
+  ['abrime el chat', 'chat'],
   ['poné Discord', 'app'],
   ['poné Spotify', 'app'],
   ['poné Namida', 'app'],

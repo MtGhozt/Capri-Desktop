@@ -20,6 +20,7 @@ const { isClipCommand } = require('./clip-command');
 const { isMuteCommand, isUnmuteCommand } = require('./mic-command');
 const { isForgetCommand } = require('./forget-command');
 const { isWakeCommand } = require('./wake-command');
+const { isOpenChatCommand } = require('./open-chat-command');
 const { parseAppCommand, planAppCommand } = require('./app-command');
 const { isLookCommand } = require('./screen-look');
 
@@ -50,6 +51,7 @@ function matchDirect(text, { apps = [], herSong, timeZone, skills } = {}) {
   if (isUnmuteCommand(text)) return 'micUnmute';
   if (isForgetCommand(text)) return 'forget';
   if (isWakeCommand(text)) return 'wake';
+  if (isOpenChatCommand(text)) return 'chat';
   if (planAppCommand(parseAppCommand(text, apps))) return 'app';
   return null;
 }
