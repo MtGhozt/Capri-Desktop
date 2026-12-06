@@ -5,13 +5,11 @@ import asyncio
 import json
 import os
 import re
-import ssl
 import subprocess
 import sys
 import threading
 import time
 import unicodedata
-import urllib.request
 from pathlib import Path
 from queue import Empty, Full, Queue
 
@@ -21,6 +19,12 @@ import websockets
 
 from greet import greet_path, read_wav, write_wav
 from heavy import IMPORT_LOCK, import_omnivoice, import_whisper_model, preload_torch
+from ssl_util import (
+    KOKORO_DOWNLOAD_MSG,
+    KokoroDownloadError,
+    download as _https_download,
+    kokoro_on_disk,
+)
 from tts import (
     NullTTS,
     OMNI_MODEL,
@@ -120,32 +124,7 @@ def idle_unload_seconds(value, default: float = DEFAULT_IDLE_UNLOAD_MIN) -> floa
 
 
 def download(url: str, dest: Path) -> None:
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists() and dest.stat().st_size > 1000:
-        return
-    log(f"downloading {dest.name}")
-    # Per-pid temp: a sidecar still downloading during a reinstall must not collide with the new one.
-    tmp = dest.with_suffix(dest.suffix + f".{os.getpid()}.part")
-    req = urllib.request.Request(url, headers={"User-Agent": "capri-desktop"})
-    try:
-        with urllib.request.urlopen(req, context=ssl_context()) as res, open(tmp, "wb") as out:
-            out.write(res.read())
-    except ssl.SSLCertVerificationError as err:
-        # old root store or an antivirus MITM: never disable verification, say where to look
-        log(f"download {dest.name} certificate failed: {err} (posible antivirus inspeccionando HTTPS)")
-        raise
-    if dest.exists() and dest.stat().st_size > 1000:
-        tmp.unlink(missing_ok=True)  # another process finished first: keep its file
-    else:
-        tmp.replace(dest)
-
-def ssl_context() -> ssl.SSLContext:
-    """The venv's certifi bundle when it is there: Python's own store can be too old."""
-    try:
-        import certifi
-        return ssl.create_default_context(cafile=certifi.where())
-    except Exception:
-        return ssl.create_default_context()
+    _https_download(url, dest, log)
 
 # Sibling modules (helpers + mixins). Import after constants/log/download so they can `import server`.
 from wake import (  # noqa: E402
@@ -172,21 +151,22 @@ from stt import (  # noqa: E402
     ptt_held,
     wasapi_extra_settings,
 )
-from tts_runtime import (  # noqa: E402
-    TtsRuntimeMixin,
+from omni_lock import (  # noqa: E402
     free_vram_mib,
     nvidia_smi_mib,
     release_omni_lock,
     total_vram_mib,
     try_acquire_omni_lock,
 )
+from tts_runtime import TtsRuntimeMixin  # noqa: E402
 
 from stt_idle import idle_reason, run_mic_test  # noqa: E402
 import wake as _wake_mod  # noqa: E402
 import stt as _stt_mod  # noqa: E402
 import tts_runtime as _tts_runtime_mod  # noqa: E402
+import omni_lock as _omni_lock_mod  # noqa: E402
 _host = sys.modules[__name__]
-_wake_mod.S = _stt_mod.S = _tts_runtime_mod.S = _host
+_wake_mod.S = _stt_mod.S = _tts_runtime_mod.S = _omni_lock_mod.S = _host
 
 
 class Engine(WakeMixin, SttMixin, TtsRuntimeMixin):

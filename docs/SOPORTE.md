@@ -26,11 +26,11 @@ Después volvé a **Ajustes → Oído → Instalar voz**.
 
 ## `CERTIFICATE_VERIFY_FAILED`
 
-**Síntoma:** al instalar voces, modelos o claves, Python falla con `CERTIFICATE_VERIFY_FAILED`.
+**Síntoma:** al instalar voces, modelos o claves, Python falla con `CERTIFICATE_VERIFY_FAILED`. Capri puede quedar en «Descargando voz…» o avisar que no pudo bajar la voz.
 
-**Causa:** el antivirus está inspeccionando HTTPS y rompe la cadena de certificados.
+**Causa:** el antivirus o un proxy está inspeccionando HTTPS y rompe la cadena de certificados.
 
-**Arreglo:** agregá una excepción para Capri y para `python.exe` en el antivirus. **No** desactives la verificación SSL.
+**Arreglo:** desactivá un momento el escaneo HTTPS del antivirus (o agregá excepción para Capri y `python.exe`) y tocá **Reintentar** en Ajustes › Voz. **No** desactives la verificación SSL.
 
 ## Claude Code aparece como «No instalado»
 

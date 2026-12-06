@@ -4,14 +4,21 @@ from __future__ import annotations
 import gc
 import hashlib
 import os
+import sys
 import time
-import urllib.request
 from abc import ABC, abstractmethod
 from pathlib import Path
 
 import numpy as np
 
 from heavy import import_omnivoice, import_torch
+from ssl_util import (
+    KOKORO_DOWNLOAD_MSG,
+    KokoroDownloadError,
+    download as _download,
+    kokoro_on_disk,
+    ssl_context,
+)
 from tts_text import clean_for_tts, split_for_tts
 
 KOKORO_ONNX_URL = (
@@ -62,22 +69,6 @@ def model_cached(cache_dir: Path, repo_id: str) -> bool:
         return any((folder / "snapshots").iterdir())
     except OSError:
         return False
-
-
-def _download(url: str, dest: Path, log) -> None:
-    dest.parent.mkdir(parents=True, exist_ok=True)
-    if dest.exists() and dest.stat().st_size > 1000:
-        return
-    log(f"downloading {dest.name}")
-    # Per-pid temp: a sidecar still downloading during a reinstall must not collide with the new one.
-    tmp = dest.with_suffix(dest.suffix + f".{os.getpid()}.part")
-    req = urllib.request.Request(url, headers={"User-Agent": "capri-desktop"})
-    with urllib.request.urlopen(req) as res, open(tmp, "wb") as out:
-        out.write(res.read())
-    if dest.exists() and dest.stat().st_size > 1000:
-        tmp.unlink(missing_ok=True)  # another process finished first: keep its file
-    else:
-        tmp.replace(dest)
 
 
 def ref_cache_key(wav: Path, txt: Path) -> str:
@@ -352,6 +343,9 @@ class OmniVoiceTTS(TTSEngine):
         os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
         os.environ.setdefault("HF_HOME", str(self.models_dir / "hf"))
         os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+        # Windows has no triton: keep torch eager so OmniVoice/torch.compile never imports it.
+        if sys.platform == "win32":
+            os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
         torch, OmniVoice, VoiceClonePrompt = import_omnivoice(self.log)
 
         transcript = ""
@@ -566,6 +560,8 @@ def load_kokoro(models_dir: Path, log, speed: float = 1.0) -> TTSEngine:
     try:
         engine.load()
         return engine
+    except KokoroDownloadError:
+        raise
     except Exception as err:
         log(f"kokoro unavailable: {err}")
         return NullTTS()

@@ -317,7 +317,10 @@ export function render(menu, state, ctx) {
       const voiceSource = voice.source || voice.ttsSourceName
         || (String(voice.ttsRef || '').trim() ? `Tu voz (${String(voice.ttsRef).split(/[\\/]/).pop()})` : 'Voz por defecto');
       body.append(build('div', 'appmenu__hint appmenu__voice-source', `Voz activa: ${voiceSource}`));
-      if (voice.tts?.state === 'fallback') {
+      if (voice.tts?.state === 'error') {
+        body.append(build('div', 'appmenu__hint',
+          'No pude bajar la voz (antivirus/proxy HTTPS). Desactivá el escaneo HTTPS un momento y tocá Reintentar arriba.'));
+      } else if (voice.tts?.state === 'fallback') {
         body.append(build('div', 'appmenu__hint', 'Uso la voz normal: tu clon no cargó (el motivo está en el log).'));
       }
       if (menu.voiceRefForm) {

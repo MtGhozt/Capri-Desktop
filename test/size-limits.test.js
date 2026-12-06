@@ -21,9 +21,9 @@ const ALLOW = {
   'src/main/pc-actions.js': 899,
   'src/renderer/js/bubble.js': 664,
   'src/main/voice-install.js': 602,
-  'voice/server.py': 700,
-  'voice/tts.py': 627,
-  'voice/tts_runtime.py': 889,
+  'voice/server.py': 680,
+  'voice/tts.py': 623,
+  'voice/tts_runtime.py': 841,
 };
 
 function countLines(file) {

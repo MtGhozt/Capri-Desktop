@@ -1,9 +1,6 @@
-"""OmniVoice lock / VRAM helpers and Engine TTS runtime mixin."""
+"""Engine TTS runtime mixin (speak queue, OmniVoice load, Kokoro fallback)."""
 from __future__ import annotations
 
-import os
-import subprocess
-import sys
 import threading
 import time
 from pathlib import Path
@@ -14,79 +11,6 @@ import sounddevice as sd
 
 S = None  # bound to server/__main__ by S.py after import
 
-
-def try_acquire_omni_lock(
-    path: Path | None = None,
-    *,
-    stale_s: float | None = None,
-    wait_s: float | None = None,
-    sleep_fn=time.sleep,
-    now=None,
-) -> bool:
-    """Exclusive create of the lock file. Wait for another loader; steal if stale (~2 min)."""
-    if path is None:
-        path = S.OMNI_LOCK_FILE
-    if stale_s is None:
-        stale_s = S.OMNI_LOCK_STALE_S
-    if wait_s is None:
-        wait_s = S.OMNI_LOCK_WAIT_S
-    clock = now or time.time
-    path = Path(path)
-    path.parent.mkdir(parents=True, exist_ok=True)
-    deadline = clock() + max(0.0, wait_s)
-    while True:
-        try:
-            fd = os.open(str(path), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
-            try:
-                os.write(fd, f"{os.getpid()}\n{clock()}\n".encode("utf-8"))
-            finally:
-                os.close(fd)
-            return True
-        except FileExistsError:
-            try:
-                age = clock() - path.stat().st_mtime
-            except OSError:
-                age = stale_s + 1
-            if age >= stale_s:
-                try:
-                    path.unlink()
-                    continue
-                except OSError:
-                    pass
-            if clock() >= deadline:
-                return False
-            sleep_fn(0.4)
-        except OSError:
-            if clock() >= deadline:
-                return False
-            sleep_fn(0.4)
-
-
-def release_omni_lock(path: Path | None = None) -> None:
-    try:
-        Path(path or S.OMNI_LOCK_FILE).unlink(missing_ok=True)
-    except OSError:
-        pass
-
-def nvidia_smi_mib(field: str) -> int:
-    try:
-        out = subprocess.check_output(
-            ["nvidia-smi", f"--query-gpu={field}", "--format=csv,noheader,nounits"],
-            text=True,
-            timeout=5,
-            creationflags=subprocess.CREATE_NO_WINDOW if sys.platform == "win32" else 0,
-        )
-        return int(out.strip().splitlines()[0].split()[0])
-    except Exception:
-        return 0
-
-
-def free_vram_mib() -> int:
-    return nvidia_smi_mib("memory.free")
-
-
-def total_vram_mib() -> int:
-    return nvidia_smi_mib("memory.total")
 
 class TtsRuntimeMixin:
     def _vram_budget(self) -> tuple[int, int, bool]:
@@ -350,9 +274,12 @@ class TtsRuntimeMixin:
                 self._broadcast_talk({"type": "talking_done", "interrupted": False}, rid)
 
     def _announce_tts(self, engine: str, state: str) -> None:
+        # Sticky download error until settings change / drop: never mask with downloading or fallback.
+        if getattr(self, "_tts_state", ("", "")) == ("kokoro", "error") and state != "error":
+            return
         self._tts_state = (engine, state)
         self._tts_announced = True
-        if state != "downloading" and getattr(self, "_downloads", 0) > 0:
+        if state not in ("ready", "fallback", "error", "off", "downloading") and getattr(self, "_downloads", 0) > 0:
             engine, state = "voice", "downloading"
         reason = ""
         if engine == "off" and bool(self.cfg.get("sleeping")):
@@ -420,6 +347,8 @@ class TtsRuntimeMixin:
             self._omni_gen += 1  # in-flight load must not announce fallback/ready
             self._tts = None
             self._session_tts = None
+        if getattr(self, "_tts_state", None) == ("kokoro", "error"):
+            self._tts_state = ("off", "off")
         if omni is None and kokoro is None:
             return
         engines = [e for e in (omni, kokoro) if e is not None and not isinstance(e, S.NullTTS)]
@@ -457,6 +386,10 @@ class TtsRuntimeMixin:
     def _clear_omni_block(self) -> None:
         self._omni_blocked = None
         self._omni_notice_shown = False
+        if self._tts_state == ("kokoro", "error"):
+            self._tts_state = ("off", "off")
+            with self._tts_lock:
+                self._tts = None
         try:
             S.OMNI_BLOCK_FILE.unlink(missing_ok=True)
         except OSError:
@@ -464,9 +397,28 @@ class TtsRuntimeMixin:
 
     def _ensure_kokoro(self):
         with self._tts_lock:
+            if self._tts is not None:
+                return self._tts
+        need = not S.kokoro_on_disk(S.MODELS)
+        if need:
+            self._set_download(True)
+        try:
+            eng = S.load_kokoro(S.MODELS, S.log, self.cfg.get("ttsSpeed"))
+            failed = False
+        except S.KokoroDownloadError as err:
+            S.log(f"kokoro download failed: {err}")
+            eng, failed = S.NullTTS(), True
+        finally:
+            if need:
+                self._set_download(False)
+        with self._tts_lock:
             if self._tts is None:
-                self._tts = S.load_kokoro(S.MODELS, S.log, self.cfg.get("ttsSpeed"))
-            return self._tts
+                self._tts = eng
+            eng = self._tts
+        if failed:
+            self.broadcast({"type": "notice", "message": S.KOKORO_DOWNLOAD_MSG})
+            self._announce_tts("kokoro", "error")
+        return eng
 
     def _finish_empty_synth(self, rid: int, reason: str) -> None:
         S.log(f"synth empty id={rid} reason={reason}")
