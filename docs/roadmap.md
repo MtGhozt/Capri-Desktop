@@ -118,7 +118,7 @@ Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía 
 
 ### P5 — Personalidad y diversión
 
-- Tirarla y que rebote/se cuelgue de las ventanas, seguirte entre monitores (upstream 0.5.0).
+- Tirarla y que rebote/se cuelgue de las ventanas (upstream 0.5.0). **Seguirte entre monitores — arrastrar (hecho en 0.4.2):** mover el overlay al monitor bajo el cursor al arrastrar; tirar/rebotar sigue pendiente.
 - Vínculo que crece con el tiempo y humor que sigue en el chat (enojada si la tirás).
 - Recostarse en el borde de vez en cuando, selector de estilo de ventanas, abrir Roblox por nombre.
 - **Animaciones (idea de la comunidad):** animación de música (sentada en la burbuja con audífonos); animaciones de estados de ánimo; reaccionar si la tirás muy seguido; respuesta especial al hacer clic en su cara. Sentarse en las ventanas ya existe. **En pausa hasta conseguir animador/a.**

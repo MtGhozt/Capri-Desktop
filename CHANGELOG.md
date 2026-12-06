@@ -7,7 +7,9 @@
 - **Ventana aparte:** Capri en el borde superior; reutiliza la misma ventana de chat y el **mismo turno** que la burbuja (un solo cerebro, sin segundo pipeline).
 - **Código:** bloques con cercas ``` y botón **Copiar** (sin resaltado de sintaxis).
 - **Abrir el chat:** menú rápido, bandeja del sistema y por voz («abrí el chat», «abrime el chat», etc.).
-- **Voz:** desde el side chat te dice una línea corta; no lee bloques de código en voz alta.
+- **Voz:** desde el side chat te dice una línea corta; no lee bloques de código en voz alta (ya no se pierde por un `stop_speak` con id 0 al empezar el turno).
+- **Respuesta en ventana:** el modelo entrega la tarea completa en el chat; la personalidad queda en como mucho una línea.
+- **Entre monitores:** podés arrastrar a Capri de un monitor a otro; el overlay sigue al cursor al cruzar pantallas.
 
 ## 0.4.1
 

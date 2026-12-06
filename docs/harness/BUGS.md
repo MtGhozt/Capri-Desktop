@@ -11,3 +11,4 @@ If a symptom matches, start from that fix before inventing a new one.
 - **OmniVoice / triton missing on Windows:** Torch dynamo pulls triton. → set `TORCHDYNAMO_DISABLE` on Windows. → voice TTS runtime / release notes 0.4.1.
 - **OmniVoice on low VRAM:** falling back to CPU hangs or OOMs. → fall back to Kokoro, never CPU. → `voice/tts_runtime.py`, `test/voice-tts-fallback.test.js`.
 - **Reminder saved twice on "sí":** confirm path ran twice. → dedupe in the pure helper. → `test/reminders.test.js`.
+- **Side chat silent speak (no short line):** side-chat turn sets `speakId=0`; `speakQueue.stop()` with no live id sends `stop_speak` id 0; the sidecar treats 0 as whatever utterance is live and cancels the short reply queued when the model answer lands. → do not call `stop()` when `fromSideChat`. → `test/side-chat-turn-speak.test.js`.
