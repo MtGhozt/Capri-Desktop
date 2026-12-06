@@ -14,6 +14,10 @@ Este fork (Capri Desktop público) se publica bajo **PolyForm Noncommercial 1.0.
 Capri es **fan art** de *Cyberpunk: Edgerunners 2* (Project Capricorn).  
 **No** está afiliado a CD PROJEKT RED / Studio Trigger. Cyberpunk y Edgerunners son marcas de sus respectivos dueños.
 
+## Comunidad / Community
+
+- **panconmayonesa:** arte conceptual e idea del chat al lado / side-chat concept art and idea (`docs/media/capri-chat.png`).
+
 ## Gratis para siempre
 
 **Capri es gratis y siempre lo será.** Nunca se vende.  

@@ -10,9 +10,9 @@ Capri es y siempre va a ser gratis. Si te gusta y querés ayudar a que siga crec
 
 > Fan art. **No** afiliado a CD PROJEKT RED. Licencia PolyForm Noncommercial — [LICENSE](LICENSE), [CREDITS.md](CREDITS.md).
 
-**Versión:** `0.4.0` (publicada, etiqueta `v0.4.0`). El instalador más reciente está en [Releases](https://github.com/MtGhozt/Capri-Desktop/releases).
+**Versión:** `0.4.1` (publicada, etiqueta `v0.4.1`). El instalador más reciente está en [Releases](https://github.com/MtGhozt/Capri-Desktop/releases).
 
-**Novedades recientes (0.4.0):** actualización con un clic (SHA-256); acciones rápidas de PC sin modelo (con confirmación para liberar espacio / `winget`); **Sentir la PC**; interruptores por habilidad; Whisper y LM Studio en reposo; `Ctrl+F` y **Probar micrófono** en Ajustes; bandeja **Destrabar clics**.
+**Novedades recientes (0.4.1):** descarga de voz con certificados de Windows ante antivirus/proxy + **Reintentar**; OmniVoice sin triton; menos RAM en reposo (torch/Kokoro/Whisper). En **0.4.0:** actualización con un clic (SHA-256); acciones rápidas de PC sin modelo; **Sentir la PC**; interruptores por habilidad; Whisper y LM Studio en reposo; `Ctrl+F` y **Probar micrófono** en Ajustes.
 
 <img src="docs/media/capri-desktop.png" alt="Capri en el escritorio" width="100%">
 
@@ -169,7 +169,7 @@ Si algo no arranca, mirá [`docs/SOPORTE.md`](docs/SOPORTE.md) (síntoma → cau
 
 # Capri (English, short)
 
-Desktop companion overlay as **Capri** (*Cyberpunk: Edgerunners 2*), based on [mochiiwuff/capri-desktop](https://github.com/mochiiwuff/capri-desktop). **v0.4.0** published. Download the latest installer from [Releases](https://github.com/MtGhozt/Capri-Desktop/releases); SmartScreen → *More info* → *Run anyway*. Windows 10/11 64-bit only.
+Desktop companion overlay as **Capri** (*Cyberpunk: Edgerunners 2*), based on [mochiiwuff/capri-desktop](https://github.com/mochiiwuff/capri-desktop). **v0.4.1** published. Download the latest installer from [Releases](https://github.com/MtGhozt/Capri-Desktop/releases); SmartScreen → *More info* → *Run anyway*. Windows 10/11 64-bit only.
 
 **Brain:** LM Studio / Ollama locally, or free NVIDIA/Gemini keys, or OpenRouter, Groq, OpenAI, Mistral, DeepSeek in **Settings → Cerebro**. Keys stay on your PC (`safeStorage`).
 

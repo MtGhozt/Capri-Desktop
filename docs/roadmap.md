@@ -79,13 +79,16 @@ Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía 
 - **Hecho:** menos RSS en reposo: torch solo si OmniVoice corre; Kokoro lazy en ruta Omni; Whisper ~5 s después de listo.
 - **Hecho:** README y SOPORTE al día con 0.4.0 (y tip de antivirus/proxy).
 
+### 0.4.2 — Chat con Capri al lado (en progreso)
+
+- **En progreso (idea de la comunidad; arte en [`docs/media/capri-chat.png`](docs/media/capri-chat.png), por **panconmayonesa**):** ventana de chat aparte con Capri en el **borde superior**; mismo turno y proveedor de Cerebro que la burbuja (sin segundo pipeline). Bloques ``` con botón **Copiar** (sin resaltado de sintaxis). Abrir desde menú, bandeja o voz; respuestas habladas cortas en ese chat.
+
 ## Próximo, por prioridad
 
 ### P1 — Estabilidad (versiones chicas de fixes)
 
 - Probar el fix de "Mirá mi pantalla" en una PC con dos monitores (código ya en 0.2.8).
 - Que el wake word no interfiera con audífonos Bluetooth.
-- Actualización con un clic (hecho en 0.4.0).
 
 ### P2 — Que el chat haga cosas en la PC (idea de upstream `cb33e87`)
 
@@ -110,7 +113,6 @@ Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía 
 - Fallback a modelos cloud gratis de Ollama (`3e6f529`).
 - Voz local gratis para todos (ex Fase 7), varias voces de referencia.
 - Retomar respuesta tras interrupción; decir "Capri" de nuevo mientras habla sin cortar/resetear la entrada de voz.
-- **Chat con Capri al lado (idea de la comunidad):** una ventanita de chat con Capri sentada al lado. Pedís algo (ej. «creame un código para X») y responde el proveedor de Cerebro (Claude, Gemini, etc.). Bloques de código con resaltado y botón Copiar; reutilizar la ventana de chat que ya existe. Falta el arte conceptual de la comunidad.
 - **Idiomas:** detectar el idioma de Windows (con selector en Ajustes) y traducir la interfaz (textos en un archivo por idioma); que el cerebro responda en ese idioma; Whisper ya entiende varios idiomas; pendiente: voces de Kokoro/OmniVoice por idioma y comandos directos (hoy en español). Versión grande, sin fecha.
 - **Voz con GPU AMD/Intel (idea de la comunidad):** probar DirectML (ONNX Runtime o torch-directml) empezando por Kokoro en ONNX; OmniVoice depende de CUDA y queda solo NVIDIA. ROCm en Windows todavía no es confiable. Necesita un tester con AMD. Mientras tanto, AMD usa Kokoro por CPU (el perfil automático lo recomienda).
 
@@ -119,8 +121,8 @@ Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía 
 - Tirarla y que rebote/se cuelgue de las ventanas, seguirte entre monitores (upstream 0.5.0).
 - Vínculo que crece con el tiempo y humor que sigue en el chat (enojada si la tirás).
 - Recostarse en el borde de vez en cuando, selector de estilo de ventanas, abrir Roblox por nombre.
-- **Animaciones (idea de la comunidad):** animación de música (sentada en la burbuja con audífonos); animaciones de estados de ánimo; reaccionar si la tirás muy seguido; respuesta especial al hacer clic en su cara. Sentarse en las ventanas ya existe.
-- **Modo zoom/acercamiento (idea de la comunidad):** no es solo agrandar a Capri: una animación nueva donde se acerca a la pantalla y molesta un poco, a modo de juego. Buscamos animador/a o alguien que dibuje; el detalle exacto se confirma con quien la propuso.
+- **Animaciones (idea de la comunidad):** animación de música (sentada en la burbuja con audífonos); animaciones de estados de ánimo; reaccionar si la tirás muy seguido; respuesta especial al hacer clic en su cara. Sentarse en las ventanas ya existe. **En pausa hasta conseguir animador/a.**
+- **Modo zoom/acercamiento (idea de la comunidad):** no es solo agrandar a Capri: una animación nueva donde se acerca a la pantalla y molesta un poco, a modo de juego. **En pausa hasta conseguir animador/a.**
 - **Modo música:** escuchar el audio del sistema, detectar BPM y moverse al ritmo (solo escucha, sin tocar juegos).
 
 ### Ideas de la comunidad (sin fecha, no agendadas)

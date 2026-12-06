@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.2 (sin publicar)
+
+### Chat al lado
+
+- **Ventana aparte:** Capri en el borde superior; reutiliza la misma ventana de chat y el **mismo turno** que la burbuja (un solo cerebro, sin segundo pipeline).
+- **Código:** bloques con cercas ``` y botón **Copiar** (sin resaltado de sintaxis).
+- **Abrir el chat:** menú rápido, bandeja del sistema y por voz («abrí el chat», «abrime el chat», etc.).
+- **Voz:** desde el side chat te dice una línea corta; no lee bloques de código en voz alta.
+
 ## 0.4.1
 
 ### Voz
