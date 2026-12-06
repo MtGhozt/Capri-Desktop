@@ -10,3 +10,4 @@ Only real mistakes that cost time. One line each: symptom → rule.
 - **Overlay click-through:** after any focus/style/window change, restore `setIgnoreMouseEvents` or the overlay swallows clicks (or becomes stuck).
 - **Reminder dedupe on "sí":** confirming twice saved the same reminder twice. Dedupe in the pure helper (`test/reminders.test.js`).
 - **PowerShell edits:** double-quoted strings eat backticks and ${...} (mangled a JS template literal); edit with the StrReplace tool or single-quoted here-strings.
+- **New voice/*.py module → add it to voice-install.js copy list (guard test enforces it).**

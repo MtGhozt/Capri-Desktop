@@ -118,6 +118,55 @@ test('syncManagedVoiceSources updates stale bundled files but preserves user voi
   assert.deepEqual(second.synced, []);
 });
 
+// Existing installs keep the same app version; newly allowlisted modules must still land.
+test('syncManagedVoiceSources copies newly listed files without a version bump', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-voice-sync-new-'));
+  const dest = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-voice-sync-new-dst-'));
+  t.after(() => {
+    fs.rmSync(root, { recursive: true, force: true });
+    fs.rmSync(dest, { recursive: true, force: true });
+  });
+  const voice = path.join(root, 'voice');
+  fs.mkdirSync(voice);
+  for (const rel of VOICE_FILES) fs.writeFileSync(path.join(voice, rel), `body ${rel}\n`);
+  assert.equal(syncManagedVoiceSources({ root, destRoot: dest, version: '0.4.1' }).ok, true);
+  const added = ['mem_debug.py', 'ssl_util.py', 'omni_lock.py'];
+  const manifestPath = path.join(dest, '.capri-voice-sources.json');
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  for (const rel of added) {
+    fs.rmSync(path.join(dest, rel));
+    delete manifest.files[rel];
+  }
+  fs.writeFileSync(manifestPath, JSON.stringify(manifest));
+  const out = syncManagedVoiceSources({ root, destRoot: dest, version: '0.4.1' });
+  assert.equal(out.ok, true);
+  for (const rel of added) {
+    assert.ok(out.synced.includes(rel), rel);
+    assert.equal(fs.readFileSync(path.join(dest, rel), 'utf8'), `body ${rel}\n`);
+  }
+});
+
+// Parse imports in every copied voice/*.py; a local voice/X.py must also be on the copy list.
+test('VOICE_FILES covers every local module imported by copied voice sources', () => {
+  const voiceDir = path.join(__dirname, '..', 'voice');
+  const copySet = new Set(VOICE_FILES);
+  const local = new Set(fs.readdirSync(voiceDir)
+    .filter((name) => name.endsWith('.py') && !name.startsWith('test_'))
+    .map((name) => name.slice(0, -3)));
+  const importRe = /^\s*(?:from|import)\s+([A-Za-z_]\w*)/gm;
+  const missing = [];
+  for (const rel of VOICE_FILES) {
+    if (!rel.endsWith('.py')) continue;
+    const src = fs.readFileSync(path.join(voiceDir, rel), 'utf8');
+    for (const match of src.matchAll(importRe)) {
+      const mod = match[1];
+      if (!local.has(mod)) continue;
+      if (!copySet.has(`${mod}.py`)) missing.push(`${rel} → ${mod}.py`);
+    }
+  }
+  assert.deepEqual(missing, [], `local voice imports missing from VOICE_FILES: ${missing.join(', ')}`);
+});
+
 test('findPython311 reports the download page when py -3.11 is missing', () => {
   const miss = findPython311({
     spawnSyncImpl: () => ({ status: 1, stdout: '' }),
