@@ -139,7 +139,10 @@ function createLlm({
     pendingComment = { text: line, at: now().getTime(), ttlMs: Number(ttlMs) || 0 };
   }
 
-  function systemPrompt(cfg, cloud, id = activeBrain(cfg)) {
+  const SIDE_CHAT_SYSTEM =
+    'En la ventana de chat lateral: cumplí el pedido completo (código, pasos o respuesta concreta). La actitud de Capri solo en una línea corta; no te quedes solo en comentarios sin entregar lo que pidió.';
+
+  function systemPrompt(cfg, cloud, id = activeBrain(cfg), src) {
     const base = personaText();
     const lang = String(cfg.lang || 'es');
     const when = temporalContext({
@@ -156,6 +159,7 @@ function createLlm({
     parts.push(actionTagHelp(cfg.skills));
     // her answer is shown in a terminal box and read out loud: markers would be spelled out
     if (cloud) parts.push('Responde en texto plano, sin Markdown, sin asteriscos ni listas; frases cortas para ser leídas en voz alta. Nada de etiquetas de seguridad ni de tu razonamiento.');
+    if (src === 'window') parts.push(SIDE_CHAT_SYSTEM);
     // Screen images ride on the user turn (screen-look), not the system prompt.
     return parts.join('\n\n');
   }
@@ -163,14 +167,14 @@ function createLlm({
   // Last ~10 turns travel with every request (local and cloud): follow-ups like "sí, cuéntame"
   // need the question she just asked. Voice uses the same history via chat:send → llm.chat.
   // `image` is a raw JPEG base64 (no data: prefix); history keeps text only.
-  function messagesFor(cfg, cloud, user, image, id = activeBrain(cfg)) {
+  function messagesFor(cfg, cloud, user, image, id = activeBrain(cfg), src) {
     const at = now().getTime();
     // A fragment after a long silence is not a continuation: drop the old turns.
     if (Number.isFinite(lastTalkAt) && at - lastTalkAt > HISTORY_IDLE_MS) history = [];
     const comment = pendingComment;
     pendingComment = null;
     const freshComment = comment && at - comment.at <= comment.ttlMs ? comment.text : null;
-    const messages = [{ role: 'system', content: systemPrompt(cfg, cloud, id) }];
+    const messages = [{ role: 'system', content: systemPrompt(cfg, cloud, id, src) }];
     messages.push(...history);
     if (freshComment) messages.push({ role: 'assistant', content: freshComment });
     const fg = cfg.skills?.screen === false ? '' : String(screenContext?.() || '').trim();
@@ -289,7 +293,7 @@ function createLlm({
     return { text: full, stream: readsWithContent > 1 ? 1 : 0, status: res.status };
   }
 
-  async function chat({ user, image = null, onToken, onDone, onError, onMood, onTiming }) {
+  async function chat({ user, image = null, onToken, onDone, onError, onMood, onTiming, src }) {
     cancel();
     abort = new AbortController();
     const signal = abort.signal;
@@ -360,7 +364,7 @@ function createLlm({
       const cleaner = isCloud(target)
         ? createStreamCleaner({ onText: show })
         : null;
-      const messages = messagesFor(cfg, isCloud(target), user, jpeg, target);
+      const messages = messagesFor(cfg, isCloud(target), user, jpeg, target, src);
       lastStats = promptStats(messages);
       const wire = await streamChat(requestFor(target, {
         model: modelFor(cfg, target),
@@ -437,7 +441,7 @@ function createLlm({
           throw Object.assign(new Error('agent vision fallback'), { code: 'no-vision' });
         }
         lastStats = promptStats([
-          { role: 'system', content: systemPrompt(cfg, false, target) },
+          { role: 'system', content: systemPrompt(cfg, false, target, src) },
           { role: 'user', content: user },
         ]);
         lastStream = 0;
@@ -445,7 +449,7 @@ function createLlm({
         const text = await runAgentChat({
           provider: target,
           user,
-          persona: systemPrompt(cfg, false, target),
+          persona: systemPrompt(cfg, false, target, src),
           signal,
         });
         const cleaned = stripReplyTags(String(text || ''));

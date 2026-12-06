@@ -231,6 +231,7 @@ function createTurn(deps) {
           outcome = await getLlm().chat({
             user: line,
             image: lookImage,
+            src: info?.src,
             onTiming: (ev) => {
               if (ev?.phase === 'request') turns.noteSend(turn);
             },
