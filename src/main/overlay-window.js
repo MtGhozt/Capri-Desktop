@@ -6,10 +6,11 @@
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const {
-  app, BrowserWindow, screen, protocol, net, globalShortcut,
+  app, BrowserWindow, screen, protocol, net, globalShortcut, ipcMain,
 } = require('electron');
 
 const config = require('./config');
+const { pickDragDisplay, screenToOverlayLocal } = require('./drag-display');
 const { restoreForeground } = require('./windows');
 const { logEvent, voiceLogPath } = require('./log');
 const { createWinTrace } = require('./win-trace');
@@ -449,6 +450,52 @@ function createOverlayWindow(deps) {
     demoWin.on('closed', () => { demoWin = null; });
     return true;
   }
+
+  // One overlay, dragged across monitors: save the display once the cursor is inside it,
+  // refit that window, and report where she should stand in the new local coordinates.
+  function dragToDisplay() {
+    const overlay = getOverlay();
+    if (!overlay || overlay.isDestroyed()) return null;
+    const cursor = screen.getCursorScreenPoint();
+    const displays = screen.getAllDisplays().map((d) => ({
+      id: d.id,
+      bounds: d.bounds,
+      scaleFactor: d.scaleFactor,
+    }));
+    const current = targetDisplay();
+    const nextId = pickDragDisplay(cursor, displays, current && current.id);
+    let switched = false;
+    if (current && String(nextId) !== String(current.id)) {
+      const next = displays.find((d) => String(d.id) === String(nextId));
+      if (next) {
+        config.save({ displayId: next.id });
+        fitOverlay();
+        setClickThrough(clickThrough, 'unstick');
+        rebuildTray();
+        switched = true;
+      }
+    }
+    const bounds = overlay.getBounds();
+    const { gap } = overlayArea();
+    const shown = targetDisplay();
+    const local = screenToOverlayLocal(cursor, bounds, shown && shown.scaleFactor);
+    return {
+      x: local.x,
+      y: local.y,
+      switched,
+      displayId: shown ? shown.id : null,
+      width: bounds.width,
+      height: bounds.height,
+      gap,
+    };
+  }
+
+  try {
+    ipcMain.handle('overlay:drag-display', (_e, payload) => {
+      if (!payload || payload.dragging !== true) return null;
+      try { return dragToDisplay(); } catch { return null; }
+    });
+  } catch { /* already registered */ }
 
   return {
     serveProtocol,

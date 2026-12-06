@@ -1,7 +1,8 @@
 // Click-through hit-testing, biochip/mask hover & wake, pointer-hook rearm, caress polling,
 // menu-guard heartbeat / forceFree / recovery, and DORMANT fold/unfold. Wired from boot().
 
-import { tween, reducedMotion } from '../util.js';
+import { tween, reducedMotion, clamp } from '../util.js';
+import { SPRITE } from '../sprite.js';
 
 const WATCH_MS = 2000; // how often she checks the pointer still reaches her
 
@@ -150,6 +151,29 @@ export function wirePointer({
     }
     capri.noteCursor(at.x, at.y);
   }, 80);
+  // The overlay is one display. While she is dragged, ask main to follow the cursor
+  // onto the next monitor and park her under it in that window's coordinates.
+  let dragDisplayTick = null;
+  setInterval(() => {
+    if (!capri.dragging || dragDisplayTick || !host.dragDisplay) return;
+    dragDisplayTick = host.dragDisplay({ dragging: true }).catch(() => null).then((at) => {
+      dragDisplayTick = null;
+      if (!at?.switched || !capri.dragging) return;
+      capri.setView(at.width, at.height, at.height - (at.gap || 0));
+      const pos = {
+        x: clamp(at.x, 40, capri.view.w - 40),
+        y: clamp(at.y, SPRITE.height * capri.scale * 0.5, capri.floor),
+      };
+      if (capri._drag) {
+        capri._drag.x = at.x;
+        capri._drag.y = at.y;
+        capri._drag.pos = { ...pos };
+      }
+      capri.pos = pos;
+      capri.p.glitchSeed = Math.random() * 100;
+      capri.place();
+    });
+  }, 32);
   const menuAvoid = (x, y) => {
     if (dormant.contains(x, y)) return dormant.rect();
     if (chip.visible && chip.contains(x, y, 0)) {

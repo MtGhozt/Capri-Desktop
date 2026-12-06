@@ -221,7 +221,7 @@ export class Capri {
   setView(w, h, floor = h) {
     this.view = { w, h, floor };
     if (this.onBox()) this.followBox();
-    else if (this.stance === 'stand') {
+    else if (this.stance === 'stand' && !this.dragging) {
       this.pos.x = clamp(this.pos.x, 60, w - 60);
       if (!this.followLedge()) this.pos.y = clamp(this.pos.y, SPRITE.height * this.scale, this.floor);
     }
@@ -1976,7 +1976,6 @@ export class Capri {
   }
 
   bindPointer() {
-    let down = null;
     const onContext = (e) => {
       e.preventDefault();
       if (this.hit(e.clientX, e.clientY)) {
@@ -1986,21 +1985,20 @@ export class Capri {
     };
     const onDown = (e) => {
       if (e.button !== 0 || this.busy || !this.hit(e.clientX, e.clientY)) return;
-      down = { x: e.clientX, y: e.clientY, pos: { ...this.pos } };
+      this._drag = { x: e.clientX, y: e.clientY, pos: { ...this.pos } };
     };
     this.root.addEventListener('contextmenu', onContext);
     this.root.addEventListener('mousedown', onDown);
     window.addEventListener('mousemove', (e) => {
       this.mouse = { x: e.clientX, y: e.clientY }; // a window she's in watches it
-      // the button let go where she couldn't hear it (another window, a dialog): she's let go too,
-      // or she'd hold the whole screen as if still dragged
+      const down = this._drag;
+      // button released outside this window: let go, or she keeps the whole screen
       if (down && !(e.buttons & 1)) window.dispatchEvent(new MouseEvent('mouseup'));
       if (down) {
         const dx = e.clientX - down.x, dy = e.clientY - down.y;
         if (!this.dragging && Math.hypot(dx, dy) > 5 && !this.busy && !this.locked) {
           this.dragging = true;
           if (this.upside) {
-            // flip back upright under the pointer
             down.pos = { x: down.pos.x, y: down.y + (SPRITE.feet.y - SPRITE.head.y) * this.scale };
           }
           this.endAct(false);
@@ -2022,9 +2020,10 @@ export class Capri {
       this.notice(e.clientX, e.clientY);
     });
     window.addEventListener('mouseup', () => {
+      const down = this._drag;
       if (!down) return;
       const wasDragging = this.dragging;
-      down = null;
+      this._drag = null;
       this.dragging = false;
       if (wasDragging) {
         tween(this.p, { glitch: 0, split: 0 }, 200, ease.out);

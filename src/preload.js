@@ -21,6 +21,7 @@ contextBridge.exposeInMainWorld('host', {
   menuOpen: (open) => ipcRenderer.send('overlay:menu', Boolean(open)),
   beat: (state) => ipcRenderer.send('overlay:beat', state),
   cursor: () => ipcRenderer.invoke('overlay:cursor'),
+  dragDisplay: (payload) => ipcRenderer.invoke('overlay:drag-display', payload),
   getConfig: () => ipcRenderer.invoke('config:get'),
   setConfig: (patch) => ipcRenderer.invoke('config:set', patch),
   listSounds: () => ipcRenderer.invoke('sounds:list'),
