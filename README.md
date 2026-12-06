@@ -10,9 +10,9 @@ Capri es y siempre va a ser gratis. Si te gusta y querés ayudar a que siga crec
 
 > Fan art. **No** afiliado a CD PROJEKT RED. Licencia PolyForm Noncommercial — [LICENSE](LICENSE), [CREDITS.md](CREDITS.md).
 
-**Versión:** `0.3.0` (publicada, etiqueta `v0.3.0`). El instalador más reciente está en [Releases](https://github.com/MtGhozt/Capri-Desktop/releases).
+**Versión:** `0.4.0` (publicada, etiqueta `v0.4.0`). El instalador más reciente está en [Releases](https://github.com/MtGhozt/Capri-Desktop/releases).
 
-**Novedades recientes (0.3.0):** voz por frase más rápida (primera oración sin hold + prefetch); modo juego separado **No molestar** vs **Comentar** y fijado sobre juegos en ventana; **YouTube Music** en navegador; protección de VRAM baja con fallback automático a Kokoro; menos falsos positivos con apps de trabajo (Zoom, Teams, Slack, Discord, etc.).
+**Novedades recientes (0.4.0):** actualización con un clic (SHA-256); acciones rápidas de PC sin modelo (con confirmación para liberar espacio / `winget`); **Sentir la PC**; interruptores por habilidad; Whisper y LM Studio en reposo; `Ctrl+F` y **Probar micrófono** en Ajustes; bandeja **Destrabar clics**.
 
 <img src="docs/media/capri-desktop.png" alt="Capri en el escritorio" width="100%">
 
@@ -20,13 +20,7 @@ Capri es y siempre va a ser gratis. Si te gusta y querés ayudar a que siga crec
 
 ## Próximamente
 
-Detalle y prioridad en [`docs/roadmap.md`](docs/roadmap.md):
-
-- **Siguiente (0.3.1):** recordatorios + Google Calendar (eventos/pendientes que también avisen en el celular; los avisos propios de Capri se mantienen).
-- **P1:** wake word sin interferir con audífonos Bluetooth; actualización con un clic.
-- Después: P3 (sentir la PC y juegos), integraciones y más cerebro/voz — ver el roadmap.
-
-Nada de esto es de pago: las donaciones, si aparecen, no desbloquean nada.
+Detalle y prioridad en [`docs/roadmap.md`](docs/roadmap.md) (wake word con Bluetooth, más voz/cerebro, ideas de la comunidad). Nada de eso es de pago: las donaciones, si aparecen, no desbloquean nada.
 
 ---
 
@@ -80,13 +74,20 @@ Log: `%APPDATA%\capri-desktop\logs\voice.log` — reportá en Discord **#bugs**.
 - **Cerebro:** LM Studio / Ollama, keys en la nube, agentes CLI; prioridad de fallback en Ajustes o en el overlay.
 - **Voz (opcional):** wake «Hey Capri», STT, OmniVoice (NVIDIA) o Kokoro; TTS por frase (más rápida); si no hay VRAM suficiente, fallback automático a Kokoro; clone propio en Ajustes → Oído y voz.
 - **Hora local**, y si configurás ciudad: **clima** y **feriados** (sin inventar si no hay red).
-- **Timers y recordatorios** persistentes (burbuja + voz); aviso anticipado en eventos; editar/mover/borrar por chat o **Ajustes → Recordatorios**.
+- **Timers y recordatorios** persistentes (burbuja + voz); aviso anticipado; editar en **Ajustes → Recordatorios**; abrir en Google Calendar sin login.
+- **Búsquedas rápidas** («buscame X en Google / Spotify») y **«¿qué sabés hacer?»** local, sin gastar modelo.
 - **Mirá mi pantalla** a pedido (con consentimiento); la foto no queda en disco.
+- **Actualizar con un clic** en Ajustes › Acerca de (baja el instalador, verifica SHA-256 y lo lanza).
+- **Acciones rápidas de PC** sin modelo (PC lenta, internet, ventana perdida, brillo, …); liberar espacio / `winget` siempre preguntan antes.
+- **Sentir la PC:** avisa si conectás auriculares/mando/celu o cargador, o si CPU/batería andan mal (local, sin nube).
+- **Habilidades con interruptor** en Ajustes › Comportamiento (apagá lo que no uses).
+- **Reposo:** Whisper y el modelo de LM Studio que cargó Capri se descargan tras un rato sin uso.
+- **Ajustes:** `Ctrl+F` busca en todas las pestañas; **Probar micrófono** en Oído y voz.
 - **Agentes** (Claude Code, Cursor, OpenCode, …): hooks locales; Capri avisa cuando trabajan o piden permiso.
 - **Mis apps:** abrir / cerrar programas, juegos y enlaces de su lista.
 - **Música** (Namida por defecto; Spotify y **YouTube Music** en navegador opcionales): play, pausa, siguiente, “pon \<tema\>”, “pon tu canción”; volumen solo de la música.
 - **Modo juego** en Ajustes › Comportamiento › En juegos: **No molestar** (default) o **Comentar**; visible/fijada sobre juegos en ventana sin capturar clics; apps de trabajo no cuentan como juego.
-- **Energía del PC** con confirmación; **Diagnóstico** en Acerca de (copiar reporte / abrir log).
+- **Energía del PC** con confirmación; **Diagnóstico** en Acerca de (copiar reporte / abrir log); bandeja **Destrabar clics** si el overlay se come los clics.
 - **Formas:** DORMANT, máscara, biochip, poses; caricias y saludos configurables; «Iniciar con Windows».
 
 <img src="docs/media/capri-drone.png" alt="Dron en No molestar" width="480">
@@ -150,7 +151,8 @@ Si algo no arranca, mirá [`docs/SOPORTE.md`](docs/SOPORTE.md) (síntoma → cau
 | **«Hey Capri» no arranca** | Ajustes → Oído y voz → **Instalar VC++ x64**; reiniciá. Log: `voice.log` → Discord **#bugs**. |
 | **Wake word flojo** | Sensibilidad de la palabra en Oído y voz; «Pausa antes de cortar»; revisá `voice.log`. |
 | **Aviso de VRAM** | LM Studio + OmniVoice pelean GPU: bajá el modelo local, usá key en la nube, o **BLIPS**. |
-| **No cierra / overlay trabado** | `Ctrl+Alt+Shift+Q`, o **Salir** dos veces en la bandeja. Menú pegado: bandeja → Cerrar menú. |
+| **Clics bloqueados / overlay trabado** | Bandeja → **Destrabar clics**. Si no cierra: `Ctrl+Alt+Shift+Q`, o **Salir** dos veces. Menú pegado: bandeja → Cerrar menú. |
+| **Voz no baja / certificado SSL** | Antivirus inspeccionando HTTPS: pausá el escaneo un momento y **Reintentar** en Ajustes › Voz. Ver [`docs/SOPORTE.md`](docs/SOPORTE.md). |
 | **Invisible / transparente** | Ajustes → Apariencia → Pantalla: volvé a **Automático (recomendado)** (evitar **OpenGL (experimental)** si falla). |
 | **¿Habla en voz alta?** | Por defecto **BLIPS**. **VOZ** con «Instalar voz» + GPU NVIDIA (OmniVoice). |
 | **¿Mac / Linux?** | Solo **Windows 10/11 64-bit**. No hay builds para Mac ni Linux. |
@@ -167,12 +169,12 @@ Si algo no arranca, mirá [`docs/SOPORTE.md`](docs/SOPORTE.md) (síntoma → cau
 
 # Capri (English, short)
 
-Desktop companion overlay as **Capri** (*Cyberpunk: Edgerunners 2*), based on [mochiiwuff/capri-desktop](https://github.com/mochiiwuff/capri-desktop). **v0.3.0** published. Download the latest installer from [Releases](https://github.com/MtGhozt/Capri-Desktop/releases); SmartScreen → *More info* → *Run anyway*. Windows 10/11 64-bit only.
+Desktop companion overlay as **Capri** (*Cyberpunk: Edgerunners 2*), based on [mochiiwuff/capri-desktop](https://github.com/mochiiwuff/capri-desktop). **v0.4.0** published. Download the latest installer from [Releases](https://github.com/MtGhozt/Capri-Desktop/releases); SmartScreen → *More info* → *Run anyway*. Windows 10/11 64-bit only.
 
 **Brain:** LM Studio / Ollama locally, or free NVIDIA/Gemini keys, or OpenRouter, Groq, OpenAI, Mistral, DeepSeek in **Settings → Cerebro**. Keys stay on your PC (`safeStorage`).
 
 **Voice (optional):** not in the public installer. Without the local `voice/` sidecar she uses **typing blips** (default) or silence. With a sidecar: wake (“Hey Capri” / “Capri”), **Ctrl+Alt+V**, Whisper STT on CPU; sentence-by-sentence TTS with low-VRAM fallback to Kokoro; cloned Capri reference audio is **not** shipped — without it you get blips / Kokoro, not her clone. Mood refs live under `voice/ref/` when you set that up yourself.
 
-**Can do:** text chat, optional voice (OmniVoice/Kokoro), timers/reminders (incl. advance notice + edit), local time/weather/holidays, look-at-screen with consent, agent hooks, Mis apps, music (Namida/Spotify/YouTube Music in browser), game mode (Do Not Disturb vs Comment; stay on top of windowed games), brain priority, Diagnose, PC power with confirm.
+**Can do:** text chat, optional voice (OmniVoice/Kokoro), one-click update (SHA-256), offline PC quick actions (cleanup/`winget` ask first), Sentir la PC, per-skill toggles, idle unload for Whisper/LM Studio, Ctrl+F + mic test in Settings, timers/reminders (+ Calendar link), quick searches, look-at-screen with consent, agent hooks, Mis apps, music (Namida/Spotify/YouTube Music), game mode (Do Not Disturb vs Comment), Diagnose, tray **Destrabar clics**, PC power with confirm.
 
-**Quit stuck:** **Ctrl+Alt+Shift+Q**, or tray **Salir** twice. Logs: `%APPDATA%\capri-desktop\logs\` (or **Settings → About → Open log**; **Diagnose → Copy report** for Discord). Fan project — not affiliated with CD PROJEKT RED. See [CREDITS.md](CREDITS.md) / [LICENSE](LICENSE).
+**Quit stuck:** tray **Destrabar clics**, **Ctrl+Alt+Shift+Q**, or tray **Salir** twice. Logs: `%APPDATA%\capri-desktop\logs\` (or **Settings → About → Open log**; **Diagnose → Copy report** / bubble **Copiar error** for Discord). Fan project — not affiliated with CD PROJEKT RED. See [CREDITS.md](CREDITS.md) / [LICENSE](LICENSE).
