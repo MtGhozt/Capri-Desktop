@@ -16,6 +16,7 @@ Resumen de lo cerrado (el detalle está en el historial de git y en el CHANGELOG
 - **0.2.8 — Hecho:** clima y feriados por ciudad (Open-Meteo + Nager.Date); recordatorios editables con aviso antes y formato 12h/24h; limpieza de Ajustes; clip sin NVIDIA (Xbox Game Bar / Win+Alt+G); "mirá mi pantalla" por el monitor de la ventana activa; fixes de instalación de voz y lock de voz clonada.
 - **0.3.1 — Hecho:** agregar recordatorios con fecha a Google Calendar sin login ni API (botón en Ajustes y comando por chat/voz con el enlace `action=TEMPLATE`); «¿qué sabés hacer?» / «ayuda» responde local con un resumen de sus comandos; búsquedas rápidas por voz en Google y Spotify (solo abren la búsqueda); Ajustes cierra y a los 60 s libera la RAM del renderer. Login real con OAuth queda como idea.
 - **0.4.0 — Hecho:** actualización con un clic (SHA-256), acciones rápidas sin modelo, Sentir la PC (dispositivos, cargador, CPU, batería), interruptores por habilidad, Whisper y modelo local de LM Studio en reposo, Ctrl+F y «Probar micrófono» en Ajustes. Detalle en el CHANGELOG.
+- **0.4.1 — Hecho:** descarga de voz con truststore (antivirus/proxy) + error/Reintentar sin colgarse en «descargando»; OmniVoice sin triton en Windows; menos RAM en reposo (torch/Kokoro/Whisper); README/SOPORTE al día con 0.4.0.
 
 Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía corta por opción y leer el estado del juego.
 
@@ -67,9 +68,16 @@ Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía 
 - **Hecho (Bloque 3):** overlay recupera un click-through trabado al arrancar y Ajustes protege campos sin guardar.
 - **Hecho (Bloque 4):** Sentir la PC (pc-sense.js): CPU cada 20 s y dispositivos/batería cada 60 s, sin modelo; dispositivos y cargador (pausa 10 min), CPU >90 % ×2 y batería <15 % (pausa 30 min); en pausa con juego/No molestar, DORMANT o hablando.
 - **Hecho (Bloque 4):** config.skills (skills.js): Música, Recordatorios, Acciones de PC, Búsquedas rápidas, Mirar la pantalla y Sentir la PC; apagada = sin matcher/watcher y sin sus instrucciones en el prompt.
-- **Hecho (Bloque 4):** reposo: Whisper se descarga a los 10 min sin transcribir y recarga perezosa (oice/stt_idle.py); el modelo de LM Studio que cargó Capri se descarga a los 30 min (idle-sleep.js, llm.idleUnloadMin).
+- **Hecho (Bloque 4):** reposo: Whisper se descarga a los 10 min sin transcribir y recarga perezosa (voice/stt_idle.py); el modelo de LM Studio que cargó Capri se descarga a los 30 min (idle-sleep.js, llm.idleUnloadMin).
 - **Hecho (Bloque 4):** Ajustes con Ctrl+F (filtra todas las pestañas, Esc borra) y «Probar micrófono» (~3 s, muestra lo que oyó Whisper).
 - **No verificado a ojo/oído:** hardware real (dispositivos, cargador, CPU), micrófono/Whisper, LM Studio, y la UI de Ajustes.
+
+### 0.4.1 — Voz robusta y menos RAM (v0.4.1)
+
+- **Hecho:** descargas de voz vía almacén de certificados de Windows (`truststore`, auto-install en venvs viejos); fallo de Kokoro → aviso + Reintentar, sin colgarse en «descargando».
+- **Hecho:** OmniVoice en Windows sin triton (`TORCHDYNAMO_DISABLE`).
+- **Hecho:** menos RSS en reposo: torch solo si OmniVoice corre; Kokoro lazy en ruta Omni; Whisper ~5 s después de listo.
+- **Hecho:** README y SOPORTE al día con 0.4.0 (y tip de antivirus/proxy).
 
 ## Próximo, por prioridad
 

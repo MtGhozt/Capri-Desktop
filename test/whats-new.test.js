@@ -201,3 +201,19 @@ test('coming from 0.3.1 shows the 0.4.0 notes once; the same version says nothin
   assert.deepEqual(bootNotes({ version: '0.4.0', lastSeenVersion: '0.3.1' }), notesFor('0.4.0'));
   assert.equal(bootNotes({ version: '0.4.0', lastSeenVersion: '0.4.0' }), null);
 });
+
+test('0.4.1 has 3–4 short lines about voice TLS, triton-free OmniVoice and idle RAM', () => {
+  const lines = notesFor('0.4.1');
+  assert.equal(Array.isArray(lines), true);
+  assert.ok(lines.length >= 3 && lines.length <= 4, String(lines.length));
+  for (const line of lines) assert.ok(line.length < 140, line);
+  const all = lines.join(' ');
+  assert.match(all, /antivirus|proxy|certificado|Reintentar|descargando/i);
+  assert.match(all, /triton/i);
+  assert.match(all, /RAM|torch/i);
+});
+
+test('coming from 0.4.0 shows the 0.4.1 notes once; the same version says nothing', () => {
+  assert.deepEqual(bootNotes({ version: '0.4.1', lastSeenVersion: '0.4.0' }), notesFor('0.4.1'));
+  assert.equal(bootNotes({ version: '0.4.1', lastSeenVersion: '0.4.1' }), null);
+});

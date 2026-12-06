@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.1
+
+### Voz
+
+- **Descargas HTTPS detrás de antivirus/proxy:** el sidecar usa el almacén de certificados de Windows (`truststore`; se instala solo si faltaba en el venv viejo). Si Kokoro no puede bajar, sale de «descargando», muestra un aviso claro y **Reintentar** en Ajustes › Voz.
+- **OmniVoice en Windows:** ya no depende de triton (`TORCHDYNAMO_DISABLE`); si la GPU falla igual, cae a Kokoro como antes.
+- **Menos RAM en reposo:** torch/transformers solo al cargar OmniVoice de verdad; con Kokoro como motor no se importa torch; Kokoro queda lazy si OmniVoice es el activo; Whisper carga ~5 s después de listo (idle-unload 10 min sin cambio).
+- **Docs:** README y SOPORTE alineados con Capri 0.4.0 (y la nota de antivirus/proxy para la voz).
+
 ## 0.4.0
 
 ### Actualizar con un clic (Bloque 1)

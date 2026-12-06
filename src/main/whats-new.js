@@ -6,6 +6,11 @@
 const { normalizeCommandText } = require('./command-text');
 
 const NOTES = {
+  '0.4.1': [
+    'Si el antivirus frena la descarga de voz, uso los certificados de Windows y te muestro error + Reintentar (no me cuelgo en «descargando»).',
+    'OmniVoice en Windows ya no necesita triton.',
+    'Menos RAM en reposo: torch solo si OmniVoice corre de verdad; Kokoro y Whisper cargan más inteligentes.',
+  ],
   '0.4.0': [
     'Actualizo con un clic: bajo el instalador, verifico su SHA-256 y listo.',
     'Sin modelo: «mi PC anda lenta», internet, ventana perdida, brillo y liberar espacio (te pregunto antes).',
