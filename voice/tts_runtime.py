@@ -448,65 +448,50 @@ class TtsRuntimeMixin:
             else:
                 self._announce_tts("kokoro", "ready")
             return
-        # A light install (setup.ps1 without -OmniVoice) has no torch by design: Kokoro is its
-        # normal engine here, not a fallback. preload_torch records the miss once (cached after).
-        if kind == "auto" and not self.cfg.get("ttsRef") and not self.cfg.get("sleeping"):
-            if not S.preload_torch(S.log):
-                self._ensure_kokoro()
-                S.log(f"tts engine=kokoro reason=no-torch vram_free={S.free_vram_mib()} vram_usable=n/a")
-                if isinstance(self._tts, S.NullTTS):
-                    self._announce_tts("off", "off")
-                else:
-                    self._announce_tts("kokoro", "ready")
-                return
-        # Survive sidecar restarts: a prior ImportError/VRAM block stays until TTS settings change.
         if not self._omni_blocked:
             saved = self._read_omni_block()
             if saved:
                 self._omni_blocked = saved
-        # Check+set+spawn under one lock so two start_tts calls never both spawn a load.
+        if self._omni is None and not self._omni_blocked and not self._omni_loading and not self.cfg.get("sleeping"):
+            has_ref = bool(self.cfg.get("ttsRef"))
+            has_nvidia = (S.total_vram_mib() > 0) if (kind == "omnivoice" or has_ref) else False
+            usable = self._vram_budget()[1] if has_nvidia else 0
+            if not S.should_try_omnivoice(kind, blocked=False, has_nvidia=has_nvidia, usable_mib=usable, has_ref=has_ref):
+                self._ensure_kokoro()
+                S.log(f"tts engine=kokoro reason=skip-omnivoice vram_free={S.free_vram_mib()} vram_usable={usable}")
+                self._announce_tts(*(("off", "off") if isinstance(self._tts, S.NullTTS) else ("kokoro", "ready")))
+                return
+        # Atomic check+set+spawn: two start_tts calls must not both spawn a load.
         with self._tts_lock:
             if self._omni is not None:
-                # Clone already up: never take the blocked/Kokoro branch over a live engine.
-                action = "ready"
-                gen = 0
+                action, gen = "ready", 0
             elif self._omni_blocked:
-                action = "blocked"
-                gen = 0
+                action, gen = "blocked", 0
             elif self._omni_loading:
-                action = "loading"
-                gen = 0
+                action, gen = "loading", 0
             elif self.cfg.get("sleeping"):
-                action = "sleeping"
-                gen = 0
+                action, gen = "sleeping", 0
             else:
                 self._omni_loading = True
                 self._omni_gen += 1
-                gen = self._omni_gen
-                action = "spawn"
+                action, gen = "spawn", self._omni_gen
         if action == "ready":
             self._announce_tts("omnivoice", "ready")
             return
         if action == "blocked":
-            # A permanent failure (no torch, unusable GPU): Kokoro until settings change.
             self._ensure_kokoro()
             if not self._omni_notice_shown:
                 self._omni_notice_shown = True
-                self.broadcast({
-                    "type": "notice",
-                    "message": S.fallback_message(self._omni_blocked),
-                })
+                self.broadcast({"type": "notice", "message": S.fallback_message(self._omni_blocked)})
             if self._tts_state != ("kokoro", "fallback"):
                 S.log(f"tts engine=kokoro reason=omnivoice-blocked:{self._omni_blocked} vram_free={S.free_vram_mib()} vram_usable=n/a")
                 self._announce_tts("kokoro", "fallback")
             return
         if action == "loading":
-            # Already loading: do not re-spam "Cargando voz…" on every speak/config.
             if self._tts_state != ("omnivoice", "loading"):
                 self._announce_tts("omnivoice", "loading")
             return
         if action == "sleeping":
-            # Folded into DORMANT: keep the VRAM free and load again on wake.
             self._want_tts = False
             S.log(f"tts engine=off reason=sleeping vram_free={S.free_vram_mib()} vram_usable=n/a")
             self._announce_tts("off", "off")
@@ -553,6 +538,7 @@ class TtsRuntimeMixin:
                         self._omni_loading = False
                 return
             free, usable, _loaded = self._vram_budget()
+            S.preload_torch(S.log)  # only here — never at session boot
             wav, txt = S.resolve_ref(S.ROOT, self.cfg.get("ttsRef"))
             if wav is not None and txt is not None:
                 S.verify_ref_transcript(txt, S.log, "ttsRef")
@@ -662,20 +648,25 @@ class TtsRuntimeMixin:
                 S.release_omni_lock()
 
     def _synth(self, text: str, gain: bool = True, mood: str | None = None) -> tuple[S.np.ndarray, int]:
-        # While OmniVoice loads or is blocked, speak with Kokoro instead of returning silence.
+        # Loading → empty/blips (Kokoro lazy). Blocked/fallback → Kokoro.
+        empty = (S.np.zeros(0, dtype=S.np.float32), 24000)
         if self._omni is not None:
             engine = self._omni
-        elif self._omni_loading or self._omni_blocked:
+        elif self._omni_blocked:
             engine = self._ensure_kokoro()
+        elif self._omni_loading:
+            return empty
         else:
             engine = self._session_tts or self._tts
             if engine is None:
                 self.start_tts()
                 engine = self._session_tts or self._omni or self._tts
+            if self._omni_loading and not self._omni_blocked:
+                return empty
             if engine is None or isinstance(engine, S.NullTTS):
                 engine = self._ensure_kokoro()
         if engine is None or isinstance(engine, S.NullTTS):
-            return S.np.zeros(0, dtype=S.np.float32), 24000
+            return empty
         self._last_tts_engine = self._engine_label(engine)
         use_mood = str(mood or getattr(self, "_reply_mood", None) or "").strip().lower() or None
         try:

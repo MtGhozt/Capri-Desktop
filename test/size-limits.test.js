@@ -23,7 +23,7 @@ const ALLOW = {
   'src/main/voice-install.js': 602,
   'voice/server.py': 677,
   'voice/tts.py': 619,
-  'voice/tts_runtime.py': 841,
+  'voice/tts_runtime.py': 832,
 };
 
 function countLines(file) {

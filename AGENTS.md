@@ -1,6 +1,6 @@
 # AGENTS.md — Capri Desktop
 
-Capri, desktop companion (Project Capricorn / Edgerunners). Personal project of Matias; public releases at `MtGhozt/Capri-Desktop` (current: v0.3.1).
+Capri, desktop companion (Project Capricorn / Edgerunners). Personal project of Matias; public releases at `MtGhozt/Capri-Desktop` (current: v0.4.0).
 
 ## Stack & scope
 - Electron + JS (CommonJS main, ESM renderer). **Windows-only.** Package manager: **pnpm**.

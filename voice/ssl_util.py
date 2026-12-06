@@ -3,6 +3,9 @@ from __future__ import annotations
 
 import os
 import ssl
+import subprocess
+import sys
+import threading
 import urllib.request
 from pathlib import Path
 
@@ -11,9 +14,47 @@ KOKORO_DOWNLOAD_MSG = (
     "Probá desactivar el escaneo HTTPS del antivirus un momento y tocá Reintentar en Ajustes › Voz."
 )
 
+_truststore_install_scheduled = False
+
 
 class KokoroDownloadError(RuntimeError):
     """Kokoro model files could not be fetched (SSL/network/timeout)."""
+
+
+def ensure_truststore(log=None) -> bool:
+    """Import truststore if present; on ImportError schedule a background pip install (never blocks)."""
+    global _truststore_install_scheduled
+    try:
+        import truststore  # noqa: F401
+        return True
+    except ImportError:
+        pass
+    if _truststore_install_scheduled:
+        return False
+    _truststore_install_scheduled = True
+
+    def _install() -> None:
+        try:
+            flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+            result = subprocess.run(
+                [sys.executable, "-m", "pip", "install", "truststore>=0.10.0"],
+                timeout=60,
+                capture_output=True,
+                text=True,
+                creationflags=flags,
+            )
+            if log:
+                if result.returncode == 0:
+                    log("truststore installed")
+                else:
+                    err = (result.stderr or result.stdout or "").strip()[:200]
+                    log(f"truststore install failed: {err or result.returncode}")
+        except Exception as err:
+            if log:
+                log(f"truststore install failed: {err}")
+
+    threading.Thread(target=_install, name="capri-truststore", daemon=True).start()
+    return False
 
 
 def ssl_context() -> ssl.SSLContext:
@@ -28,6 +69,7 @@ def ssl_context() -> ssl.SSLContext:
         return ssl.create_default_context(cafile=certifi.where())
     except Exception:
         return ssl.create_default_context()
+
 
 
 def kokoro_on_disk(models_dir: Path) -> bool:

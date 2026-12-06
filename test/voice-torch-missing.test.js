@@ -12,13 +12,13 @@ const { py, skip } = require('./voice-py');
 const CHECK = `
 import threading
 import numpy as np
-import heavy
 import server
 
 logs = []
 events = []
 server.log = logs.append
 server.free_vram_mib = lambda: 1234
+server.total_vram_mib = lambda: 8192
 server.OMNI_BLOCK_FILE = server.MODELS / ".omni_blocked_test_torch"
 try:
     server.OMNI_BLOCK_FILE.unlink(missing_ok=True)
@@ -114,7 +114,7 @@ loading = [e for e in events if e.get("type") == "tts_state" and e.get("state") 
 assert not loading, "UI stuck on Cargando voz after restart"
 assert len([e for e in events if e.get("type") == "notice"]) == 1, events
 
-# Speak while OmniVoice is "loading": Kokoro audio, never samples=0 + talking_done skipped.
+# Speak while OmniVoice is "loading": empty/blips, Kokoro stays lazy (no audio from fallback).
 events.clear(); logs.clear()
 eng3 = bare()
 eng3._omni_loading = True
@@ -122,8 +122,9 @@ eng3._omni = None
 eng3._omni_blocked = None
 eng3._tts = None
 pcm, sr = eng3._synth("hola choom")
-assert pcm.size > 0 and sr > 0, (pcm.size, sr)
-assert eng3._last_tts_engine == "kokoro", eng3._last_tts_engine
+assert pcm.size == 0, (pcm.size, sr)
+assert eng3._tts is None, "Kokoro must not load while OmniVoice is still loading"
+assert eng3._last_tts_engine == "", eng3._last_tts_engine
 
 # Empty synth still completes the talk cycle (no silent skip).
 events.clear()
@@ -148,8 +149,7 @@ assert eng4.cfg.get("sleeping") is False
 assert eng4._tts_state[0] == "kokoro", eng4._tts_state
 assert not any(e.get("engine") == "off" and e.get("reason") == "sleeping" for e in events), events
 
-# Light install (auto, default voice, no torch): Kokoro is the normal engine, not a fallback.
-heavy._missing = True
+# Light install / auto without clone ref: Kokoro is the normal engine (no torch probe).
 try:
     server.OMNI_BLOCK_FILE.unlink(missing_ok=True)
 except Exception:
@@ -161,13 +161,13 @@ eng5._omni_loading = False
 eng5._omni_gen = 0
 eng5.start_tts()
 assert eng5._tts_state == ("kokoro", "ready"), eng5._tts_state
-assert FakeOmni.calls == 0, "OmniVoice attempted without torch"
+assert FakeOmni.calls == 0, "OmniVoice attempted without clone ref"
 assert not [e for e in events if e.get("type") == "notice"], events
 assert not [e for e in events if e.get("type") == "tts_state" and e.get("state") == "loading"], events
-assert not [line for line in logs if "omnivoice" in line], logs
+assert not [line for line in logs if "omnivoice" in line and "skip" not in line], logs
 assert not server.OMNI_BLOCK_FILE.is_file(), "block file written on a light install"
 assert eng5._tts is not None, "Kokoro not loaded"
-assert eng5._omni_loading is False, "a load was spawned without torch"
+assert eng5._omni_loading is False, "a load was spawned without trying Omni"
 
 print("TORCH_MISSING_OK")
 `;

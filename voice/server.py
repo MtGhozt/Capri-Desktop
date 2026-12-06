@@ -18,9 +18,9 @@ import sounddevice as sd
 import websockets
 
 from greet import greet_path, read_wav, write_wav
-from heavy import IMPORT_LOCK, import_omnivoice, import_whisper_model, preload_torch
+from heavy import IMPORT_LOCK, import_omnivoice, import_whisper_model, preload_torch, should_try_omnivoice
 from mem_debug import log_rss
-from ssl_util import KOKORO_DOWNLOAD_MSG, KokoroDownloadError, download as _https_download, kokoro_on_disk
+from ssl_util import KOKORO_DOWNLOAD_MSG, KokoroDownloadError, download as _https_download, ensure_truststore, kokoro_on_disk
 from tts import (
     NullTTS,
     OMNI_MODEL,
@@ -57,6 +57,7 @@ LISTEN_TIMEOUT_S = 10.0
 # CPU-only PCs take ~170-180 s on the first Whisper load: 4 min leaves margin without
 # changing which device the loader picks.
 WHISPER_LOAD_S = 240.0
+WHISPER_BOOT_DELAY_S = 5.0
 # faster-whisper's HF repos: the cache folder is what tells a first-time download from a cached load.
 WHISPER_REPOS = {
     "base": "Systran/faster-whisper-base",
@@ -139,7 +140,9 @@ from wake import (  # noqa: E402
 )
 from stt import (  # noqa: E402
     SttMixin,
+    arm_whisper_boot,
     as_pcm16,
+    delayed_whisper_boot,
     end_silence_ms,
     fold_words,
     is_hallucination,
@@ -593,12 +596,6 @@ async def session(ws, engine: Engine) -> None:
             if kind == "config":
                 engine.apply_cfg(msg)
                 if engine.cfg.get("enabled"):
-                    # torch only for the engine that needs it: a light install (no -OmniVoice)
-                    # has no torch, and preloading it used to take the whole sidecar down.
-                    if engine._tts_wants_gpu():
-                        await asyncio.to_thread(preload_torch, log)
-                    # STT loads in the background from boot: waiting here used to keep the
-                    # control loop from answering a cached greet until Whisper was ready.
                     asyncio.get_running_loop().run_in_executor(None, engine.ensure_stt, True)
                     await asyncio.to_thread(engine.start_tts)
             elif kind == "mic_test":
@@ -642,6 +639,7 @@ async def amain() -> None:
     if not token:
         log("CAPRI_VOICE_TOKEN missing")
         sys.exit(1)
+    ensure_truststore(log)
     MODELS.mkdir(parents=True, exist_ok=True)
     log_rss("interpreter-start", log)
     server_pid_file = MODELS / ".server.pid"
@@ -651,8 +649,10 @@ async def amain() -> None:
         pass
     loop = asyncio.get_running_loop()
     engine = Engine(loop, token)
+    arm_whisper_boot(engine, WHISPER_BOOT_DELAY_S)
     engine.restart_stream()
-    loop.run_in_executor(None, engine.ensure_stt)
+    loop.run_in_executor(None, engine.ensure_stt, True)
+    asyncio.create_task(delayed_whisper_boot(engine, WHISPER_BOOT_DELAY_S))
 
     async def handler(ws, *_args):
         await session(ws, engine)

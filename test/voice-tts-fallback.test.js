@@ -16,6 +16,7 @@ logs = []
 notices = []
 server.log = logs.append
 server.free_vram_mib = lambda: 1234
+server.total_vram_mib = lambda: 8192
 
 class FakeEngine:
     def close(self):

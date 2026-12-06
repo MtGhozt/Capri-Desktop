@@ -8,6 +8,17 @@ from mem_debug import log_rss
 IMPORT_LOCK = threading.Lock()
 _ready = False
 _missing = False
+OMNI_MIN_GPU_MIB = 2000  # keep in sync with tts.OMNI_MIN_GPU_MIB
+
+
+def should_try_omnivoice(tts, *, blocked, has_nvidia, usable_mib, has_ref, min_mib=OMNI_MIN_GPU_MIB) -> bool:
+    """Gate OmniVoice before any torch import (auto without clone → Kokoro)."""
+    kind = str(tts or "auto").strip().lower()
+    if kind not in ("auto", "omnivoice") or blocked:
+        return False
+    if kind == "auto" and not has_ref:
+        return False
+    return bool(has_nvidia) and int(usable_mib or 0) >= int(min_mib)
 
 
 def preload_torch(log=None) -> bool:

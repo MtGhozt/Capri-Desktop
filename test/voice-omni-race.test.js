@@ -22,10 +22,18 @@ logs = []
 events = []
 server.log = logs.append
 server.free_vram_mib = lambda: 4096
+server.total_vram_mib = lambda: 8192
+try:
+    server.OMNI_BLOCK_FILE.unlink(missing_ok=True)
+except Exception:
+    pass
 _real_acquire = server.try_acquire_omni_lock
 _real_release = server.release_omni_lock
 server.try_acquire_omni_lock = lambda *a, **k: True
 server.release_omni_lock = lambda *a, **k: None
+server.preload_torch = lambda log=None: True
+server.import_omnivoice = lambda *a, **k: (None, None, None)
+server.model_cached = lambda *a, **k: True
 
 class FakeEngine:
     def close(self):

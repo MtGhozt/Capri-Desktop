@@ -1,6 +1,7 @@
 """STT and mic helpers, and Engine STT/capture mixin."""
 from __future__ import annotations
 
+import asyncio
 import re
 import sys
 import time
@@ -14,6 +15,16 @@ import sounddevice as sd
 from mem_debug import log_rss
 
 S = None  # bound to server/__main__ by S.py after import
+
+
+def arm_whisper_boot(engine, delay_s: float) -> None:
+    engine._whisper_boot_at = time.monotonic() + float(delay_s)
+
+
+async def delayed_whisper_boot(engine, delay_s: float) -> None:
+    await asyncio.sleep(float(delay_s))
+    if not engine._closed:
+        await engine.loop.run_in_executor(None, engine.ensure_stt, False)
 
 
 def end_silence_ms(configured, speech_ms: float) -> float:
@@ -120,7 +131,11 @@ class SttMixin:
                     self._vad = S.EnergyVAD(self.wake_energy())
             if self._wake is None and self.cfg.get("wakeWord") and self.wake_mode() != "whisper":
                 self._wake = self._load_wake()
-            if self._whisper is None and not self._stt_error and not (passive and getattr(self, "_stt_idle", False)):
+            # Boot: VAD/wake now; Whisper waits _whisper_boot_at unless real use (passive=False).
+            boot_wait = passive and S.time.monotonic() < float(getattr(self, "_whisper_boot_at", 0) or 0)
+            if self._whisper is None and not self._stt_error and not boot_wait and not (
+                passive and getattr(self, "_stt_idle", False)
+            ):
                 try:
                     if getattr(self, "_stt_idle", False):
                         S.log("stt reload after idle")
