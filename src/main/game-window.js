@@ -85,6 +85,7 @@ function createGameWindow(deps) {
     gameHadLlm = lms?.status() === 'ready';
     await lms?.unloadAll?.();
     if (!getGameMode()?.active()) {
+      state.fullscreenGame = false;
       gameLog('game enter cancelled after focus lost');
       return;
     }
@@ -154,10 +155,22 @@ function createGameWindow(deps) {
 
   return {
     // queued: a game comes and goes while the sidecar unloads
-    enter: (windows) => queueGame(() => gameEnter(windows)),
-    leave: () => queueGame(gameLeave),
-    unlock: gameUnlock,
-    relock: gameRelock,
+    enter: (windows) => {
+      state.fullscreenGame = true;
+      return queueGame(() => gameEnter(windows));
+    },
+    leave: () => {
+      state.fullscreenGame = false;
+      return queueGame(gameLeave);
+    },
+    unlock: () => {
+      state.fullscreenGame = false;
+      gameUnlock();
+    },
+    relock: () => {
+      state.fullscreenGame = true;
+      gameRelock();
+    },
     comment: maybeGameComment,
     visual: applyGamePlayVisual,
     log: gameLog,

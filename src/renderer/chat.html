@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; font-src 'self';">
+  <title>Capri</title>
+  <link rel="stylesheet" href="styles/chat.css">
+</head>
+<body>
+  <div class="chat">
+    <div class="chat__plate">
+      <header class="chat__bar">
+        <h1 class="chat__title"><span class="chat__dot" aria-hidden="true"></span> Capri</h1>
+        <div class="chat__win">
+          <button id="chat-min" type="button" aria-label="Minimizar">–</button>
+          <button id="chat-max" type="button" aria-label="Maximizar">□</button>
+          <button id="chat-close" type="button" aria-label="Cerrar">×</button>
+        </div>
+      </header>
+      <div id="chat-log" class="chat__log" role="log" aria-live="polite"></div>
+      <form id="chat-form" class="chat__row">
+        <span class="chat__soon" title="Pronto">
+          <button id="chat-plus" type="button" disabled aria-label="Pronto">+</button>
+        </span>
+        <input id="chat-input" type="text" placeholder="Escribe un mensaje..." autocomplete="off" spellcheck="true" aria-label="Mensaje">
+        <button id="chat-send" type="submit" aria-label="Enviar">↑</button>
+      </form>
+    </div>
+  </div>
+  <script type="module" src="js/chat.js"></script>
+</body>
+</html>

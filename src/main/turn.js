@@ -32,8 +32,10 @@ const { usesLms } = require('./chat-providers');
 const { parseQuickCommand, createQuickFlow } = require('./quick-command');
 const { runners } = require('./quick-run');
 const { skillOn } = require('./skills');
+const { bindChatRelay } = require('./chat-window');
 
 function createTurn(deps) {
+  bindChatRelay(deps.getOverlay);
 
   const {
     turns,

@@ -7,6 +7,7 @@ const fs = require('node:fs');
 
 const config = require('./config');
 const { isCloud } = require('./chat-providers');
+const { installChatWindow } = require('./chat-window');
 
 function registerMiscIpc(ipcMain, deps) {
   const {
@@ -17,6 +18,7 @@ function registerMiscIpc(ipcMain, deps) {
     getLms,
   } = deps;
 
+  installChatWindow({ ipcMain, turn });
   ipcMain.handle('chat:send', async (_e, text, meta) => turn.send(text, meta));
   ipcMain.on('chat:cancel', () => turn.cancel());
   ipcMain.handle('llm:status', () => (

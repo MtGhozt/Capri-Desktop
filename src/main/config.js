@@ -77,6 +77,7 @@ const DEFAULTS = {
     edge: false,           // locked while standing on the bottom edge: she still rides the taskbar
     homeX: null,           // where she rests on the taskbar, a fraction of the screen width (where you last dropped her)
   },
+  chatWindow: null,    // { x, y, width, height, displayId } last side-chat bounds; null until placed
   shortcuts: {
     toggle: 'Ctrl+Alt+C',  // put her away / bring her back
     chat: 'Ctrl+Alt+T',    // open the chat bubble

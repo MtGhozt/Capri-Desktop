@@ -44,6 +44,7 @@ El estado mutable compartido está en `state.js`.
 | `tray.js` | El icono de la bandeja y su menú, reconstruido (con debounce) cuando cambia la config. |
 | `labels.js` | El menú de bandeja en cada idioma. |
 | `settings-window.js` | La ventana de Ajustes (una sola instancia): hide al cerrar, destroy tras 1 min idle. |
+| `chat-window.js` | Ventana de chat aparte (no el overlay): mismo turno que la burbuja, Capri en el borde, hide y destroy a los 60 s si el input está vacío. |
 
 ## Un turno
 

@@ -1,0 +1,238 @@
+@font-face {
+  font-family: Rajdhani;
+  src: url("../../../node_modules/@fontsource/rajdhani/files/rajdhani-latin-500-normal.woff2");
+  font-display: swap;
+}
+@font-face {
+  font-family: JetBrains;
+  src: url("../../../node_modules/@fontsource/jetbrains-mono/files/jetbrains-mono-latin-400-normal.woff2");
+  font-display: swap;
+}
+
+/* Same tokens as Ajustes / the overlay plate. Capri swaps the purple-pink set. */
+:root {
+  --bg: #0b1418;
+  --panel: #0d1b20;
+  --line: #5ef6ff;
+  --label: #ff5a4f;
+  --accent: #5ef6ff;
+  --muted: #86a8b0;
+}
+:root[data-theme="capri"] {
+  --bg: #09030f;
+  --panel: #140a1f;
+  --line: #7b3fe4;
+  --label: #ff2d6f;
+  --accent: #3dff8f;
+  --muted: #a78ba9;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  height: 100%;
+  margin: 0;
+  background: #0b0712;
+  color: #fff;
+  font-family: Rajdhani, "Segoe UI", sans-serif;
+  overflow: hidden;
+}
+
+.chat {
+  height: 100%;
+  padding: 2px;
+  background: linear-gradient(128deg, var(--label), var(--line) 58%, var(--label));
+  filter: drop-shadow(0 0 12px color-mix(in srgb, var(--label) 45%, transparent));
+  clip-path: polygon(
+    16px 0, calc(100% - 16px) 0, 100% 16px,
+    100% calc(100% - 20px), calc(100% - 20px) 100%,
+    20px 100%, 0 calc(100% - 20px), 0 16px
+  );
+}
+
+.chat__plate {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  background:
+    radial-gradient(circle at 16% 0, color-mix(in srgb, var(--line) 32%, transparent), transparent 58%),
+    var(--bg);
+  clip-path: polygon(
+    14px 0, calc(100% - 14px) 0, 100% 14px,
+    100% calc(100% - 18px), calc(100% - 18px) 100%,
+    18px 100%, 0 calc(100% - 18px), 0 14px
+  );
+}
+
+.chat__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 42px;
+  padding: 0 10px 0 16px;
+  background: color-mix(in srgb, var(--panel) 88%, #000);
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  -webkit-app-region: drag;
+}
+
+.chat__title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--accent);
+  font-size: 15px;
+  font-weight: 500;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+}
+
+.chat__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--label);
+  box-shadow: 0 0 8px var(--label);
+}
+
+.chat__win {
+  display: flex;
+  gap: 2px;
+  -webkit-app-region: no-drag;
+}
+
+.chat__win button,
+.chat__row button {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+
+.chat__win button {
+  width: 32px;
+  height: 28px;
+  font: 16px JetBrains, Consolas, monospace;
+}
+
+.chat__win button:hover { color: #fff; }
+#chat-close:hover { color: var(--label); }
+
+.chat__log {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 14px 14px 8px;
+}
+
+.chat__log::-webkit-scrollbar { width: 6px; }
+.chat__log::-webkit-scrollbar-thumb {
+  background: color-mix(in srgb, var(--label) 55%, transparent);
+}
+
+.chat__msg {
+  max-width: 92%;
+  margin: 0 0 10px;
+  padding: 8px 10px;
+  background: color-mix(in srgb, var(--panel) 80%, transparent);
+  border: 1px solid color-mix(in srgb, var(--line) 40%, transparent);
+}
+
+.chat__msg.is-you {
+  margin-left: auto;
+  border-color: color-mix(in srgb, var(--label) 70%, transparent);
+}
+
+.chat__msg p {
+  margin: 0;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-size: 15px;
+  line-height: 1.35;
+}
+
+.chat__code {
+  margin-top: 8px;
+  border: 1px solid color-mix(in srgb, var(--line) 45%, transparent);
+  background: color-mix(in srgb, #000 55%, var(--bg));
+}
+
+.chat__lang {
+  display: block;
+  padding: 4px 8px 0;
+  color: var(--label);
+  font: 11px JetBrains, Consolas, monospace;
+  letter-spacing: 0.06em;
+}
+
+.chat__code pre {
+  margin: 0;
+  padding: 8px;
+  overflow: auto;
+}
+
+.chat__code code {
+  font: 12px JetBrains, Consolas, monospace;
+  white-space: pre;
+}
+
+.chat__copy {
+  margin: 0 8px 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--line);
+  color: var(--accent);
+  font: 11px JetBrains, Consolas, monospace;
+  letter-spacing: 0.04em;
+}
+
+.chat__row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px;
+  border-top: 1px solid color-mix(in srgb, var(--line) 50%, transparent);
+  background: color-mix(in srgb, var(--panel) 70%, transparent);
+}
+
+.chat__soon {
+  display: inline-flex;
+  cursor: not-allowed;
+}
+
+.chat__soon button {
+  width: 32px;
+  height: 32px;
+  pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--muted) 50%, transparent);
+  color: var(--muted);
+  font-size: 18px;
+  opacity: 0.55;
+}
+
+.chat__row input {
+  flex: 1;
+  min-width: 0;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg) 78%, #000);
+  color: #fff;
+  font: 15px Rajdhani, "Segoe UI", sans-serif;
+}
+
+.chat__row input:focus { outline: 1px solid var(--label); }
+
+#chat-send {
+  width: 36px;
+  height: 34px;
+  border: 1px solid var(--label);
+  color: var(--label);
+  font-size: 18px;
+}
+
+#chat-send:hover {
+  background: color-mix(in srgb, var(--label) 18%, transparent);
+  color: #fff;
+}

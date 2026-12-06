@@ -10,4 +10,5 @@ module.exports = {
   llmBusy: false, // a turn is waiting on the model
   lastTts: null, // last tts_state from the sidecar: engine ('off' | 'kokoro' | 'omnivoice') + state
   lastHeard: '', // the last thing Whisper wrote, before her fixes (Corregir lo último)
+  fullscreenGame: false, // fullscreen game owns the screen: side chat may open, she does not perch on it
 };

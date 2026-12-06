@@ -1,6 +1,7 @@
 // host.onCommand dispatch and her app FX helpers (Paso 4E).
 
 import { fmt, reducedMotion } from '../util.js';
+import { createChatSeat } from '../chat-seat.js';
 
 export function wireCommands({
   host,
@@ -23,6 +24,12 @@ export function wireCommands({
   unfold,
   ensureDroneLoop,
 }) {
+  const chatSeat = createChatSeat(capri);
+  const followWindows = capri.setWindows.bind(capri);
+  capri.setWindows = (data) => {
+    followWindows(data);
+    chatSeat.tick();
+  };
   const {
     refreshHit,
     openAppMenu,
@@ -141,6 +148,9 @@ export function wireCommands({
         break;
       case 'do-something':
         if (!capri.busy && !capri.hidden) capri.flourish();
+        break;
+      case 'sit-chat': // side chat opened: perch on that hwnd; null drops the request
+        chatSeat.request(cmd.hwnd);
         break;
       case 'chat': // Ctrl+Alt+T: wake DORMANT and open chat
         if (cmd.on) {
