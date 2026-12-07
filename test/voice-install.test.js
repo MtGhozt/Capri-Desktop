@@ -276,6 +276,7 @@ test('setup.ps1 checks every pip exit and imports torch/omnivoice with the sidec
   const ps = fs.readFileSync(path.join(__dirname, '..', 'voice', 'setup.ps1'), 'utf8');
   assert.match(ps, /function Invoke-Pip/);
   assert.match(ps, /if \(\$LASTEXITCODE -ne 0\) \{ throw/);
+  assert.match(ps, /repair_null_bytes\.py/);
   assert.match(ps, /& \$venvPy -c "import torch, omnivoice"/);
 });
 

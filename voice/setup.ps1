@@ -31,6 +31,11 @@ if (-not (Test-Path $venvPy)) {
   if ($LASTEXITCODE -ne 0) { throw "No se pudo crear el .venv (exit $LASTEXITCODE)." }
 }
 
+if (Test-Path $venvPy) {
+  & $venvPy (Join-Path $Root 'repair_null_bytes.py')
+  if ($LASTEXITCODE -ne 0) { throw "Falló la reparación de archivos .py dañados (exit $LASTEXITCODE)." }
+}
+
 # Native commands do not throw on a non-zero exit: a failed pip step used to finish as "Listo".
 function Invoke-Pip {
   & $venvPy -m pip @args

@@ -79,25 +79,24 @@ def null_purge_marker(models_dir) -> Path:
     return Path(models_dir) / "hf" / NULL_PURGE_MARKER
 
 
-def maybe_purge_hf_cache(models_dir, log, now=None) -> bool:
-    """Delete the OmniVoice hub snapshot and HF modules. False when the 24h marker is fresh."""
+def _purge_hf_targets(models_dir, log, *, reason: str, touch_marker: float | None) -> bool:
     models = Path(models_dir)
-    now_s = time.time() if now is None else float(now)
-    marker = null_purge_marker(models)
-    if _marker_fresh(marker, now_s):
-        return False
     hf = models / "hf"
     voice = models.resolve().parent
-    try:
-        hf.mkdir(parents=True, exist_ok=True)
-        marker.write_text(f"{now_s}\n", encoding="utf-8")
-    except OSError:
+    if touch_marker is not None:
+        try:
+            hf.mkdir(parents=True, exist_ok=True)
+            null_purge_marker(models).write_text(f"{touch_marker}\n", encoding="utf-8")
+        except OSError:
+            return False
+    if not hf.exists() and not hf.is_symlink():
         return False
-    root = hf.resolve()
     try:
-        root.relative_to(voice)
-    except ValueError:
+        root = hf.resolve()
+        root.relative_to(voice.resolve())
+    except (OSError, ValueError):
         return False
+    deleted = False
     for parts in _PURGE_REL:
         target = hf.joinpath(*parts)
         if not target.exists() and not target.is_symlink():
@@ -110,8 +109,24 @@ def maybe_purge_hf_cache(models_dir, log, now=None) -> bool:
         if resolved == root:
             continue
         shutil.rmtree(resolved)
-    log(f"omnivoice cache purged reason=null-bytes path={hf}")
-    return True
+        deleted = True
+    if deleted:
+        log(f"omnivoice cache purged reason={reason} path={hf}")
+    return deleted
+
+
+def maybe_purge_hf_cache(models_dir, log, now=None) -> bool:
+    """Delete the OmniVoice hub snapshot and HF modules. False when the 24h marker is fresh."""
+    models = Path(models_dir)
+    now_s = time.time() if now is None else float(now)
+    if _marker_fresh(null_purge_marker(models), now_s):
+        return False
+    return _purge_hf_targets(models, log, reason="null-bytes", touch_marker=now_s)
+
+
+def purge_hf_omnivoice_trees(models_dir, log) -> bool:
+    """Delete OmniVoice hub + modules for reinstall repair (ignores the 24h marker)."""
+    return _purge_hf_targets(models_dir, log, reason="reinstall-repair", touch_marker=None)
 
 
 def _marker_fresh(marker: Path, now_s: float) -> bool:
