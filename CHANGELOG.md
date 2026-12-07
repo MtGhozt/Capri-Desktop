@@ -11,6 +11,13 @@
 - **Respuesta en ventana:** el modelo entrega la tarea completa en el chat; la personalidad queda en como mucho una línea.
 - **Entre monitores:** podés arrastrar a Capri de un monitor a otro; el overlay sigue al cursor al cruzar pantallas.
 
+### Voz
+
+- **OmniVoice corrupto por null bytes:** si la GPU falla con «source code string cannot contain null bytes», Capri registra en `voice.log` el archivo `.py` que rompió la carga.
+- **Cache HF:** ante ese error, purga solo los árboles OmniVoice del cache de Hugging Face de Capri como mucho una vez cada 24 h y reintenta.
+- **Reinstalar voz:** antes de pip, escanea `.py` con bytes nulos en el cache HF y en el venv; repara o reinstala lo mapeado; si no puede mapear paquetes, indica borrar `.venv` y volver a instalar.
+- **Menos ruido en el log:** se silencia el aviso de pydub/ffmpeg ausente (Capri usa WAV por soundfile, no hace falta ffmpeg).
+
 ## 0.4.1
 
 ### Voz

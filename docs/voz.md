@@ -106,3 +106,5 @@ El sidecar busca `voice/models/*<wakeModel>*.onnx`. El nombre del archivo debe c
 ## Debug
 
 `"debugSave": true` en `voice` escribe WAV en `voice/models/debug/`. Dejalo apagado: no se guardan grabaciones en disco en uso normal.
+
+**OmniVoice «source code string cannot contain null bytes»:** suele ser un `.py` lleno de ceros en `%LOCALAPPDATA%\capri-desktop\voice\models\hf` o en `%LOCALAPPDATA%\capri-desktop\voice\.venv` (corte de luz o crash mientras se escribía). Usá **Reinstalar voz** en Ajustes; si el arreglo no puede mapear paquetes del venv, borrá `%LOCALAPPDATA%\capri-desktop\voice\.venv` y volvé a instalar la voz.
