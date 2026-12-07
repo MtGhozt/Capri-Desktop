@@ -14,6 +14,7 @@ import numpy as np
 from heavy import import_omnivoice, import_torch
 from mem_debug import log_rss
 from ssl_util import KOKORO_DOWNLOAD_MSG, KokoroDownloadError, download as _download, kokoro_on_disk
+from omnivoice_cache import boot_retry
 from tts_text import clean_for_tts, split_for_tts
 
 KOKORO_ONNX_URL = (
@@ -337,6 +338,7 @@ class OmniVoiceTTS(TTSEngine):
 
     def load(self, *, allow_cpu: bool, free_vram: int) -> None:
         os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
+        user_hf = "HF_HOME" in os.environ
         os.environ.setdefault("HF_HOME", str(self.models_dir / "hf"))
         os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
         # Windows has no triton: keep torch eager so OmniVoice/torch.compile never imports it.
@@ -374,27 +376,25 @@ class OmniVoiceTTS(TTSEngine):
             and int(free_vram or 0) >= OMNI_MIN_GPU_MIB
         )
         self.log(f"omnivoice vram free ~{free_vram} MiB cuda={torch.cuda.is_available()} min={OMNI_MIN_GPU_MIB}")
-        if cuda_ok:
-            try:
-                self._boot(OmniVoice, VoiceClonePrompt, torch, "cuda:0", torch.float16, transcript, use_clone)
-                return
-            except Exception as err:
-                self.close()
-                if _is_oom(err):
-                    self.log(f"omnivoice GPU OOM, released: {err}")
-                    if not allow_cpu:
-                        raise OmniVoiceUnavailable(f"omnivoice GPU OOM: {err}") from err
-                else:
-                    self.log(f"omnivoice GPU failed: {err}")
-                    if not allow_cpu:
-                        raise OmniVoiceUnavailable(f"omnivoice GPU failed: {err}") from err
-        else:
+        if not cuda_ok:
             # Low VRAM / bad arch: never haul OmniVoice onto CPU (pins the desktop).
             reason = arch_reason or f"omnivoice skipped GPU: vram {free_vram} MiB < {OMNI_MIN_GPU_MIB}"
             self.log(f"omnivoice no-cpu fallback: {reason}")
             raise OmniVoiceUnavailable(reason)
-
-        self._boot(OmniVoice, VoiceClonePrompt, torch, "cpu", torch.float32, transcript, use_clone)
+        err = boot_retry(self, OmniVoice, VoiceClonePrompt, torch, "cuda:0", torch.float16, transcript, use_clone, user_hf)
+        if err is None:
+            return
+        if _is_oom(err):
+            self.log(f"omnivoice GPU OOM, released: {err}")
+            if not allow_cpu:
+                raise OmniVoiceUnavailable(f"omnivoice GPU OOM: {err}") from err
+        else:
+            self.log(f"omnivoice GPU failed: {err}")
+            if not allow_cpu:
+                raise OmniVoiceUnavailable(f"omnivoice GPU failed: {err}") from err
+        err = boot_retry(self, OmniVoice, VoiceClonePrompt, torch, "cpu", torch.float32, transcript, use_clone, user_hf)
+        if err is not None:
+            raise err
         ms = self.warmup()
         if ms > OMNI_CPU_MAX_MS:
             self.close()
