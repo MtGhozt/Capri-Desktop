@@ -9,7 +9,9 @@ const NOTES = {
   '0.4.2': [
     'Abrí el chat al lado desde el menú, la bandeja o «abrí el chat»: me sentás en el borde y charlamos ahí.',
     'Los bloques de código tienen Copiar; uso el mismo cerebro que la burbuja, no otro pipeline.',
-    'Si hablás desde el chat, te respondo corto por voz sin leerte el código.',
+    'Si hablás desde el chat, te respondo corto por voz; la respuesta completa queda en la ventana.',
+    'Arrastrame entre monitores: el overlay me sigue al cruzar pantallas.',
+    'Si OmniVoice se rompe por null bytes, lo registro, reparo el cache cuando toca y Reinstalar voz hace un arreglo de verdad.',
   ],
   '0.4.1': [
     'Si el antivirus frena la descarga de voz, uso los certificados de Windows y te muestro error + Reintentar (no me cuelgo en «descargando»).',

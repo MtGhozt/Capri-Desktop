@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.4.2 (sin publicar)
+## 0.4.2 — 2026-12-07
 
 ### Chat al lado
 
@@ -17,6 +17,14 @@
 - **Cache HF:** ante ese error, purga solo los árboles OmniVoice del cache de Hugging Face de Capri como mucho una vez cada 24 h y reintenta.
 - **Reinstalar voz:** antes de pip, escanea `.py` con bytes nulos en el cache HF y en el venv; repara o reinstala lo mapeado; si no puede mapear paquetes, indica borrar `.venv` y volver a instalar.
 - **Menos ruido en el log:** se silencia el aviso de pydub/ffmpeg ausente (Capri usa WAV por soundfile, no hace falta ffmpeg).
+
+### Documentación
+
+- **README y roadmap:** alineados con 0.4.2 (chat al lado ya no como «en progreso» donde corresponde; notas de versión actualizadas).
+
+### Comunidad
+
+- **Crédito:** arte conceptual e idea del chat al lado — **panconmayonesa** (`docs/media/capri-chat.png`).
 
 ## 0.4.1
 
