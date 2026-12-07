@@ -2,8 +2,25 @@
 from __future__ import annotations
 
 import threading
+import warnings
 
 from mem_debug import log_rss
+
+_PYDUB_FFMPEG_WARN_FILTERED = False
+
+
+def _suppress_pydub_ffmpeg_missing_warning() -> None:
+    """OmniVoice pulls pydub for in-memory WAV silence trim; ffmpeg is not used on our paths."""
+    global _PYDUB_FFMPEG_WARN_FILTERED
+    if _PYDUB_FFMPEG_WARN_FILTERED:
+        return
+    warnings.filterwarnings(
+        "ignore",
+        category=RuntimeWarning,
+        message=r"Couldn't find ffmpeg or avconv - defaulting to ffmpeg, but may not work",
+        module="pydub.utils",
+    )
+    _PYDUB_FFMPEG_WARN_FILTERED = True
 
 IMPORT_LOCK = threading.Lock()
 _ready = False
@@ -76,6 +93,7 @@ def import_whisper_model():
 
 def import_omnivoice(log=None):
     with IMPORT_LOCK:
+        _suppress_pydub_ffmpeg_missing_warning()
         import torch
         from omnivoice import OmniVoice, VoiceClonePrompt
 

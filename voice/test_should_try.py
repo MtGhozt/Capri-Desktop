@@ -49,6 +49,22 @@ class ShouldTryOmnivoiceTests(unittest.TestCase):
         ))
 
 
+class PydubFfmpegWarningTests(unittest.TestCase):
+    def test_filter_registered(self):
+        heavy._suppress_pydub_ffmpeg_missing_warning()
+        import warnings
+
+        ok = any(
+            action == "ignore"
+            and category is RuntimeWarning
+            and module == "pydub.utils"
+            and msg
+            and "ffmpeg" in str(msg)
+            for action, msg, category, module, _ in warnings.filters
+        )
+        self.assertTrue(ok)
+
+
 class EnsureTruststoreTests(unittest.TestCase):
     def setUp(self):
         self._scheduled = ssl_util._truststore_install_scheduled
