@@ -10,9 +10,9 @@ Capri es y siempre va a ser gratis. Si te gusta y querés ayudar a que siga crec
 
 > Fan art. **No** afiliado a CD PROJEKT RED. Licencia PolyForm Noncommercial — [LICENSE](LICENSE), [CREDITS.md](CREDITS.md).
 
-**Versión:** `0.4.2` (publicada, etiqueta `v0.4.2`). El instalador más reciente está en [Releases](https://github.com/MtGhozt/Capri-Desktop/releases).
+**Versión:** `0.4.3` (publicada, etiqueta `v0.4.3`). El instalador más reciente está en [Releases](https://github.com/MtGhozt/Capri-Desktop/releases).
 
-**Novedades recientes (0.4.2):** ventana de **chat al lado** (mismo turno que la burbuja, Copiar en código, voz corta); arrastrar Capri **entre monitores**; reparación OmniVoice por null bytes y **Reinstalar voz** real; menos ruido de ffmpeg en logs. Crédito del concepto del chat: **panconmayonesa**. En **0.4.1:** certificados Windows para descarga de voz + **Reintentar**; OmniVoice sin triton; menos RAM en reposo. En **0.4.0:** actualización con un clic; acciones rápidas de PC; **Sentir la PC**; interruptores por habilidad.
+**Novedades recientes (0.4.3):** chequeo de **espacio en disco** antes de OmniVoice; OmniVoice sin triton (hub + reintento); **cache HF** propia y reutilización del cache del usuario; **mic** a tasa nativa WASAPI con un fallback al predeterminado. En **0.4.2:** chat al lado, entre monitores, OmniVoice null bytes; concepto del chat: **panconmayonesa**. En **0.4.1:** certificados Windows + **Reintentar**; menos RAM en reposo. En **0.4.0:** actualización con un clic; acciones rápidas; **Sentir la PC**; interruptores por habilidad.
 
 <img src="docs/media/capri-desktop.png" alt="Capri en el escritorio" width="100%">
 
@@ -169,7 +169,7 @@ Si algo no arranca, mirá [`docs/SOPORTE.md`](docs/SOPORTE.md) (síntoma → cau
 
 # Capri (English, short)
 
-Desktop companion overlay as **Capri** (*Cyberpunk: Edgerunners 2*), based on [mochiiwuff/capri-desktop](https://github.com/mochiiwuff/capri-desktop). **v0.4.2** published (side chat window, multi-monitor drag, OmniVoice null-byte repair). Download the latest installer from [Releases](https://github.com/MtGhozt/Capri-Desktop/releases); SmartScreen → *More info* → *Run anyway*. Windows 10/11 64-bit only.
+Desktop companion overlay as **Capri** (*Cyberpunk: Edgerunners 2*), based on [mochiiwuff/capri-desktop](https://github.com/mochiiwuff/capri-desktop). **v0.4.3** published (disk check before OmniVoice, HF cache reuse, WASAPI native mic rate). Prior **v0.4.2:** side chat, multi-monitor drag, OmniVoice null-byte repair. Download the latest installer from [Releases](https://github.com/MtGhozt/Capri-Desktop/releases); SmartScreen → *More info* → *Run anyway*. Windows 10/11 64-bit only.
 
 **Brain:** LM Studio / Ollama locally, or free NVIDIA/Gemini keys, or OpenRouter, Groq, OpenAI, Mistral, DeepSeek in **Settings → Cerebro**. Keys stay on your PC (`safeStorage`).
 

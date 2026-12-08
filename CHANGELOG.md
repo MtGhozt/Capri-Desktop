@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.3 — 2026-12-08
+
+### Voz
+
+- **Espacio en disco antes de clonar:** antes de bajar OmniVoice, Capri revisa espacio libre y te dice cuánto hace falta; no reintenta en cada mensaje.
+- **OmniVoice en Windows sin triton:** kernels de hub desactivados y reintento si hace falta; carga sin depender de triton.
+- **Cache de Hugging Face:** Capri guarda su cache HF en su propia carpeta y reutiliza un modelo que ya tengas en tu cache de HF en vez de bajarlo otra vez.
+- **Micrófono a tasa nativa:** abre el micro a la frecuencia nativa del dispositivo por WASAPI y, si falla, prueba el micrófono por defecto una vez.
+
 ## 0.4.2 — 2026-12-07
 
 ### Chat al lado

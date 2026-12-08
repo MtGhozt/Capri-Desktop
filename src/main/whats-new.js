@@ -6,6 +6,12 @@
 const { normalizeCommandText } = require('./command-text');
 
 const NOTES = {
+  '0.4.3': [
+    'Antes de bajar OmniVoice reviso espacio en disco y te digo cuánto necesitás; no te spameo en cada mensaje.',
+    'OmniVoice carga en Windows sin triton (kernels de hub apagados y reintento si hace falta).',
+    'Mi cache de Hugging Face va en su carpeta y reutilizo modelos que ya tengas en el tuyo.',
+    'El micro abre a la tasa nativa del dispositivo (WASAPI); si falla, pruebo el predeterminado una vez.',
+  ],
   '0.4.2': [
     'Abrí el chat al lado desde el menú, la bandeja o «abrí el chat»: me sentás en el borde y charlamos ahí.',
     'Los bloques de código tienen Copiar; uso el mismo cerebro que la burbuja, no otro pipeline.',
