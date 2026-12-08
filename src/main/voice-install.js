@@ -20,7 +20,7 @@ const VOICE_FILES = [
   'requirements-torch.txt',
   'requirements-omnivoice.txt',
   'heavy.py', 'greet.py', 'tts_text.py', 'vram.py',
-  'wake.py', 'stt.py', 'stt_idle.py', 'tts_runtime.py', 'mem_debug.py', 'ssl_util.py', 'omni_lock.py', 'omnivoice_cache.py', 'repair_null_bytes.py',
+  'wake.py', 'stt.py', 'mic_capture.py', 'stt_idle.py', 'tts_runtime.py', 'mem_debug.py', 'ssl_util.py', 'omni_lock.py', 'omnivoice_cache.py', 'repair_null_bytes.py',
 ];
 // Public wake word only when it already ships with the sources (gitignored onnx stays local).
 const OPTIONAL_FILES = ['models/hey_capri.onnx'];

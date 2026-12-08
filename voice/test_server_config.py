@@ -8,6 +8,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).parent))
 import numpy as np
 import heavy
+import mic_capture
 import server
 
 
@@ -304,14 +305,152 @@ class MicDeviceTests(unittest.TestCase):
                 raise RuntimeError("Incompatible host API specific stream info [PaErrorCode -9984]")
             return FakeStream()
 
+        device_info = {"hostapi": 0, "default_samplerate": float(server.SAMPLE_RATE), "max_input_channels": 1, "name": "fake mic"}
         sentinel = object()
         with patch.object(server, "wasapi_extra_settings", return_value=sentinel), \
+             patch.object(server.sd, "query_devices", return_value=device_info), \
              patch.object(server.sd, "InputStream", side_effect=open_stream):
             engine.restart_stream()
 
         self.assertEqual(calls, [sentinel, None])
         self.assertIsNotNone(engine.stream)
         self.assertIsNone(engine._mic_error)
+
+    def _mic_engine(self, input_device=None):
+        engine = server.Engine.__new__(server.Engine)
+        engine.cfg = {
+            "enabled": True,
+            "muted": False,
+            "sleeping": False,
+            "wakeWord": True,
+            "inputDevice": input_device,
+        }
+        engine.stream = None
+        engine._audio_thread = None
+        engine._audio_run = False
+        engine._audio_q = server.Queue(maxsize=4)
+        engine.events = []
+        engine.broadcast = engine.events.append
+        return engine
+
+    def test_native_samplerate_from_device_info(self):
+        default = type("Default", (), {"device": (1, 2)})()
+        with patch.object(server.sd, "default", default), \
+             patch.object(server.sd, "query_devices", return_value={"default_samplerate": 48000.0}):
+            self.assertEqual(mic_capture.input_device_native_samplerate(server.sd, server.SAMPLE_RATE, 1), 48000)
+
+    def test_open_stream_uses_native_samplerate(self):
+        engine = self._mic_engine()
+
+        class FakeStream:
+            samplerate = 48000
+            channels = 1
+
+            def start(self):
+                pass
+
+            def stop(self):
+                pass
+
+            def close(self):
+                pass
+
+        opened = []
+
+        def open_stream(**kwargs):
+            opened.append(kwargs.get("samplerate"))
+            return FakeStream()
+
+        device_info = {"hostapi": 0, "default_samplerate": 48000.0, "max_input_channels": 1, "name": "USB mic"}
+        with patch.object(server, "wasapi_extra_settings", return_value=None), \
+             patch.object(server.sd, "query_devices", return_value=device_info), \
+             patch.object(server.sd, "InputStream", side_effect=open_stream):
+            engine.restart_stream()
+
+        self.assertEqual(opened, [48000])
+        self.assertEqual(engine._capture_rate, 48000)
+
+    def test_invalid_sample_rate_retries_once(self):
+        engine = self._mic_engine()
+        calls = []
+
+        class FakeStream:
+            samplerate = 48000
+            channels = 1
+
+            def start(self):
+                pass
+
+            def stop(self):
+                pass
+
+            def close(self):
+                pass
+
+        def open_stream(**kwargs):
+            calls.append(kwargs.get("samplerate"))
+            if len(calls) == 1:
+                raise RuntimeError("Invalid sample rate [PaErrorCode -9997]")
+            return FakeStream()
+
+        device_info = {"hostapi": 0, "default_samplerate": 48000.0, "max_input_channels": 1, "name": "WASAPI mic"}
+        with patch.object(server, "wasapi_extra_settings", return_value=None), \
+             patch.object(server.sd, "query_devices", return_value=device_info), \
+             patch.object(server.sd, "InputStream", side_effect=open_stream):
+            engine.restart_stream()
+
+        self.assertEqual(calls, [48000, 48000])
+        self.assertIsNone(engine._mic_error)
+
+    def test_invalid_device_falls_back_to_default_once(self):
+        engine = self._mic_engine(input_device=9)
+        devices = []
+
+        class FakeStream:
+            samplerate = 44100
+            channels = 1
+
+            def start(self):
+                pass
+
+            def stop(self):
+                pass
+
+            def close(self):
+                pass
+
+        def open_stream(**kwargs):
+            devices.append(kwargs.get("device"))
+            if len(devices) == 1:
+                raise RuntimeError("Invalid device [PaErrorCode -9996]")
+            return FakeStream()
+
+        device_info = {"hostapi": 0, "default_samplerate": 44100.0, "max_input_channels": 1, "name": "default mic"}
+        with patch.object(server, "wasapi_extra_settings", return_value=None), \
+             patch.object(server.sd, "query_devices", return_value=device_info), \
+             patch.object(server.sd, "InputStream", side_effect=open_stream):
+            engine.restart_stream()
+
+        self.assertEqual(devices, [9, None])
+        self.assertIsNone(engine._mic_error)
+
+    def test_mic_open_stops_after_one_retry(self):
+        engine = self._mic_engine()
+        attempts = []
+
+        def open_stream(**kwargs):
+            attempts.append(1)
+            raise RuntimeError("Invalid device [PaErrorCode -9996]")
+
+        device_info = {"hostapi": 0, "default_samplerate": 16000.0, "max_input_channels": 1, "name": "broken"}
+        with patch.object(server, "wasapi_extra_settings", return_value=None), \
+             patch.object(server.sd, "query_devices", return_value=device_info), \
+             patch.object(server.sd, "query_hostapis", return_value={"name": "Windows WASAPI"}), \
+             patch.object(server.sd, "InputStream", side_effect=open_stream):
+            engine.restart_stream()
+
+        self.assertEqual(len(attempts), 2)
+        self.assertEqual(engine._mic_error, mic_capture.MIC_OPEN_FAIL_MSG)
 
 
 class TranscriptFilterTests(unittest.TestCase):

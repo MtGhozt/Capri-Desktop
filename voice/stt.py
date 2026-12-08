@@ -13,6 +13,7 @@ import numpy as np
 import sounddevice as sd
 
 from mem_debug import log_rss
+from mic_capture import MIC_OPEN_FAIL_MSG, mic_input_log_detail, open_mic_with_retry, resample_float32
 
 S = None  # bound to server/__main__ by S.py after import
 
@@ -279,33 +280,35 @@ class SttMixin:
                 pass
         # shared mode: exclusive WASAPI would lock the mic away from push-to-talk apps
         extra = S.wasapi_extra_settings(device)
+        self._audio_q = S.Queue(maxsize=S.MIC_QUEUE)
+        self._audio_run = True
+        self._audio_thread = S.threading.Thread(target=self._audio_loop, name="capri-mic", daemon=True)
+        self._audio_thread.start()
         try:
-            self._audio_q = S.Queue(maxsize=S.MIC_QUEUE)
-            self._audio_run = True
-            self._audio_thread = S.threading.Thread(target=self._audio_loop, name="capri-mic", daemon=True)
-            self._audio_thread.start()
-            self.stream = self._open_stream(device, extra)
+            self.stream, device, self._capture_rate = open_mic_with_retry(
+                S.log,
+                S.sd,
+                S.SAMPLE_RATE,
+                device,
+                extra,
+                S.wasapi_extra_settings,
+                self._open_stream,
+            )
         except Exception as err:
-            if extra is None:
-                self._mic_failed(err)
-                return
-            S.log(f"mic failed with WASAPI shared mode ({err}); retrying without extra settings")
-            try:
-                self.stream = self._open_stream(device, None)
-            except Exception as retry:
-                self._mic_failed(retry)
-                return
+            self._mic_failed(err, device=device)
+            return
         self._mic_error = None
         S.log(
             f"mic stream device={device if device is not None else 'default'} "
             f"sr={self.stream.samplerate} ch={self.stream.channels} "
+            f"capture_rate={self._capture_rate} stt_rate={S.SAMPLE_RATE} "
             f"block={S.MIC_BLOCK} queue={S.MIC_QUEUE}"
         )
         self.broadcast({"type": "mic", "open": True, "needed": True, "message": ""})
 
-    def _open_stream(self, device, extra):
+    def _open_stream(self, device, extra, samplerate):
         stream = S.sd.InputStream(
-            samplerate=S.SAMPLE_RATE,
+            samplerate=int(samplerate),
             channels=1,
             dtype="float32",
             blocksize=S.MIC_BLOCK,
@@ -324,12 +327,14 @@ class SttMixin:
             raise
         return stream
 
-    def _mic_failed(self, err) -> None:
-        S.log(f"mic failed: {err}")
+    def _mic_failed(self, err, device=None) -> None:
+        rate = int(getattr(self, "_capture_rate", 0) or S.SAMPLE_RATE)
+        detail = mic_input_log_detail(S.sd, device, rate)
+        S.log(f"mic failed: {err} ({detail})")
         self.stream = None
-        self._mic_error = str(err)
-        self.broadcast({"type": "error", "message": str(err)})
-        self.broadcast({"type": "mic", "open": False, "needed": True, "message": str(err)})
+        self._mic_error = MIC_OPEN_FAIL_MSG
+        self.broadcast({"type": "error", "message": MIC_OPEN_FAIL_MSG})
+        self.broadcast({"type": "mic", "open": False, "needed": True, "message": MIC_OPEN_FAIL_MSG})
         self.stop_stream()
 
     def stop_stream(self) -> None:
@@ -401,6 +406,9 @@ class SttMixin:
         if status and "overflow" not in str(status).lower():
             S.log(str(status))
         chunk = S.np.asarray(indata[:, 0], dtype=S.np.float32).copy()
+        cap_sr = int(getattr(self, "_capture_rate", 0) or S.SAMPLE_RATE)
+        if cap_sr != S.SAMPLE_RATE:
+            chunk = resample_float32(chunk, cap_sr, S.SAMPLE_RATE)
         try:
             self._audio_q.put_nowait(chunk)
         except S.Full:
