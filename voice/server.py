@@ -21,6 +21,7 @@ from greet import greet_path, read_wav, write_wav
 from heavy import IMPORT_LOCK, import_omnivoice, import_whisper_model, preload_torch, should_try_omnivoice
 from mem_debug import log_rss
 from ssl_util import KOKORO_DOWNLOAD_MSG, KokoroDownloadError, download as _https_download, ensure_truststore, kokoro_on_disk
+from omnivoice_cache import omni_hub_dir
 from tts import (
     NullTTS,
     OMNI_MODEL,
@@ -39,7 +40,6 @@ from vram import GEMMA_RESERVE_MIB, VRAM_WARN_MIB, llm_has_model, usable_vram_mi
 
 ROOT = Path(__file__).resolve().parent
 MODELS = ROOT / "models"
-OMNI_HUB = MODELS / "hf" / "hub"
 OMNI_LOCK_FILE = MODELS / ".omnivoice.lock"
 OMNI_BLOCK_FILE = MODELS / ".omni_blocked"
 OMNI_LOCK_STALE_S = 120.0

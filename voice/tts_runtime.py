@@ -448,7 +448,7 @@ class TtsRuntimeMixin:
             else:
                 self._announce_tts("kokoro", "ready")
             return
-        if self._omni_blocked and S.is_disk_block_reason(self._omni_blocked) and S.check_omni_download_disk(S.MODELS, S.log, S.OMNI_HUB, S.OMNI_MODEL) is None:
+        if self._omni_blocked and S.is_disk_block_reason(self._omni_blocked) and S.check_omni_download_disk(S.MODELS, S.log, S.omni_hub_dir(S.MODELS), S.OMNI_MODEL) is None:
             self._clear_omni_block()
         if not self._omni_blocked:
             saved = self._read_omni_block()
@@ -570,9 +570,9 @@ class TtsRuntimeMixin:
             downloading = False
             try:
                 S.import_omnivoice()
-                if tag := S.check_omni_download_disk(S.MODELS, S.log, S.OMNI_HUB, S.OMNI_MODEL):
+                if tag := S.check_omni_download_disk(S.MODELS, S.log, (hub := S.omni_hub_dir(S.MODELS)), S.OMNI_MODEL):
                     raise S.OmniVoiceUnavailable(tag)
-                downloading = not S.model_cached(S.OMNI_HUB, S.OMNI_MODEL)
+                downloading = not S.model_cached(hub, S.OMNI_MODEL)
                 if downloading:
                     self._set_download(True)
                 omni.load(allow_cpu=str(self.cfg.get("tts") or "").lower() == "omnivoice", free_vram=usable)

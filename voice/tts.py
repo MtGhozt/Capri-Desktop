@@ -320,7 +320,7 @@ class OmniVoiceTTS(TTSEngine):
 
     def load(self, *, allow_cpu: bool, free_vram: int) -> None:
         os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
-        user_hf = prepare_omnivoice_env(self.models_dir)
+        user_hf = prepare_omnivoice_env(self.models_dir, self.log)
         torch, OmniVoice, VoiceClonePrompt = import_omnivoice(self.log)
 
         transcript = ""

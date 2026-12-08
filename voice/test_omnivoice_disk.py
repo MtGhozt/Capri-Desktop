@@ -1,6 +1,7 @@
 """OmniVoice HF download: disk space pre-check and ENOSPC mapping."""
 from __future__ import annotations
 
+import os
 import sys
 import tempfile
 import unittest
@@ -13,11 +14,19 @@ from omnivoice_cache import (
     OMNI_MIN_DISK_BYTES,
     boot_retry,
     check_omni_download_disk,
+    choose_managed_hf_hub_cache,
     is_disk_block_reason,
     is_nospace_error,
     is_null_bytes_error,
+    prepare_omnivoice_env,
 )
 import tts
+
+
+def _omni_snap(hub: Path, name: str = "abc") -> None:
+    snap = hub / "models--k2-fsa--OmniVoice" / "snapshots" / name
+    snap.mkdir(parents=True)
+    (snap / "config.json").write_text("{}", encoding="utf-8")
 
 
 class DiskSpaceTests(unittest.TestCase):
@@ -35,12 +44,11 @@ class DiskSpaceTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
             hub = root / "hf" / "hub"
-            snap = hub / "models--k2-fsa--OmniVoice" / "snapshots" / "abc"
-            snap.mkdir(parents=True)
-            (snap / "config.json").write_text("{}", encoding="utf-8")
+            _omni_snap(hub)
             with patch("omnivoice_cache.shutil.disk_usage") as disk:
                 disk.return_value = type("U", (), {"free": 1})()
                 self.assertIsNone(check_omni_download_disk(root, logs.append, hub))
+                disk.assert_not_called()
 
     def test_check_blocks_below_threshold(self):
         logs = []
@@ -67,6 +75,66 @@ class DiskSpaceTests(unittest.TestCase):
         msg = tts.fallback_message(f"omnivoice disk:{drive}")
         self.assertIn(drive.upper(), msg)
         self.assertIn("~3 GB", msg)
+
+    def test_managed_hub_prefers_capri_when_complete(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            models = Path(tmp) / "voice" / "models"
+            capri_hub = models / "hf" / "hub"
+            user_hub = home / ".cache" / "huggingface" / "hub"
+            _omni_snap(capri_hub, "capri")
+            _omni_snap(user_hub, "user")
+            with patch("omnivoice_cache.Path.home", return_value=home):
+                chosen = choose_managed_hf_hub_cache(models)
+            self.assertEqual(chosen, capri_hub.resolve())
+
+    def test_managed_hub_reuses_user_cache_without_capri_copy(self):
+        logs = []
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            models = Path(tmp) / "voice" / "models"
+            capri_hub = models / "hf" / "hub"
+            user_hub = home / ".cache" / "huggingface" / "hub"
+            _omni_snap(user_hub)
+            os.environ.pop("HF_HOME", None)
+            os.environ.pop("HF_HUB_CACHE", None)
+            with patch("omnivoice_cache.Path.home", return_value=home):
+                with patch("omnivoice_cache.shutil.disk_usage") as disk:
+                    disk.return_value = type("U", (), {"free": 1})()
+                    prepare_omnivoice_env(models, logs.append)
+                    self.assertEqual(Path(os.environ["HF_HUB_CACHE"]).resolve(), user_hub.resolve())
+                    self.assertIsNone(check_omni_download_disk(models, logs.append, user_hub))
+                    disk.assert_not_called()
+            self.assertTrue(any("omnivoice hf hub=" in line for line in logs))
+
+    def test_managed_hub_neither_complete_runs_disk_check(self):
+        logs = []
+        with tempfile.TemporaryDirectory() as tmp:
+            home = Path(tmp) / "home"
+            models = Path(tmp) / "voice" / "models"
+            capri_hub = models / "hf" / "hub"
+            with patch("omnivoice_cache.Path.home", return_value=home):
+                with patch("omnivoice_cache.shutil.disk_usage") as disk:
+                    disk.return_value = type("U", (), {"free": OMNI_MIN_DISK_BYTES - 1})()
+                    self.assertEqual(choose_managed_hf_hub_cache(models), capri_hub)
+                    tag = check_omni_download_disk(models, logs.append, capri_hub)
+            self.assertTrue(is_disk_block_reason(tag))
+
+    def test_prepare_respects_user_hf_home(self):
+        logs = []
+        with tempfile.TemporaryDirectory() as tmp:
+            custom = Path(tmp) / "my-hf"
+            custom.mkdir()
+            models = Path(tmp) / "models"
+            os.environ["HF_HOME"] = str(custom)
+            os.environ.pop("HF_HUB_CACHE", None)
+            try:
+                self.assertTrue(prepare_omnivoice_env(models, logs.append))
+                self.assertEqual(os.environ["HF_HOME"], str(custom))
+                self.assertNotIn("HF_HUB_CACHE", os.environ)
+                self.assertFalse(any("omnivoice hf hub=" in line for line in logs))
+            finally:
+                os.environ.pop("HF_HOME", None)
 
     def test_boot_retry_maps_enospc(self):
         logs = []

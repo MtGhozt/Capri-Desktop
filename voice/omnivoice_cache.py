@@ -82,6 +82,34 @@ def _omni_model_cached(hub: Path, repo_id: str) -> bool:
         return False
 
 
+def _user_default_hf_hub() -> Path:
+    return Path.home() / ".cache" / "huggingface" / "hub"
+
+
+def _capri_hf_hub(models_dir) -> Path:
+    return Path(models_dir) / "hf" / "hub"
+
+
+def choose_managed_hf_hub_cache(models_dir) -> Path:
+    """HF hub dir when the user did not set HF_HOME/HF_HUB_CACHE (no copy/move)."""
+    capri = _capri_hf_hub(models_dir)
+    if _omni_model_cached(capri, OMNI_MODEL_REPO):
+        return capri
+    user = _user_default_hf_hub()
+    if _omni_model_cached(user, OMNI_MODEL_REPO):
+        return user
+    return capri
+
+
+def omni_hub_dir(models_dir) -> Path:
+    """Hub path for OmniVoice cache / disk checks (matches prepare_omnivoice_env when managed)."""
+    if "HF_HUB_CACHE" in os.environ:
+        return Path(os.environ["HF_HUB_CACHE"])
+    if "HF_HOME" in os.environ:
+        return Path(os.environ["HF_HOME"]) / "hub"
+    return choose_managed_hf_hub_cache(models_dir)
+
+
 def disk_fallback_message(err) -> str | None:
     raw = str(err or "")
     if not is_disk_block_reason(raw) and not is_nospace_error(err):
@@ -246,7 +274,7 @@ def _marker_fresh(marker: Path, now_s: float) -> bool:
     return (now_s - ts) < NULL_PURGE_WINDOW_S
 
 
-def prepare_omnivoice_env(models_dir) -> bool:
+def prepare_omnivoice_env(models_dir, log=None) -> bool:
     """Pin the HF hub cache and, on Windows, turn hub kernels off. Returns whether the user set HF_HOME.
 
     huggingface_hub freezes HF_HOME and HF_HUB_CACHE at import (`preload_torch` imports transformers).
@@ -258,7 +286,10 @@ def prepare_omnivoice_env(models_dir) -> bool:
     if not user_hf:
         os.environ["HF_HOME"] = str(Path(models_dir) / "hf")
     if not user_hf and not user_hub:
-        os.environ["HF_HUB_CACHE"] = str(Path(models_dir) / "hf" / "hub")
+        hub = choose_managed_hf_hub_cache(models_dir)
+        os.environ["HF_HUB_CACHE"] = str(hub)
+        if log:
+            log(f"omnivoice hf hub={hub}")
     os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
     if sys.platform == "win32":
         os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
