@@ -101,3 +101,24 @@ def import_omnivoice(log=None):
             log("omnivoice imported")
         log_rss("omnivoice-import", log)
         return torch, OmniVoice, VoiceClonePrompt
+
+
+def cuda_arch_reason(torch) -> str | None:
+    """Reject only GPUs no compiled kernel can run (binary compat within a CUDA major)."""
+    try:
+        if not torch.cuda.is_available():
+            return None
+        major, minor = torch.cuda.get_device_capability(0)
+        arch = f"sm_{major}{minor}"
+        archs = [str(name).strip().lower() for name in (torch.cuda.get_arch_list() or [])]
+        built = []
+        for name in archs:
+            digits = name.replace("compute_", "").replace("sm_", "").rstrip("a")
+            if len(digits) >= 2 and digits.isdigit():
+                built.append((int(digits[:-1]), int(digits[-1])))
+        if built and not any(built_major == int(major) and built_minor <= int(minor)
+                             for built_major, built_minor in built):
+            return f"omnivoice skipped GPU: {arch} not supported by torch ({','.join(archs)})"
+    except Exception:
+        return None
+    return None

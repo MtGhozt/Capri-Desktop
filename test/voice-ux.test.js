@@ -19,7 +19,7 @@ test('only a model missing from the HF cache announces a download', () => {
   const stt = read('voice', 'stt.py');
   const ttsRuntime = read('voice', 'tts_runtime.py');
   // OmniVoice and Whisper both gate the message on the cache check
-  assert.match(ttsRuntime, /model_cached\(S\.MODELS \/ "hf" \/ "hub", S\.OMNI_MODEL\)/);
+  assert.match(ttsRuntime, /model_cached\(S\.OMNI_HUB, S\.OMNI_MODEL\)/);
   assert.match(stt, /model_cached\(root, S\.WHISPER_REPOS\.get\(name/);
   assert.match(ttsRuntime, /def _set_download/);
   assert.match(ttsRuntime, /"state": "downloading"/);

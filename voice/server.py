@@ -25,7 +25,7 @@ from tts import (
     NullTTS,
     OMNI_MODEL,
     OmniVoiceTTS,
-    OmniVoiceUnavailable,
+    OmniVoiceUnavailable, check_omni_download_disk, is_disk_block_reason,
     fallback_message,
     load_kokoro,
     model_cached,
@@ -39,7 +39,7 @@ from vram import GEMMA_RESERVE_MIB, VRAM_WARN_MIB, llm_has_model, usable_vram_mi
 
 ROOT = Path(__file__).resolve().parent
 MODELS = ROOT / "models"
-# Cross-process: only one OmniVoice load at a time (orphan sidecars / overlapping restarts).
+OMNI_HUB = MODELS / "hf" / "hub"
 OMNI_LOCK_FILE = MODELS / ".omnivoice.lock"
 OMNI_BLOCK_FILE = MODELS / ".omni_blocked"
 OMNI_LOCK_STALE_S = 120.0

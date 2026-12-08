@@ -11,10 +11,10 @@ from pathlib import Path
 
 import numpy as np
 
-from heavy import import_omnivoice, import_torch
+from heavy import cuda_arch_reason, import_omnivoice, import_torch
 from mem_debug import log_rss
 from ssl_util import KOKORO_DOWNLOAD_MSG, KokoroDownloadError, download as _download, kokoro_on_disk
-from omnivoice_cache import boot_retry
+from omnivoice_cache import boot_retry, check_omni_download_disk, disk_fallback_message, is_disk_block_reason
 from tts_text import clean_for_tts, split_for_tts
 
 KOKORO_ONNX_URL = (
@@ -132,35 +132,12 @@ def read_ref_text(txt: Path) -> str:
     return raw.decode("utf-8", errors="replace")
 
 
-def cuda_arch_reason(torch) -> str | None:
-    """Reject only GPUs no compiled kernel can run.
-
-    Torch lists the cubin arches it ships, often without every minor (an RTX 4060 is sm_89 while
-    cu130 ships sm_86). CUDA keeps binary compatibility forward within a major version, so sm_86
-    covers sm_89; a device minor below every build of its major (or another major) does not.
-    """
-    try:
-        if not torch.cuda.is_available():
-            return None
-        major, minor = torch.cuda.get_device_capability(0)
-        arch = f"sm_{major}{minor}"
-        archs = [str(name).strip().lower() for name in (torch.cuda.get_arch_list() or [])]
-        built = []
-        for name in archs:
-            digits = name.replace("compute_", "").replace("sm_", "").rstrip("a")
-            if len(digits) >= 2 and digits.isdigit():
-                built.append((int(digits[:-1]), int(digits[-1])))
-        if built and not any(built_major == int(major) and built_minor <= int(minor)
-                             for built_major, built_minor in built):
-            return f"omnivoice skipped GPU: {arch} not supported by torch ({','.join(archs)})"
-    except Exception:
-        return None
-    return None
-
-
 def fallback_message(err) -> str:
     """One short Spanish line for a Kokoro fallback: VRAM, CUDA and load errors are not the same."""
     text = str(err or "").lower()
+    disk_msg = disk_fallback_message(err)
+    if disk_msg:
+        return disk_msg
     if "no module named 'torch'" in text or "no module named 'omnivoice'" in text:
         return "Tu voz necesita OmniVoice; marcá OmniVoice en Ajustes › Oído y reinstalá la voz (requiere NVIDIA)."
     if "not supported by torch" in text:

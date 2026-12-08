@@ -448,6 +448,8 @@ class TtsRuntimeMixin:
             else:
                 self._announce_tts("kokoro", "ready")
             return
+        if self._omni_blocked and S.is_disk_block_reason(self._omni_blocked) and S.check_omni_download_disk(S.MODELS, S.log, S.OMNI_HUB, S.OMNI_MODEL) is None:
+            self._clear_omni_block()
         if not self._omni_blocked:
             saved = self._read_omni_block()
             if saved:
@@ -567,9 +569,10 @@ class TtsRuntimeMixin:
             )
             downloading = False
             try:
-                # A missing torch/omnivoice must fail before "Descargando voz…": there is nothing to download.
                 S.import_omnivoice()
-                downloading = not S.model_cached(S.MODELS / "hf" / "hub", S.OMNI_MODEL)
+                if tag := S.check_omni_download_disk(S.MODELS, S.log, S.OMNI_HUB, S.OMNI_MODEL):
+                    raise S.OmniVoiceUnavailable(tag)
+                downloading = not S.model_cached(S.OMNI_HUB, S.OMNI_MODEL)
                 if downloading:
                     self._set_download(True)
                 omni.load(allow_cpu=str(self.cfg.get("tts") or "").lower() == "omnivoice", free_vram=usable)
@@ -581,16 +584,13 @@ class TtsRuntimeMixin:
                         if gen == self._omni_gen:
                             self._omni_loading = False
                     return
-                # No torch / no usable GPU: permanent until TTS settings change (survives restarts).
                 if isinstance(err, (S.OmniVoiceUnavailable, ImportError, ModuleNotFoundError)):
                     self._omni_blocked = str(err)
-                    self._write_omni_block(self._omni_blocked)
+                    if not S.is_disk_block_reason(self._omni_blocked):
+                        self._write_omni_block(self._omni_blocked)
                     if not self._omni_notice_shown:
                         self._omni_notice_shown = True
-                        self.broadcast({
-                            "type": "notice",
-                            "message": S.fallback_message(err),
-                        })
+                        self.broadcast({"type": "notice", "message": S.fallback_message(err)})
                 with self._tts_lock:
                     if gen != self._omni_gen:
                         return

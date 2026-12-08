@@ -22,7 +22,7 @@ const ALLOW = {
   'src/renderer/js/bubble.js': 664,
   'src/main/voice-install.js': 602,
   'voice/server.py': 677,
-  'voice/tts.py': 619,
+  'voice/tts.py': 598,
   'voice/tts_runtime.py': 832,
 };
 

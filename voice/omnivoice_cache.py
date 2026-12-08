@@ -1,10 +1,17 @@
 """Log the file behind an OmniVoice null-byte load failure and purge our HF cache once."""
 from __future__ import annotations
 
+import os
+import re
 import shutil
+import sys
 import time
 import traceback
 from pathlib import Path
+
+OMNI_MIN_DISK_BYTES = 3 * 1024 * 1024 * 1024
+OMNI_MODEL_REPO = "k2-fsa/OmniVoice"
+_DISK_BLOCK_PREFIX = "omnivoice disk:"
 
 NULL_PURGE_MARKER = ".omnivoice-null-purge"
 NULL_PURGE_WINDOW_S = 24 * 60 * 60
@@ -18,6 +25,108 @@ _SOURCE_KEYS = ("source_path", "filename", "path")
 
 def is_null_bytes_error(err) -> bool:
     return "null bytes" in str(err).lower()
+
+
+def is_nospace_error(err) -> bool:
+    text = str(err or "").lower()
+    if "enospc" in text:
+        return True
+    if "not enough free disk space" in text:
+        return True
+    if "os error 112" in text or "error 112" in text:
+        return True
+    if "no space left" in text:
+        return True
+    return False
+
+
+def is_disk_block_reason(reason: str) -> bool:
+    return str(reason or "").startswith(_DISK_BLOCK_PREFIX)
+
+
+def drive_letter(path) -> str:
+    try:
+        resolved = Path(path).resolve()
+    except OSError:
+        resolved = Path(path)
+    drive = resolved.drive
+    if drive:
+        return drive.upper()
+    if sys.platform == "win32":
+        return "C:"
+    root = resolved.anchor or str(resolved)
+    return root[:2].upper() if len(root) >= 2 else "C:"
+
+
+def disk_block_drive(reason: str) -> str:
+    match = re.search(r"omnivoice disk:([A-Za-z]:)", str(reason or ""))
+    return match.group(1).upper() if match else "C:"
+
+
+def nospace_user_message(drive: str) -> str:
+    letter = str(drive or "C:").strip().upper()
+    if not letter.endswith(":"):
+        letter = f"{letter}:"
+    return f"Necesitás ~3 GB libres en {letter}: para la voz clonada. Mientras tanto uso la voz normal."
+
+
+def disk_block_tag(drive: str) -> str:
+    return f"{_DISK_BLOCK_PREFIX}{drive_letter(drive)}"
+
+
+def _omni_model_cached(hub: Path, repo_id: str) -> bool:
+    folder = Path(hub) / ("models--" + repo_id.replace("/", "--"))
+    try:
+        return any((folder / "snapshots").iterdir())
+    except OSError:
+        return False
+
+
+def disk_fallback_message(err) -> str | None:
+    raw = str(err or "")
+    if not is_disk_block_reason(raw) and not is_nospace_error(err):
+        return None
+    drive = disk_block_drive(raw) if is_disk_block_reason(raw) else drive_letter(os.environ.get("HF_HOME") or "C:")
+    return nospace_user_message(drive)
+
+
+def raise_if_disk_failure(err, hf_home) -> None:
+    if not is_nospace_error(err):
+        return
+    from tts import OmniVoiceUnavailable
+
+    raise OmniVoiceUnavailable(disk_block_tag(drive_letter(hf_home))) from err
+
+
+def ensure_disk_for_omni_download(models_dir, log, hf_home, repo_id: str = OMNI_MODEL_REPO) -> None:
+    tag = check_omni_download_disk(models_dir, log, Path(hf_home) / "hub", repo_id)
+    if not tag:
+        return
+    from tts import OmniVoiceUnavailable
+
+    raise OmniVoiceUnavailable(tag)
+
+
+def check_omni_download_disk(models_dir, log, hub, repo_id: str = OMNI_MODEL_REPO) -> str | None:
+    """Return a session disk-block tag when HF_HOME needs space for a first download, else None."""
+    hub_path = Path(hub)
+    if _omni_model_cached(hub_path, repo_id):
+        return None
+    try:
+        hub_path.mkdir(parents=True, exist_ok=True)
+        check_path = hub_path.resolve()
+    except OSError as err:
+        log(f"omnivoice disk check failed path={hub_path} err={err}")
+        return None
+    try:
+        free = int(shutil.disk_usage(str(check_path)).free)
+    except OSError as err:
+        log(f"omnivoice disk check failed path={check_path} err={err}")
+        return None
+    log(f"omnivoice disk check required={OMNI_MIN_DISK_BYTES} free={free} path={check_path}")
+    if free >= OMNI_MIN_DISK_BYTES:
+        return None
+    return disk_block_tag(drive_letter(check_path))
 
 
 def failing_file_from_err(err) -> str:
@@ -139,6 +248,15 @@ def _marker_fresh(marker: Path, now_s: float) -> bool:
 
 def boot_retry(engine, OmniVoice, VoiceClonePrompt, torch, device, dtype, transcript, use_clone, user_hf):
     """_boot once. On a null-byte file in our HF cache, purge and retry a single time."""
+    err = _boot_once(engine, OmniVoice, VoiceClonePrompt, torch, device, dtype, transcript, use_clone, user_hf)
+    if err is None:
+        return None
+    hf_home = Path(os.environ.get("HF_HOME", engine.models_dir / "hf"))
+    raise_if_disk_failure(err, hf_home)
+    return err
+
+
+def _boot_once(engine, OmniVoice, VoiceClonePrompt, torch, device, dtype, transcript, use_clone, user_hf):
     try:
         engine._boot(OmniVoice, VoiceClonePrompt, torch, device, dtype, transcript, use_clone)
         return None
