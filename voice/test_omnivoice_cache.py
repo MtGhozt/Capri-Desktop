@@ -289,6 +289,46 @@ class LoadHealTests(unittest.TestCase):
             self.assertEqual(sum(line.startswith("omnivoice cache purged ") for line in engine.logs), 1)
             self.assertFalse((models / "hf" / "modules").exists())
 
+    def test_triton_kernels_import_retries_without_purge(self):
+        """Missing triton inside a hub kernels repo retries once with kernels off. Not a null-byte purge."""
+        os.environ.pop("HF_HUB_CACHE", None)
+        os.environ.pop("USE_HUB_KERNELS", None)
+        import huggingface_hub.constants as hf_const
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp) / "voice"
+            models = _tree(root)
+            kernel_py = (
+                Path(tmp) / "kernels--kernels-community--liger-kernels"
+                / "snapshots" / "hash" / "build" / "torch-cuda" / "__init__.py"
+            )
+            kernel_py.parent.mkdir(parents=True)
+            kernel_py.write_text("raise ModuleNotFoundError(\"No module named 'triton'\")\n", encoding="utf-8")
+            code = compile(kernel_py.read_text(encoding="utf-8"), str(kernel_py), "exec")
+            calls = []
+
+            def boot(*_args):
+                calls.append(os.environ.get("USE_HUB_KERNELS"))
+                if len(calls) == 1:
+                    os.environ["USE_HUB_KERNELS"] = "YES"
+                    exec(code, {})
+
+            engine, logs, notices = self._open(models)
+            self._load(engine, boot, allow_cpu=False)
+            failed = [line for line in logs if line.startswith("omnivoice load failed")]
+            self.assertEqual(calls, ["0", "0"])
+            self.assertEqual(len(failed), 1)
+            self.assertIn("No module named 'triton'", failed[0])
+            self.assertIn("kernels--", failed[0])
+            self.assertFalse(any(line.startswith("omnivoice cache purged ") for line in logs))
+            self.assertFalse(any(line.startswith("omnivoice GPU failed") for line in logs))
+            self.assertEqual(notices, [])
+            self.assertTrue((models / "hf" / "modules").is_dir())
+            self.assertFalse(null_purge_marker(models).exists())
+            self.assertEqual(os.environ.get("HF_HUB_CACHE"), str(models / "hf" / "hub"))
+            self.assertEqual(hf_const.HF_HUB_CACHE, str(models / "hf" / "hub"))
+            self.assertEqual(os.environ.get("USE_HUB_KERNELS"), "0")
+
 
 if __name__ == "__main__":
     unittest.main()

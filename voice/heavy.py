@@ -64,6 +64,10 @@ def preload_torch(log=None) -> bool:
 
         if log:
             log(f"torch ready version={torch.__version__} cuda={torch.cuda.is_available()}")
+        # Before transformers: huggingface_hub snapshots HF_HUB_CACHE at import.
+        from omnivoice_cache import prepare_omnivoice_env
+        from pathlib import Path
+        prepare_omnivoice_env(Path(__file__).resolve().parent / "models")
         try:
             import transformers  # noqa: F401
 
@@ -93,6 +97,10 @@ def import_whisper_model():
 
 def import_omnivoice(log=None):
     with IMPORT_LOCK:
+        # hub_kernels reads USE_HUB_KERNELS at import, which omnivoice pulls in via modeling_utils.
+        from omnivoice_cache import prepare_omnivoice_env
+        from pathlib import Path
+        prepare_omnivoice_env(Path(__file__).resolve().parent / "models")
         _suppress_pydub_ffmpeg_missing_warning()
         import torch
         from omnivoice import OmniVoice, VoiceClonePrompt

@@ -246,8 +246,51 @@ def _marker_fresh(marker: Path, now_s: float) -> bool:
     return (now_s - ts) < NULL_PURGE_WINDOW_S
 
 
+def prepare_omnivoice_env(models_dir) -> bool:
+    """Pin the HF hub cache and, on Windows, turn hub kernels off. Returns whether the user set HF_HOME.
+
+    huggingface_hub freezes HF_HOME and HF_HUB_CACHE at import (`preload_torch` imports transformers).
+    A later HF_HOME setdefault does not move that snapshot, so kernels repos (`kernels--…`) land in
+    ~/.cache/huggingface/hub. USE_HUB_KERNELS is read once at hub_kernels import; only 1/ON/YES/TRUE enable it.
+    """
+    user_hf = "HF_HOME" in os.environ
+    user_hub = "HF_HUB_CACHE" in os.environ
+    if not user_hf:
+        os.environ["HF_HOME"] = str(Path(models_dir) / "hf")
+    if not user_hf and not user_hub:
+        os.environ["HF_HUB_CACHE"] = str(Path(models_dir) / "hf" / "hub")
+    os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
+    if sys.platform == "win32":
+        os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
+        disable_hub_kernels()
+    mod = sys.modules.get("huggingface_hub.constants")
+    if mod is not None and not user_hf and not user_hub:
+        mod.HF_HUB_CACHE = os.environ["HF_HUB_CACHE"]
+        mod.HUGGINGFACE_HUB_CACHE = os.environ["HF_HUB_CACHE"]
+    return user_hf
+
+
+def disable_hub_kernels() -> None:
+    """Force transformers hub kernels off, including when hub_kernels was already imported."""
+    os.environ["USE_HUB_KERNELS"] = "0"
+    mod = sys.modules.get("transformers.integrations.hub_kernels")
+    if mod is None:
+        return
+    mod._TRANSFORMERS_USE_HUB_KERNELS = "0"
+    mod._kernels_enabled = False
+
+
+def is_hub_kernels_triton_error(err, path) -> bool:
+    """Triton missing while importing a hub kernels repo. Not cache corruption."""
+    if not isinstance(err, ImportError):
+        return False
+    if "triton" in str(err).lower():
+        return True
+    return "kernels--" in str(path or "").lower()
+
+
 def boot_retry(engine, OmniVoice, VoiceClonePrompt, torch, device, dtype, transcript, use_clone, user_hf):
-    """_boot once. On a null-byte file in our HF cache, purge and retry a single time."""
+    """_boot once. Null-byte in our HF cache: purge and retry once. Triton/hub kernels: retry once, no purge."""
     err = _boot_once(engine, OmniVoice, VoiceClonePrompt, torch, device, dtype, transcript, use_clone, user_hf)
     if err is None:
         return None
@@ -284,6 +327,10 @@ def _after_boot(engine, err, OmniVoice, VoiceClonePrompt, torch, device, dtype, 
 def _wants_retry(engine, err, *, user_hf: bool, can_retry: bool) -> bool:
     path = failing_file_from_err(err)
     engine.log(f"omnivoice load failed file={path} err={err}")
+    if is_hub_kernels_triton_error(err, path):
+        if can_retry:
+            disable_hub_kernels()
+        return can_retry
     if not is_null_bytes_error(err):
         return False
     where = classify_corrupt_path(path, engine.models_dir)

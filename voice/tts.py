@@ -4,7 +4,6 @@ from __future__ import annotations
 import gc
 import hashlib
 import os
-import sys
 import time
 from abc import ABC, abstractmethod
 from pathlib import Path
@@ -14,7 +13,13 @@ import numpy as np
 from heavy import cuda_arch_reason, import_omnivoice, import_torch
 from mem_debug import log_rss
 from ssl_util import KOKORO_DOWNLOAD_MSG, KokoroDownloadError, download as _download, kokoro_on_disk
-from omnivoice_cache import boot_retry, check_omni_download_disk, disk_fallback_message, is_disk_block_reason
+from omnivoice_cache import (
+    boot_retry,
+    check_omni_download_disk,
+    disk_fallback_message,
+    is_disk_block_reason,
+    prepare_omnivoice_env,
+)
 from tts_text import clean_for_tts, split_for_tts
 
 KOKORO_ONNX_URL = (
@@ -315,12 +320,7 @@ class OmniVoiceTTS(TTSEngine):
 
     def load(self, *, allow_cpu: bool, free_vram: int) -> None:
         os.environ.setdefault("PYTORCH_CUDA_ALLOC_CONF", "expandable_segments:True")
-        user_hf = "HF_HOME" in os.environ
-        os.environ.setdefault("HF_HOME", str(self.models_dir / "hf"))
-        os.environ.setdefault("HF_HUB_DISABLE_SYMLINKS_WARNING", "1")
-        # Windows has no triton: keep torch eager so OmniVoice/torch.compile never imports it.
-        if sys.platform == "win32":
-            os.environ.setdefault("TORCHDYNAMO_DISABLE", "1")
+        user_hf = prepare_omnivoice_env(self.models_dir)
         torch, OmniVoice, VoiceClonePrompt = import_omnivoice(self.log)
 
         transcript = ""
