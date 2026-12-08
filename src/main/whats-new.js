@@ -7,10 +7,10 @@ const { normalizeCommandText } = require('./command-text');
 
 const NOTES = {
   '0.4.3': [
-    'Antes de bajar OmniVoice reviso espacio en disco y te digo cuánto necesitás; no te spameo en cada mensaje.',
-    'OmniVoice carga en Windows sin triton (kernels de hub apagados y reintento si hace falta).',
-    'Mi cache de Hugging Face va en su carpeta y reutilizo modelos que ya tengas en el tuyo.',
-    'El micro abre a la tasa nativa del dispositivo (WASAPI); si falla, pruebo el predeterminado una vez.',
+    'Si te falta espacio para la voz clonada, ahora te digo cuánto necesitás en vez de un error genérico.',
+    'Arreglé la voz clonada en PCs donde se caía a la voz normal al cargar.',
+    'Si ya tenías el modelo de voz bajado, lo reuso en vez de descargarlo otra vez.',
+    'El micrófono abre bien en más dispositivos, y si falla pruebo el predeterminado.',
   ],
   '0.4.2': [
     'Abrí el chat al lado desde el menú, la bandeja o «abrí el chat»: me sentás en el borde y charlamos ahí.',
