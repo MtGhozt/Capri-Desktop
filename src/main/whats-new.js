@@ -112,7 +112,7 @@ const NOTES = {
   ],
 };
 
-const WHATS_NEW_RE = /^(?:que\s+hay\s+de\s+nuevo|novedades|que\s+cambio|que\s+trae\s+(?:esta\s+|la\s+)?(?:version|actualizacion))\b/;
+const WHATS_NEW_RE = /^(?:que\s+hay\s+de\s+nuevo|novedades|que\s+cambio|que\s+trae\s+(?:esta\s+|la\s+)?(?:version|actualizacion)|what(?:\s+s|\s+is)?\s+new|what\s+changed)\b/;
 
 /** The lines for `version`, or null when this version has nothing to say. */
 function notesFor(version, notes = NOTES, lang = 'es') {

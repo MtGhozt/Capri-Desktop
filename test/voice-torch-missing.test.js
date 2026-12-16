@@ -40,7 +40,7 @@ class FakeOmni:
         pass
 
 class FakeKokoro:
-    def speak(self, text, mood=None):
+    def speak(self, text, mood=None, language=None):
         return np.ones(800, dtype=np.float32), 24000
     def close(self):
         pass

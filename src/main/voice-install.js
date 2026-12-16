@@ -14,7 +14,7 @@ const { VC_MESSAGE, missingVcRuntime } = require('./vc-runtime');
 const PYTHON_URL = 'https://www.python.org/downloads/release/python-3119/';
 const VOICE_FILES = [
   'server.py',
-  'tts.py',
+  'tts.py', 'tts_lang.py',
   'setup.ps1',
   'requirements.txt',
   'requirements-torch.txt',

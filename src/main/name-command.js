@@ -12,6 +12,7 @@ const VERBS = new Set(['llamame', 'decime', 'dime']);
 const NOT_A_NAME = new Set([
   'cuando', 'si', 'para', 'porque', 'luego', 'despues', 'manana', 'ahora', 'ya', 'mas',
   'como', 'que', 'quien', 'tu', 'hola', 'el', 'la', 'los', 'las', 'un', 'una', 'de', 'del', 'a', 'al',
+  'when', 'if', 'the', 'tomorrow', 'later', 'now', 'you',
 ]);
 const MAX_WORDS = 4;
 const MAX_LENGTH = 24;
@@ -29,6 +30,8 @@ function cleanName(raw) {
 function parseNameCommand(text) {
   const words = stripWakeWord(String(text || ''))
     .replace(/[^\p{L}\p{N}\s]+/gu, ' ').replace(/\s+/g, ' ').trim().split(' ').filter(Boolean);
+  if (fold(words[0] || '') === 'please') words.shift();
+  if (fold(words[0] || '') === 'call' && fold(words[1] || '') === 'me') return cleanName(words.slice(2).join(' '));
   if (!VERBS.has(fold(words[0] || ''))) return null;
   if (fold(words[1] || '') === 'asi') words.splice(1, 1);
   return cleanName(words.slice(1).join(' '));

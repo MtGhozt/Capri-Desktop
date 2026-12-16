@@ -19,37 +19,38 @@ const GENERIC_PLAY = new RegExp(
 // Pause before any "pon <query>" search: "pon pausa a la música" is pause, not a song named pausa.
 const PAUSE = new RegExp(
   `^(?:`
-  + `(?:pausa|pausala|pausar|para|deten|detene|stop)${SONG}`
+  + `(?:pausa|pausala|pausar|para|deten|detene|stop|pause)${SONG}`
   + `|(?:pon|ponme|pone) pausa(?: a(?: la)? musica)?`
   + `|(?:pon|ponme|pone)(?: la)? musica en pausa`
   + `|(?:pon|ponme|pone)(?:la|le)? en pausa(?: a(?: la)? musica)?`
   + `|(?:apaga|apague|apago)(?:me)?(?: la)? musica`
+  + `|pause(?: the)? music|stop the music|turn off the music`
   + `)$`,
 );
 const PATTERNS = [
   ['pause', PAUSE],
-  ['play', new RegExp(`^(?:sigue|seguir|continua|reanuda|resume|despausa|despauza|despausala|despauzala|quita (?:la )?pausa|dale play|play)${SONG}$`)],
+  ['play', new RegExp(`^(?:sigue|seguir|continua|reanuda|resume|despausa|despauza|despausala|despauzala|quita (?:la )?pausa|dale play|play|unpause|keep playing)${SONG}$`)],
   // next needs siguiente/otra/próxima or canción/tema/rola — bare pasa/cambia/salta → LLM
   ['next', new RegExp(
     `^(?:`
     + `(?:pasa|pon|cambia|salta)(?: a)? (?:la |el )?(?:siguiente|otra|proxima)${SONG}`
     + `|(?:la |el )?(?:siguiente|proxima)${SONG}`
     + `|(?:pasa|cambia|salta)(?: a)? (?:la |el )?(?:cancion|tema|rola|pista)`
-    + `|otra (?:cancion|rola)|skip`
+    + `|otra (?:cancion|rola)|skip|next(?: song| track)?`
     + `)$`,
   )],
-  ['previous', new RegExp(`^(?:(?:pon|regresa|vuelve)(?: a)? (?:la |el )?(?:anterior|de antes)${SONG}|(?:la |el )?anterior${SONG}|la de antes)$`)],
+  ['previous', new RegExp(`^(?:(?:pon|regresa|vuelve)(?: a)? (?:la |el )?(?:anterior|de antes)${SONG}|(?:la |el )?anterior${SONG}|la de antes|previous(?: song| track)?|last song)$`)],
   // system master volume is pc-actions; music session only when she names the music
-  ['volumeUp', /^(?:(?:sube|subi)(?:le)?(?: (?:el )?volumen)?(?: de)? la musica|mas(?: alto| volumen)(?: de)? la musica)$/],
-  ['volumeDown', /^(?:(?:baja|baje)(?:le)?(?: (?:el )?volumen)?(?: de)? la musica|menos(?: alto| volumen)(?: de)? la musica)$/],
+  ['volumeUp', /^(?:(?:sube|subi)(?:le)?(?: (?:el )?volumen)?(?: de)? la musica|mas(?: alto| volumen)(?: de)? la musica|turn up the music|music volume up)$/],
+  ['volumeDown', /^(?:(?:baja|baje)(?:le)?(?: (?:el )?volumen)?(?: de)? la musica|menos(?: alto| volumen)(?: de)? la musica|turn down the music|music volume down)$/],
   // system mute/unmute ("silencio", "mute") is pc-actions; music only when she names the music
-  ['mute', /^(?:(?:silencio|silencia|mutea|mute)(?: de)? la musica|quita(?: el )?sonido(?: de)? la musica)$/],
-  ['unmute', /^(?:(?:desmutea|unmute|quita(?: el )?silencio|restaura(?: el )?sonido|activa(?: el )?sonido)(?: de)? la musica)$/],
-  ['start', /^(?:pon|ponme|pone|pones|reproduce|reproduceme|toca|quiero|inicia)(?: algo de| un poco de)? musica(?: en namida)?$/],
+  ['mute', /^(?:(?:silencio|silencia|mutea|mute)(?: de)? la musica|quita(?: el )?sonido(?: de)? la musica|mute(?: the)? music)$/],
+  ['unmute', /^(?:(?:desmutea|unmute|quita(?: el )?silencio|restaura(?: el )?sonido|activa(?: el )?sonido)(?: de)? la musica|unmute(?: the)? music)$/],
+  ['start', /^(?:pon|ponme|pone|pones|reproduce|reproduceme|toca|quiero|inicia|play) (?:the )?(?:(?:algo de |un poco de |some )?(?:musica|music))(?: en namida| on namida)?$/],
   ['start', GENERIC_PLAY],
   // before the generic "abre <app>": the player is whatever MÚSICA has chosen, not a fixed app
   ['open', /^(?:abre|abri|abreme|abrime|abrir|open)(?: (?:el|la|the))? (?:reproductor(?: de musica)?|player|musica|music(?: player)?)$/],
-  ['nowPlaying', /^(?:que (?:esta sonando|suena)|que cancion (?:es esta|es|suena))$/],
+  ['nowPlaying', /^(?:que (?:esta sonando|suena)|que cancion (?:es esta|es|suena)|what(?: is| s) playing|what song is this)$/],
 ];
 
 function isKnownAppName(query, apps) {
@@ -79,9 +80,9 @@ function parseMusicCommand(text, { herSong = DEFAULT_HER_SONG, apps = [] } = {})
     const q = buscaSong[1].trim();
     if (q) return { action: 'query', query: q };
   }
-  const youtube = new RegExp(`^(?:${PLAY_VERB}|play) (?:reproducir )?(.+?) en youtube(?: music)?$`).exec(value);
+  const youtube = new RegExp(`^(?:${PLAY_VERB}|play) (?:reproducir )?(.+?) (?:en|on) youtube(?: music)?$`).exec(value);
   if (youtube) return { action: 'query', query: youtube[1], player: 'youtube' };
-  const spotify = new RegExp(`^(?:${PLAY_VERB}|play) (?:reproducir )?(.+?) en spotify$`).exec(value);
+  const spotify = new RegExp(`^(?:${PLAY_VERB}|play) (?:reproducir )?(.+?) (?:en|on) spotify$`).exec(value);
   if (spotify) return { action: 'query', query: spotify[1], player: 'spotify' };
   const playEn = /^play (?!music(?:a)?$)(.+)$/.exec(value);
   if (playEn) {

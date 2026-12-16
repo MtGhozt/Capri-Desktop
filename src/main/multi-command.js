@@ -8,7 +8,7 @@
 const { isSleepCommand } = require('./sleep-command');
 
 // "y", "e", "luego", "después" (and "y luego"), commas and semicolons; "then" from English.
-const CONNECTOR = /\s*[,;]+\s*|\s+(?:y\s+(?:luego|despues|después)|luego|despues|después|y|e|then)\s+/i;
+const CONNECTOR = /\s*[,;]+\s*|\s+(?:y\s+(?:luego|despues|después)|luego|despues|después|y|e|then|and)\s+/i;
 const MAX_PARTS = 4;
 
 /** The pieces between connectors, trimmed: "a y b, luego c" -> [a, b, c]. */

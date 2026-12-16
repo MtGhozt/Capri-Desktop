@@ -4,7 +4,7 @@
 
 const { normalizeCommandText } = require('./command-text');
 
-const OPEN_CHAT_RE = /^(?:abre|abri|abreme|abrime|abrir)(?:\s+(?:el|la))?\s+chat$/;
+const OPEN_CHAT_RE = /^(?:(?:abre|abri|abreme|abrime|abrir)(?:\s+(?:el|la))?|(?:open|show)(?:\s+(?:the|my))?)\s+chat$/;
 
 const isOpenChatCommand = (text) => OPEN_CHAT_RE.test(normalizeCommandText(text));
 

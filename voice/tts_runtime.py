@@ -672,9 +672,9 @@ class TtsRuntimeMixin:
         try:
             with self._synth_lock:
                 try:
-                    pcm, sr = engine.speak(text, mood=use_mood)
+                    pcm, sr = engine.speak(text, mood=use_mood, language=self.cfg.get("language"))
                 except TypeError:
-                    pcm, sr = engine.speak(text)
+                    pcm, sr = engine.speak(text, language=self.cfg.get("language"))
         except Exception as err:
             S.log(f"tts failed: {err}")
             return S.np.zeros(0, dtype=S.np.float32), 24000

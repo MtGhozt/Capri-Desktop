@@ -16,17 +16,24 @@ const ORDERS = [
   ['offscreen', /^(?:(?:trae|traeme|traer|recupera|rescata)(?:me)? (?:la |las |esa )?)?ventanas? (?:perdidas?|fuera de (?:la )?pantalla)$/],
   ['cleanup', /^(?:libera(?:me)? espacio(?: en (?:el )?disco)?|limpia(?:me)? (?:los |mis )?(?:temporales|archivos temporales|temp))$/],
   ['winget', /^actualiza(?:me)? (?:mis |las |todas las )?(?:apps|aplicaciones|programas)$/],
+  ['topProcesses', /^(?:why(?: is| s) (?:my |the )?(?:pc|computer)(?: so| very)? slow|(?:my |the )?(?:pc|computer) is(?: so| very)? slow)$/],
+  ['topProcesses', /^(?:what(?: is| s)? using(?: the most| all)?(?: resources| ram| memory| cpu)?|who(?: is| s) using(?: the most| all)(?: resources| ram| memory| cpu)?)$/],
+  ['internet', /^(?:(?:the |my )?(?:internet|wifi|wi fi|connection) (?:is )?(?:not working|down|isn t working)|no (?:internet|wifi|wi fi)|check (?:the |my )?(?:internet|wifi|wi fi|connection|network))$/],
+  ['startup', /^(?:what starts with windows|startup apps|what apps start with windows)$/],
+  ['offscreen', /^(?:lost windows|windows off (?:the )?screen|bring back (?:the )?lost windows?)$/],
+  ['cleanup', /^(?:free up (?:disk )?space|clean(?: up)? (?:the )?(?:temp|temporary) files)$/],
+  ['winget', /^(?:update (?:my |the |all (?:my )?)?(?:apps|applications|programs))$/],
 ];
 
-const BRIGHT_UP = /^(?:(?:sube|subi|aumenta)(?:le)?(?: el)? brillo(?: de la pantalla)?|mas brillo)$/;
-const BRIGHT_DOWN = /^(?:(?:baja|bajale|reduce)(?: el)? brillo(?: de la pantalla)?|menos brillo)$/;
-const BRIGHT_SET = /^(?:pon(?:e|me|eme)? )?(?:el )?brillo(?: a| al| en)? (\d{1,3})$/;
-const SETTINGS_OPEN = /^(?:abri|abre|abrime|abreme|mostrame|muestrame) (?:la |el |los |las )?(?:(?:configuracion|ajustes|panel|opciones) (?:de |del )?(?:la )?)?(bluetooth|salida de sonido|salida de audio|sonido|audio)$/;
+const BRIGHT_UP = /^(?:(?:sube|subi|aumenta)(?:le)?(?: el)? brillo(?: de la pantalla)?|mas brillo|(?:turn |crank )?up (?:the )?brightness|more brightness|brighter)$/;
+const BRIGHT_DOWN = /^(?:(?:baja|bajale|reduce)(?: el)? brillo(?: de la pantalla)?|menos brillo|(?:turn )?down (?:the )?brightness|less brightness|dimmer)$/;
+const BRIGHT_SET = /^(?:(?:pon(?:e|me|eme)? )?(?:el )?brillo(?: a| al| en)?|(?:set |put )?(?:the )?brightness(?: to| at)?) (\d{1,3})$/;
+const SETTINGS_OPEN = /^(?:abri|abre|abrime|abreme|mostrame|muestrame|open|show) (?:la |el |los |las |the |my )?(?:(?:configuracion|ajustes|panel|opciones|settings) (?:de |del |for )?(?:la |the )?)?(bluetooth|salida de sonido|salida de audio|sonido|audio|sound(?: settings)?)$/;
 const SETTINGS_URI = { bluetooth: 'ms-settings:bluetooth', sound: 'ms-settings:sound', startup: 'ms-settings:startupapps', display: 'ms-settings:display' };
 
 /** { kind, … } for a quick action phrase, or null (it's for another command or the model). */
 function parseQuickCommand(text) {
-  const n = normalizeCommandText(text).replace(/\s+(?:por favor|porfa|plis)$/, '').trim();
+  const n = normalizeCommandText(text).replace(/\s+(?:por favor|porfa|plis|please)$/, '').trim();
   if (!n) return null;
   for (const [kind, re] of ORDERS) if (re.test(n)) return { kind };
   if (BRIGHT_UP.test(n)) return { kind: 'brightness', mode: 'up' };

@@ -14,8 +14,10 @@ const DEFAULT_NOTICE_MIN = 60; // events: warn 1 h before unless the tag says ot
 const NUMBERS = {
   un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8,
   nueve: 9, diez: 10, once: 11, doce: 12, quince: 15, veinte: 20, treinta: 30,
+  a: 1, an: 1, one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8,
+  nine: 9, ten: 10, eleven: 11, twelve: 12, fifteen: 15, twenty: 20, thirty: 30, half: 0.5,
 };
-const DURATION = /(\d+(?:[.,]\d+)?|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta|media)\s*(minutos?|mins?|min|horas?|hs?|h)\b/g;
+const DURATION = /(\d+(?:[.,]\d+)?|un|una|uno|dos|tres|cuatro|cinco|seis|siete|ocho|nueve|diez|once|doce|quince|veinte|treinta|media|a|an|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|fifteen|twenty|thirty|half)\s*(minutos?|mins?|min|minutes?|horas?|hours?|hrs?|hs?|h)\b/g;
 const CLOCK = /\b(?:a\s+las?\s+|las?\s+)?(\d{1,2})(?:[:.](\d{2}))?\b/;
 const WORD_HOUR = {
   una: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8,
@@ -26,18 +28,26 @@ function parseMinutes(text) {
   const s = String(text || '').toLowerCase();
   let minutes = 0;
   let lastEnd = 0;
+  const halfAt = s.search(/\bhalf an hour\b/);
+  const halfEnd = halfAt >= 0 ? halfAt + 'half an hour'.length : -1;
   DURATION.lastIndex = 0;
   let m;
   while ((m = DURATION.exec(s))) {
+    // "an hour" inside "half an hour" is not 60 minutes
+    if (halfAt >= 0 && m.index >= halfAt && m.index < halfEnd) continue;
     const raw = m[1];
-    const n = raw === 'media' ? 0.5 : (NUMBERS[raw] ?? Number(raw.replace(',', '.')));
+    const n = raw === 'media' || raw === 'half' ? 0.5 : (NUMBERS[raw] ?? Number(raw.replace(',', '.')));
     if (!Number.isFinite(n)) continue;
     const unit = m[2];
     minutes += /^h/.test(unit) ? n * 60 : n;
     lastEnd = m.index + m[0].length;
   }
   // "una hora y media": the extra half hour has no unit of its own
-  if (/\bhora\s+y\s+media\b/.test(s)) minutes += 30;
+  if (/\bhora\s+y\s+media\b/.test(s) || /\bhour and a half\b/.test(s)) minutes += 30;
+  if (halfAt >= 0) {
+    minutes += 30;
+    if (halfEnd > lastEnd) lastEnd = halfEnd;
+  }
   if (!(minutes > 0)) return null;
   const tail = String(text).slice(lastEnd).replace(/^[\s,;]+(?:para|de|que)?[\s,;]+/i, '').trim();
   return { minutes: Math.round(minutes), note: tail };
@@ -188,35 +198,35 @@ function findMatches(items, match, { now = Date.now(), timeZone = '' } = {}) {
 // The direct orders: "timer 10 minutos", "avisame en media hora", "recordame en 2 horas",
 // "cancelá el recordatorio", "qué recordatorios tengo", "pasá el de las 8 a las 9".
 // Anything with a real date create ("mañana a las 8") is left for the model and its [remind:...] tag.
-const CALENDAR_VERB = /^(?:agrega(?:lo|la|me)?|agregar|pon(?:e|elo|ela|eme)?|poner|suma(?:lo|la)?|sumar|guarda(?:lo|la)?|guardar)\b/;
+const CALENDAR_VERB = /^(?:agrega(?:lo|la|me)?|agregar|pon(?:e|elo|ela|eme)?|poner|suma(?:lo|la)?|sumar|guarda(?:lo|la)?|guardar|add|put|save)\b/;
 
 function parseReminderCommand(text, { now = Date.now(), timeZone = '' } = {}) {
   const said = normalizeCommandText(text);
   if (!said) return null;
-  if (/^(?:que|cuales)\s+.*\b(?:recordatorios?|temporizadores?|timers?|avisos?|alarmas?)\b/.test(said)) {
+  if (/^(?:que|cuales|what|which|list|show)\s+.*\b(?:recordatorios?|temporizadores?|timers?|avisos?|alarmas?|reminders?|alarms?)\b/.test(said)) {
     return { action: 'list' };
   }
   // "agregalo a mi calendario", "ponelo en Google Calendar", "agregá la reunión al calendario"
   if (CALENDAR_VERB.test(said) && /\bcalendar(?:io)?\b/.test(said)) {
     const match = matchFromPart(said
       .replace(CALENDAR_VERB, '')
-      .replace(/\b(?:a|al|en|para)?\s*(?:mi\s+|el\s+|la\s+)?(?:google\s+)?calendar(?:io)?\b/, ''));
+      .replace(/\b(?:a|al|en|para|to|on)?\s*(?:mi\s+|el\s+|la\s+|my\s+|the\s+)?(?:google\s+)?calendar(?:io)?\b/, ''));
     return { action: 'calendar', match };
   }
-  if (/^(?:cancela|cancelar|borra|borrar|elimina|eliminar|quita|quitar)\b.*\b(?:recordatorios?|temporizadores?|timers?|avisos?|alarmas?)\b/.test(said)) {
-    const all = /todos|todas/.test(said);
+  if (/^(?:cancela|cancelar|borra|borrar|elimina|eliminar|quita|quitar|cancel|delete|remove)\b.*\b(?:recordatorios?|temporizadores?|timers?|avisos?|alarmas?|reminders?|alarms?)\b/.test(said)) {
+    const all = /todos|todas|\ball\b/.test(said);
     const match = all ? '' : said
-      .replace(/^(?:cancela|cancelar|borra|borrar|elimina|eliminar|quita|quitar)\b/, '')
-      .replace(/\b(?:el|la|los|las|mi|mis|un|una)?\s*(?:recordatorios?|temporizadores?|timers?|avisos?|alarmas?)\b/, '')
+      .replace(/^(?:cancela|cancelar|borra|borrar|elimina|eliminar|quita|quitar|cancel|delete|remove)\b/, '')
+      .replace(/\b(?:el|la|los|las|mi|mis|un|una|the|my|a|an)?\s*(?:recordatorios?|temporizadores?|timers?|avisos?|alarmas?|reminders?|alarms?)\b/, '')
       .replace(/^\s*(?:de|del|para|que)\b\s*/, '')
       .trim();
     return { action: 'cancel', all, match };
   }
-  const move = /^(?:pasa|pasar|pasame|move|mover|mov[eé]|corre|correr|cambia|cambiar|reprograma|reprogramar)\b(.+?)\s+a\s+(.+)$/.exec(said);
+  const move = /^(?:pasa|pasar|pasame|move|mover|mov[eé]|corre|correr|cambia|cambiar|reprograma|reprogramar)\b(.+?)\s+(?:a|to)\s+(.+)$/.exec(said);
   if (move) {
     const left = move[1].trim();
     // "pasa la canción a las 9" is music → LLM; need reminder words or "el de las N"
-    if (/\b(?:recordatorios?|temporizadores?|timers?|avisos?|alarmas?)\b/.test(left)
+    if (/\b(?:recordatorios?|temporizadores?|timers?|avisos?|alarmas?|reminders?|alarms?)\b/.test(left)
       || /\b(?:el|la) de las?\b/.test(left)
       || /^el de\b/.test(left)) {
       const destSaid = move[2].trim();
@@ -226,7 +236,7 @@ function parseReminderCommand(text, { now = Date.now(), timeZone = '' } = {}) {
       return { action: 'move', match: matchFromPart(left), at: dest, destSaid };
     }
   }
-  const m = /^(?:pon(?:e|me)?\s+|poner\s+|inicia\s+)?(?:un\s+|una\s+)?(?:temporizador|timer|alarma|aviso|recordatorio|recordame|recorda|recuerdame|avisame)\b\s*(?:de\s+|en\s+|para\s+)?(.+)$/.exec(said);
+  const m = /^(?:pon(?:e|me)?\s+|poner\s+|inicia\s+|set\s+)?(?:un\s+|una\s+|a\s+|an\s+)?(?:temporizador|timer|alarma|alarm|aviso|recordatorio|reminder|recordame|recorda|recuerdame|avisame|remind me)\b\s*(?:de\s+|en\s+|para\s+|for\s+|in\s+)?(.+)$/.exec(said);
   if (!m) return null;
   const parsed = parseMinutes(m[1]);
   if (!parsed) return null;
@@ -244,8 +254,8 @@ function parseReminderCommand(text, { now = Date.now(), timeZone = '' } = {}) {
 function readsAsReminderRequest(text) {
   const said = normalizeCommandText(text);
   if (!said) return false;
-  if (!/\b(?:recordatorios?|recordame|recorda|avisame|avisa|timer|temporizador|alarma)\b/.test(said)) return false;
-  return /\b(?:en|dentro de|a las|manana|hoy)\b|\b(?:minutos?|mins?|horas?)\b/.test(said);
+  if (!/\b(?:recordatorios?|recordame|recorda|avisame|avisa|timer|temporizador|alarma|alarm|reminder|remind me)\b/.test(said)) return false;
+  return /\b(?:en|dentro de|a las|manana|hoy|in|for)\b|\b(?:minutos?|mins?|horas?|minutes?|hours?)\b/.test(said);
 }
 
 function promisesReminder(text) {

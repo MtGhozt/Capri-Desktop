@@ -20,6 +20,7 @@ from omnivoice_cache import (
     is_disk_block_reason,
     prepare_omnivoice_env,
 )
+from tts_lang import kokoro_voice, omnivoice_lang
 from tts_text import clean_for_tts, split_for_tts
 
 KOKORO_ONNX_URL = (
@@ -28,8 +29,6 @@ KOKORO_ONNX_URL = (
 KOKORO_VOICES_URL = (
     "https://github.com/thewh1teagle/kokoro-onnx/releases/download/model-files-v1.0/voices-v1.0.bin"
 )
-KOKORO_VOICE = "ef_dora"
-KOKORO_LANG = "es"
 OMNI_MODEL = "k2-fsa/OmniVoice"
 OMNI_MIN_GPU_MIB = 2000
 OMNI_CPU_MAX_MS = 3000
@@ -59,7 +58,7 @@ class TTSEngine(ABC):
 
 
 class NullTTS(TTSEngine):
-    def speak(self, text: str) -> tuple[np.ndarray, int]:
+    def speak(self, text: str, **_extra) -> tuple[np.ndarray, int]:
         return np.zeros(0, dtype=np.float32), 24000
 
 
@@ -256,7 +255,8 @@ class KokoroTTS(TTSEngine):
         _download(KOKORO_ONNX_URL, onnx, self.log)
         _download(KOKORO_VOICES_URL, voices, self.log)
         self._kokoro = Kokoro(str(onnx), str(voices))
-        self.log(f"kokoro ready voice={KOKORO_VOICE} lang={KOKORO_LANG} speed={self.speed}")
+        voice, lang = kokoro_voice("es")
+        self.log(f"kokoro ready voice={voice} lang={lang} speed={self.speed}")
         log_rss("kokoro-load", self.log)
         self.warmup()
 
@@ -271,11 +271,12 @@ class KokoroTTS(TTSEngine):
         self.log(f"kokoro warmup {ms:.0f}ms samples={pcm.size} sr={sr}")
         return ms
 
-    def speak(self, text: str) -> tuple[np.ndarray, int]:
+    def speak(self, text: str, *, mood: str | None = None, calm: bool = False, language: str | None = None) -> tuple[np.ndarray, int]:
         cleaned = clean_for_tts(text)
         if not cleaned or self._kokoro is None:
             return np.zeros(0, dtype=np.float32), 24000
-        samples, sr = self._kokoro.create(cleaned, voice=KOKORO_VOICE, speed=self.speed, lang=KOKORO_LANG)
+        voice, lang = kokoro_voice(language)
+        samples, sr = self._kokoro.create(cleaned, voice=voice, speed=self.speed, lang=lang)
         pcm = np.asarray(samples, dtype=np.float32).reshape(-1)
         return pcm, int(sr)
 
@@ -480,7 +481,7 @@ class OmniVoiceTTS(TTSEngine):
             audio = self._model.generate(**fallback)
         return np.asarray(audio[0] if isinstance(audio, (list, tuple)) else audio, dtype=np.float32).reshape(-1)
 
-    def speak(self, text: str, *, mood: str | None = None, calm: bool = False) -> tuple[np.ndarray, int]:
+    def speak(self, text: str, *, mood: str | None = None, calm: bool = False, language: str | None = None) -> tuple[np.ndarray, int]:
         cleaned = clean_for_tts(text)
         if not cleaned or self._model is None:
             return np.zeros(0, dtype=np.float32), 24000
@@ -516,7 +517,8 @@ class OmniVoiceTTS(TTSEngine):
         except Exception:
             pass
         chunks = split_for_tts(cleaned)
-        parts = [self._generate_chunk({**base, "text": piece}) for piece in chunks]
+        lang = omnivoice_lang(language)
+        parts = [self._generate_chunk({**base, "text": piece, "language": lang}) for piece in chunks]
         pcm = np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
         ms = (time.perf_counter() - t0) * 1000
         tag = "first phrase" if self._first else "phrase"

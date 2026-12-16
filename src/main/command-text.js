@@ -51,6 +51,8 @@ function normalizeCommandText(text) {
   return fold(stripWakeWord(text))
     .replace(/[^\p{L}\p{N}\s]+/gu, ' ')
     .replace(/\s+/g, ' ')
+    .replace(/^(?:please)\s+/g, '')
+    .replace(/\s+(?:please)$/g, '')
     .trim();
 }
 
@@ -63,6 +65,12 @@ const STT_HALLUCINATIONS = new Set([
   'gracias por ver el video',
   'subtitulos realizados por la comunidad de amara org',
   'amara org',
+  'thanks for watching',
+  'thanks for watching the video',
+  'thank you for watching',
+  'subscribe',
+  'subscribe to the channel',
+  'please subscribe',
 ]);
 
 function isSttHallucination(text) {

@@ -21,7 +21,7 @@ server.release_omni_lock = lambda *a, **k: None
 server.resolve_ref = lambda *a, **k: (None, None)
 
 class FakeKokoro:
-    def speak(self, text, mood=None):
+    def speak(self, text, mood=None, language=None):
         return __import__("numpy").ones(100, dtype="float32"), 24000
     def close(self):
         pass

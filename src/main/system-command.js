@@ -30,6 +30,11 @@ const PATTERNS = [
   ['minimize', /^(?:minimiza|minimisa)(?:lo|me|r)? todo$/],
   ['minimize', /^(?:muestrame|mostrame|muestra|mostra|ensename) (?:el )?escritorio$/],
   ['minimize', /^esconde(?:me|lo)? todo$/],
+  ['shutdown', /^(?:shut down|shutdown|turn off) (?:the |my )?(?:pc|computer)$/],
+  ['restart', /^(?:restart|reboot) (?:the |my )?(?:pc|computer)$/],
+  ['suspend', /^(?:sleep|suspend) (?:the |my )?(?:pc|computer)$/],
+  ['lock', /^lock (?:the |my )?(?:pc|computer|screen)$/],
+  ['minimize', /^(?:minimize everything|show (?:the |my )?desktop)$/],
 ];
 
 // "Capri, prueba el apagado": the whole show, and nothing runs (Paso 4G preview)
@@ -39,10 +44,10 @@ const PREVIEWS = [
   ['suspend', /^(?:prueba|probar|proba|muestrame|ensename) (?:la )?suspension$/],
 ];
 
-const YES = new Set(['si', 'sip', 'sii', 'dale', 'confirmo']);
+const YES = new Set(['si', 'sip', 'sii', 'dale', 'confirmo', 'yes', 'yeah', 'yep', 'confirm']);
 // words that can ride along a yes without changing it
 const YES_FILLER = new Set(['por', 'favor', 'capri', 'humanito', 'ya', 'ahora', 'pues', 'hazlo', 'hacelo', 'seguro', 'listo']);
-const NO = new Set(['no', 'nop', 'nel', 'cancela', 'cancelalo', 'cancelala', 'cancelar']);
+const NO = new Set(['no', 'nop', 'nel', 'cancela', 'cancelalo', 'cancelala', 'cancelar', 'cancel', 'nope']);
 
 const TERMS = {
   shutdown: 'apagar la compu',

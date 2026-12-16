@@ -10,7 +10,7 @@ const { parsePcCommand } = require('./pc-actions');
 const { parseQuickSearch } = require('./quick-search');
 const { parseQuickCommand } = require('./quick-command');
 
-const ABILITIES_RE = /^(?:(?:que sabes|que podes) hacer(?: .*)?|en que me ayudas|ayuda)$/;
+const ABILITIES_RE = /^(?:(?:que sabes|que podes) hacer(?: .*)?|en que me ayudas|ayuda|what can you do(?: .*)?|help)$/;
 
 // [line, still-parses check, skill key]: a skill that is off (config.skills) drops its line.
 const CAPABILITIES = [

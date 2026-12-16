@@ -39,7 +39,7 @@ const ORDER = [
   /^(?:duramete|dura\s+mete)(?:\s+(?:un\s+rato|un\s+poco|un\s+toque))?$/,
   /^descansa(?:\s+(?:un\s+rato|un\s+poco|un\s+toque|tranquil[oa]))?$/,
   /^apagate$/,
-  /^(?:go\s+to\s+sleep|sleep)$/,
+  /^(?:go\s+to\s+sleep|go\s+to\s+bed|take\s+a\s+nap|sleep|nap)$/,
 ];
 
 function isSleepCommand(text) {

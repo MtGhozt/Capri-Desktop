@@ -14,7 +14,7 @@ const USER_ACTIVE_IDLE_SEC = 90;
 
 // Look phrase (after normalize). Whole utterance, or after ≤2 leading filler words
 // ("jugar", "oye", "che"…): "no sé qué ves de malo" must stay with the model.
-const LOOK_RE = /^(?:mira(?:me)? (?:mi |la )?pantalla|mira esto|que ves|que hay en(?: mi)? pantalla|describe(?:me)?(?: mi)? pantalla|ve(?: me)?(?: mi)? pantalla)$/;
+const LOOK_RE = /^(?:mira(?:me)? (?:mi |la )?pantalla|mira esto|que ves|que hay en(?: mi)? pantalla|describe(?:me)?(?: mi)? pantalla|ve(?: me)?(?: mi)? pantalla|look at (?:my |the )?screen|look at this|what do you see|what(?: is| s) on (?:my |the )?screen|describe (?:my |the )?screen)$/;
 
 function isLookCommand(text) {
   const said = normalizeCommandText(text).replace(/\s+por favor$/, '').trim();

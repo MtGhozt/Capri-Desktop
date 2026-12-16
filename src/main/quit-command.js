@@ -14,6 +14,8 @@ const ORDER = [
   /^(?:cierrate|cerrate)$/,
   /^vete$/,
   /^(?:cierra|cerrar)(?:\s+a)?\s+capri$/,
+  /^(?:quit|close yourself)$/,
+  /^(?:close|quit) capri$/,
 ];
 
 function isQuitCommand(text) {

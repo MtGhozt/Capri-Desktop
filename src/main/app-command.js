@@ -43,9 +43,9 @@ const PAST = /\b(?:ayer|anoche|antier|anteayer|antes|hace\s+(?:un\s+)?(?:rato|ra
 const PAGE_HEAD = /^(?:la|una)\s+(?:pagina|web|pestana)\s+(?:de\s+|del\s+)?|^el\s+(?:sitio|link|enlace)\s+(?:de\s+|del\s+)?/;
 const PAGE_TAIL = /\s+en\s+(?:el\s+|mi\s+)?(?:navegador|browser|internet|chrome|opera|la\s+web)$/;
 // "la app X", "el programa X", "el juego X": it's meant as an app, known or not
-const NOUN_HEAD = /^(?:la|una|el|un|mi)\s+(?:app|aplicacion|programa|juego|jueguito)\s+(?:de\s+|del\s+)?/;
-const ARTICLE = /^(?:el|la|los|las|lo|mi|mis|un|una|al|del|a)\s+/;
-const SPLIT = /\s+(?:y\s+tambien|y\s+luego|y\s+despues|y|e|mas|tambien)\s+/;
+const NOUN_HEAD = /^(?:la|una|el|un|mi|the|my|a|an)\s+(?:app|aplicacion|programa|juego|jueguito|application|program|game)\s+(?:de\s+|del\s+|of\s+)?/;
+const ARTICLE = /^(?:el|la|los|las|lo|mi|mis|un|una|al|del|a|the|an)\s+/;
+const SPLIT = /\s+(?:y\s+tambien|y\s+luego|y\s+despues|y|e|mas|tambien|and(?:\s+then)?)\s+/;
 
 // Optimal string alignment distance (Levenshtein with swapped neighbours as one edit).
 function osa(a, b) {

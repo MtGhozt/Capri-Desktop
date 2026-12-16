@@ -51,13 +51,13 @@ const FILE_KIND_ALIAS = {
   word: 'word', doc: 'word', documento: 'word', documentos: 'word',
   excel: 'excel', xls: 'excel', xlsx: 'excel', hoja: 'excel', planilla: 'excel',
   ppt: 'ppt', powerpoint: 'ppt', presentacion: 'ppt', presentaciones: 'ppt',
-  image: 'image', imagen: 'image', imagenes: 'image', foto: 'image', fotos: 'image', picture: 'image',
+  image: 'image', imagen: 'image', imagenes: 'image', foto: 'image', fotos: 'image', picture: 'image', photo: 'image', photos: 'image',
   video: 'video', videos: 'video',
   audio: 'audio', mp3: 'audio', wav: 'audio',
   zip: 'zip', rar: 'zip', comprimido: 'zip',
   archivo: 'any', archivos: 'any', file: 'any', fichero: 'any',
 };
-const FILE_PICK = { primero: 1, segundo: 2, tercero: 3, cuarto: 4, quinto: 5 };
+const FILE_PICK = { primero: 1, segundo: 2, tercero: 3, cuarto: 4, quinto: 5, first: 1, second: 2, third: 3, fourth: 4, fifth: 5 };
 /** Last findFiles hits for "abrí el segundo" (memory only). */
 let lastFileHits = [];
 
@@ -701,20 +701,20 @@ function parseFindFilesCommand(said) {
   if (/^(?:busca(?:me|r)?) (?:la |el )?(?:cancion|tema|rola|pista|musica)\b/.test(said)) return null;
   if (/\ben (?:google|bing|internet|la web|el navegador|youtube)\b/.test(said)) return null;
 
-  const pick = /^abri(?:me|r)?(?: el)? (primero|segundo|tercero|cuarto|quinto|[1-5])$/.exec(said);
+  const pick = /^(?:abri(?:me|r)?(?: el)?|open(?: the)?) (primero|segundo|tercero|cuarto|quinto|first|second|third|fourth|fifth|[1-5])$/.exec(said);
   if (pick) {
     const n = FILE_PICK[pick[1]] || Number(pick[1]);
     if (n >= 1 && n <= 5) return { kind: 'files', value: `pick|${n}`, pick: n };
   }
 
-  const head = /^(?:busca(?:me|r)?|encontra(?:me|r)?|donde esta)(?: (?:el|la|mi|los|las|un|una))? (.+)$/.exec(said);
+  const head = /^(?:busca(?:me|r)?|encontra(?:me|r)?|donde esta|find(?: me)?|where(?: is| s))(?: (?:el|la|mi|los|las|un|una|the|my|a|an))? (.+)$/.exec(said);
   if (!head) return null;
   const rest = head[1].trim().split(/\s+/).filter(Boolean);
   if (!rest.length) return null;
   const kind = parseFileKind(rest[0]);
   // require an explicit kind so "buscame una excusa" / "dónde está Discord" stay off this path
   if (!kind) return null;
-  const words = sanitizeWords(rest.slice(1).filter((w) => !/^(?:de|del|la|el|los|las|un|una|mi|mis|al|a)$/.test(w)));
+  const words = sanitizeWords(rest.slice(1).filter((w) => !/^(?:de|del|la|el|los|las|un|una|mi|mis|al|a|of|the|my|an)$/.test(w)));
   if (!words) return null;
   return { kind: 'files', value: `${kind}|${words.join(' ')}`, fileKind: kind, words };
 }
@@ -747,29 +747,29 @@ function parsePcCommand(text, { apps = [] } = {}) {
   }
 
   // ±10%: need volumen/sonido or más alto/bajo/fuerte/despacio/bajito — bare subí/bajá → LLM
-  if (/^(?:(?:sube|subi)(?:le)?(?: el )?(?:volumen|sonido)|mas(?: (?:alto|fuerte)| volumen))$/.test(said)) {
+  if (/^(?:(?:sube|subi)(?:le)?(?: el )?(?:volumen|sonido)|mas(?: (?:alto|fuerte)| volumen)|turn up(?: the)? (?:volume|sound)|volume up|louder)$/.test(said)) {
     return { kind: 'volume', value: 'up' };
   }
-  if (/^(?:(?:baja|baje)(?:le)?(?: el )?(?:volumen|sonido)|menos(?: (?:alto|volumen)| volumen)|mas(?: (?:bajo|despacio|bajito)))$/.test(said)) {
+  if (/^(?:(?:baja|baje)(?:le)?(?: el )?(?:volumen|sonido)|menos(?: (?:alto|volumen)| volumen)|mas(?: (?:bajo|despacio|bajito))|turn down(?: the)? (?:volume|sound)|volume down|quieter)$/.test(said)) {
     return { kind: 'volume', value: 'down' };
   }
 
-  const set = /^(?:(?:pon(?:e|me|eme)? )?(?:el )?volumen(?: a| al| en)? |volumen(?: a| al)? )(\d{1,3})\s*%?$/.exec(said);
+  const set = /^(?:(?:pon(?:e|me|eme)? )?(?:el )?volumen(?: a| al| en)? |volumen(?: a| al)? |(?:set |put )?(?:the )?volume(?: to| at)? )(\d{1,3})\s*%?$/.exec(said);
   if (set) {
     const n = Number(set[1]);
     if (Number.isFinite(n) && n >= 0 && n <= 100) return { kind: 'volume', value: String(Math.round(n)) };
   }
 
   // Screen snip (not screen-look, not NVIDIA/Game Bar clip)
-  if (/^(?:recorta(?:r)?(?: la)? pantalla|captura de recorte|saca(?:me)? un recorte)$/.test(said)) {
+  if (/^(?:recorta(?:r)?(?: la)? pantalla|captura de recorte|saca(?:me)? un recorte|snip(?: the screen)?|take a snip)$/.test(said)) {
     return { kind: 'snip', value: '' };
   }
 
   // Two apps: "X a la izquierda y Y a la derecha" / "dividí la pantalla con X y Y"
-  const dual = /^(.+?) a la izquierda y (.+?) a la derecha$/.exec(said);
+  const dual = /^(.+?) (?:a la izquierda y (.+?) a la derecha|on the left and (.+?) on the right)$/.exec(said);
   if (dual) {
     const a = resolveAppProcess(dual[1], apps);
-    const b = resolveAppProcess(dual[2], apps);
+    const b = resolveAppProcess(dual[2] || dual[3], apps);
     if (a && b) {
       return {
         kind: 'window',
@@ -781,7 +781,7 @@ function parsePcCommand(text, { apps = [] } = {}) {
       };
     }
   }
-  const splitScreen = /^dividi(?:r)?(?: la)? pantalla con (.+?) y (.+)$/.exec(said);
+  const splitScreen = /^(?:dividi(?:r)?(?: la)? pantalla con|split(?: the)? screen with) (.+?) (?:y|and) (.+)$/.exec(said);
   if (splitScreen) {
     const a = resolveAppProcess(splitScreen[1], apps);
     const b = resolveAppProcess(splitScreen[2], apps);
@@ -797,25 +797,25 @@ function parsePcCommand(text, { apps = [] } = {}) {
     }
   }
 
-  const mm = /^(?:maximiza|minimiza|restaura)(?:me)? (.+)$/.exec(said);
+  const mm = /^(?:maximiza|minimiza|restaura|maximize|minimize|restore)(?:me)? (.+)$/.exec(said);
   if (mm) {
-    const pos = said.startsWith('maximiza') ? 'max' : said.startsWith('minimiza') ? 'min' : 'restore';
+    const pos = /^(?:maximiza|maximize)/.test(said) ? 'max' : /^(?:minimiza|minimize)/.test(said) ? 'min' : 'restore';
     const hit = resolveAppProcess(mm[1], apps);
     if (hit) return windowAction(hit.app, hit.process, pos);
   }
 
-  const move = /^(?:pon(?:e|me|eme)?|move|manda)(?:me)? (.+?) a la (izquierda|derecha)$/.exec(said);
+  const move = /^(?:pon(?:e|me|eme)?|move|manda|put)(?:me)? (.+?) (?:a la (izquierda|derecha)|(?:on|to) the (left|right))$/.exec(said);
   if (move) {
     const hit = resolveAppProcess(move[1], apps);
-    if (hit) return windowAction(hit.app, hit.process, move[2]);
+    if (hit) return windowAction(hit.app, hit.process, move[2] || move[3]);
     return null; // known shape, unknown app → LLM (not music search)
   }
 
   // Bare "<app> a la izquierda|derecha" for multi-command halves
-  const bare = /^(.+?) a la (izquierda|derecha)$/.exec(said);
+  const bare = /^(.+?) (?:a la (izquierda|derecha)|on the (left|right))$/.exec(said);
   if (bare) {
     const hit = resolveAppProcess(bare[1], apps);
-    if (hit) return windowAction(hit.app, hit.process, bare[2]);
+    if (hit) return windowAction(hit.app, hit.process, bare[2] || bare[3]);
   }
 
   return null;

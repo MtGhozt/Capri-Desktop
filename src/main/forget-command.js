@@ -11,6 +11,8 @@ const FORGET_RE = new RegExp(
     '^(?:olvida|borra|limpia)(?:me)? (?:la |el )?(?:conversacion|charla|chat|todo)$',
     '^(?:olvida|borra|limpia)(?:me)? tu memoria$',
     '^olvidate de (?:todo|la conversacion|la charla|el chat)$',
+    '^(?:forget|clear|wipe|delete)(?: the| my)? (?:conversation|chat|everything)$',
+    '^(?:forget|clear|wipe) your memory$',
   ].join('|'),
 );
 

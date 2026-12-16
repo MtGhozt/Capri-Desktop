@@ -182,7 +182,7 @@ class SpeakOmni:
         pass
     def load(self, **kwargs):
         pass
-    def speak(self, text, mood=None):
+    def speak(self, text, mood=None, language=None):
         return np.ones(1000, dtype=np.float32), 24000
     def close(self):
         pass

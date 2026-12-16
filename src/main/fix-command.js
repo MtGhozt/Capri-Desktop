@@ -22,11 +22,13 @@ const READ = '(?:es|significa|quiero\\s+decir|me\\s+refiero\\s+a|lee|leelo\\s+co
 const ADD = [
   new RegExp(`^(?:y\\s+)?(?:cuando|si)\\s+(?:yo\\s+)?${SAY}\\s+(.+?)\\s+${MEAN}\\s+(.+)$`, 'd'),
   new RegExp(`^(?:y\\s+)?(?:cuando|si)\\s+${HEAR}\\s+(.+?)\\s+${READ}\\s+(.+)$`, 'd'),
+  new RegExp(`^when\\s+i\\s+say\\s+(.+?)\\s+i\\s+mean\\s+(.+)$`, 'd'),
 ];
 const REMOVE = [
   /^(?:olvida|olvidate\s+de|borra|quita|elimina|saca)\s+(?:la\s+)?correccion\s+(?:de|del|para|sobre)\s+(.+)$/d,
   /^(?:ya\s+)?no\s+(?:corrijas|cambies)\s+(?:mas\s+)?(.+)$/d,
   /^deja\s+de\s+corregir\s+(.+)$/d,
+  /^forget\s+the\s+correction\s+(?:for|of)\s+(.+)$/d,
 ];
 
 // what a word to fix can't start with: that's a sentence about something, not a word
