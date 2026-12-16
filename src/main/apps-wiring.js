@@ -8,6 +8,7 @@ const fs = require('node:fs');
 const { app, dialog, shell } = require('electron');
 
 const config = require('./config');
+const { uiLabels, uiFill } = require('./ui-labels');
 const { createAppFlow } = require('./app-flow');
 const { createAppActions, isProtected } = require('./app-actions');
 const { pickLine, fillLine } = require('./lines');
@@ -19,6 +20,9 @@ const {
 } = require('./apps-config');
 
 function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }) {
+
+  const appsLang = () => (config.load().lang === 'en' ? 'en' : 'es');
+  const A = () => uiLabels(appsLang()).apps;
 
   // "abre Discord", "cierra Spotify": straight from her table (config apps.list), no model.
   const appList = () => cleanApps(config.load().apps?.list);
@@ -120,7 +124,7 @@ function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }
 
   function promoteApp(name) {
     const found = foundApps().find((a) => sameName(a.name, name));
-    if (!found) return { ok: false, message: 'Ya no está en lo encontrado. Vuelve a escanear.' };
+    if (!found) return { ok: false, message: A().promoteGone };
     const { source, ...entry } = found;
     return addApp(entry);
   }
@@ -131,7 +135,7 @@ function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }
       return { ok: true, counts: result.counts };
     } catch (err) {
       log(`apps scan failed: ${err.message}`);
-      return { ok: false, message: `No se pudo escanear: ${err.message}` };
+      return { ok: false, message: uiFill(A().scanFail, { detail: err.message }) };
     }
   }
 
@@ -146,10 +150,10 @@ function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }
   // A new entry from her menu: { ok, name } or { ok: false, message } in Spanish.
   function addApp(raw) {
     const entry = normalizeApp(raw);
-    if (!entry) return { ok: false, message: 'Eso no sirve como app.' };
+    if (!entry) return { ok: false, message: A().invalidApp };
     const list = appList();
     const clash = list.find((a) => [a.name, ...a.aliases].some((n) => sameName(n, entry.name)));
-    if (clash) return { ok: false, message: `Ya tienes «${clash.name}». Cámbiale los alias en vez de repetirla.` };
+    if (clash) return { ok: false, message: uiFill(A().clash, { name: clash.name }) };
     saveApps([...list, entry]);
     log(`app added ${entry.name} type=${entry.type}`);
     return { ok: true, name: entry.name };
@@ -157,9 +161,9 @@ function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }
 
   async function pickProgram() {
     const res = await dialog.showOpenDialog(getOverlay(), {
-      title: 'Buscar programa',
+      title: A().pickProgramTitle,
       properties: ['openFile'],
-      filters: [{ name: 'Programas y accesos directos', extensions: ['exe', 'lnk'] }],
+      filters: [{ name: A().filterPrograms, extensions: ['exe', 'lnk'] }],
     });
     const file = !res.canceled && res.filePaths?.[0];
     if (!file) return { ok: false, message: '' };
@@ -179,7 +183,7 @@ function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }
   // "abrí Descargas": a folder or any file, opened through the shell like a .lnk.
   async function pickFolderOrFile() {
     const res = await dialog.showOpenDialog(getOverlay(), {
-      title: 'Buscar carpeta o archivo',
+      title: A().pickFolderTitle,
       properties: ['openFile', 'openDirectory'],
     });
     const file = !res.canceled && res.filePaths?.[0];
@@ -197,21 +201,21 @@ function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }
 
   function addLink(value = {}) {
     const name = String(value.name || '').trim();
-    if (!name) return { ok: false, message: 'Ponle un nombre.' };
+    if (!name) return { ok: false, message: A().needName };
     const target = linkTarget(value.url);
-    if (!linkOk(target)) return { ok: false, message: 'Ese enlace no sirve: usa https://… o un URI como spotify:' };
+    if (!linkOk(target)) return { ok: false, message: A().badLink };
     return addApp({ name, type: 'link', target, aliases: [] });
   }
 
   function updateApp(value = {}) {
     const list = appList();
     const index = list.findIndex((a) => sameName(a.name, value.name));
-    if (index < 0) return { ok: false, message: 'Esa app ya no está.' };
+    if (index < 0) return { ok: false, message: A().appGone };
     const next = { ...list[index] };
     if (value.aliases != null) next.aliases = value.aliases;
     if (CLOSE_MODES.includes(value.close)) next.close = value.close;
     const entry = normalizeApp(next);
-    if (!entry) return { ok: false, message: 'No se pudo guardar.' };
+    if (!entry) return { ok: false, message: A().saveFail };
     list[index] = entry;
     saveApps(list);
     log(`app updated ${entry.name} aliases=${entry.aliases.join('|') || '-'} close=${entry.close}`);
@@ -221,7 +225,7 @@ function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }
   function removeApp(name) {
     const list = appList();
     const next = list.filter((a) => !sameName(a.name, name));
-    if (next.length === list.length) return { ok: false, message: 'Esa app ya no está.' };
+    if (next.length === list.length) return { ok: false, message: A().appGone };
     saveApps(next);
     log(`app removed ${name}`);
     return { ok: true };

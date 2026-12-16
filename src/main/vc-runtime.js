@@ -7,8 +7,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 
+const { uiLabels } = require('./ui-labels');
+
 const VC_URL = 'https://aka.ms/vs/17/release/vc_redist.x64.exe';
-const VC_MESSAGE = 'Falta Microsoft Visual C++ Redistributable (x64). Instalalo, reiniciá la PC y abrí Capri de nuevo.';
+const VC_MESSAGE = uiLabels('es').vcMessage; // tests pin Spanish copy
 const VC_DLLS = ['vcruntime140.dll', 'vcruntime140_1.dll', 'msvcp140.dll'];
 
 function missingVcRuntime({ platform = process.platform, env = process.env, exists = fs.existsSync } = {}) {

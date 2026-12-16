@@ -1,21 +1,22 @@
 export function render(menu, state, ctx) {
-  const { section, action } = ctx;
+  const { section, action, u } = ctx;
+  const m = u.menu.memoria;
 
-  section('MEMORIA Y PERSONALIDAD', 'memory');
-  action('Olvidar conversación', {
-    value: menu.confirmForget ? 'CONFIRMAR' : '',
+  section(m.section, 'memory');
+  action(m.forget, {
+    value: menu.confirmForget ? u.common.confirm : '',
     danger: menu.confirmForget,
     onClick: () => menu.act('forget'),
   });
-  action('Abrir personalidad', {
+  action(m.persona, {
     setting: 'memory',
     value: 'PERSONA.MD',
     onClick: () => menu.act('persona-open'),
   });
-  action('Abrir memoria', {
+  action(m.memory, {
     setting: 'memory',
     value: 'MEMORY.MD',
     onClick: () => menu.act('memory-open'),
   });
-  action('Recargar personalidad', { setting: 'memory', value: 'RELEER', onClick: () => menu.act('persona-reload') });
+  action(m.reload, { setting: 'memory', value: 'RELEER', onClick: () => menu.act('persona-reload') });
 }

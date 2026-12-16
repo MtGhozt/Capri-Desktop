@@ -1,8 +1,11 @@
+import { pickUi } from '../ui-labels.js';
+
 export function aboutPanel(menu, state, { build }) {
   const wrap = build('div', 'appmenu__brain');
   wrap.dataset.setting = 'about';
   const about = state.about || { name: 'Capri', version: '?', author: 'MtGhozt', community: [], dev: [], donate: [], other: [] };
   const updates = state.updates || { enabled: true };
+  const ab = pickUi(state?.lang).menu.about;
 
   const head = build('div', 'appmenu__brain-card');
   const icon = document.createElement('img');
@@ -72,7 +75,7 @@ export function aboutPanel(menu, state, { build }) {
 
   if (menu.diag) {
     const card = build('div', 'appmenu__brain-card');
-    card.append(build('div', 'appmenu__brain-card-title', 'Diagnóstico'));
+    card.append(build('div', 'appmenu__brain-card-title', ab.diag));
     for (const line of menu.diag.lines) card.append(build('div', 'appmenu__hint', line));
     const copy = build('button', 'appmenu__toggle-btn', 'Copiar reporte');
     copy.type = 'button';
@@ -119,7 +122,7 @@ export function aboutPanel(menu, state, { build }) {
       await menu.refresh();
     });
     upd.append(now);
-    const page = build('button', 'appmenu__toggle-btn', 'Abrir página del release');
+    const page = build('button', 'appmenu__toggle-btn', ab.releasePage);
     page.type = 'button';
     page.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -127,7 +130,7 @@ export function aboutPanel(menu, state, { build }) {
     });
     upd.append(page);
   }
-  upd.append(build('div', 'appmenu__hint', 'Como máximo una vez cada 24 h. Si hay release nuevo, te pregunta; Actualizar ahora descarga, verifica el SHA-256 y abre el instalador.'));
+  upd.append(build('div', 'appmenu__hint', ab.updHint));
   wrap.append(upd);
 
   if (menu.probeNote) {

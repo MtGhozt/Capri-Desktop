@@ -207,11 +207,11 @@ test('menu exposes the city field next to the time zone', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const menu = require('./menu-source');
-  assert.match(menu, /Ciudad \/ país \(clima\)/);
+  assert.match(menu, /m\.city/);
   assert.match(menu, /weather-place/);
-  assert.match(menu, /No encontré esa ciudad/);
-  assert.match(menu, /Ej\.: Madrid, España/); // example only, never a real city as a value
-  assert.match(menu, /Vacío = sin clima ni feriados/);
+  assert.match(menu, /cityNotFound/);
+  assert.match(menu, /m\.cityPh/);
+  assert.match(menu, /m\.cityEmpty/);
   assert.doesNotMatch(menu, /San José|San Jose/);
   const main = require('./main-source');
   assert.match(main, /case 'weather-place'/);

@@ -1,4 +1,5 @@
-import { AppMenu, SETTINGS_TABS } from './menu.js';
+import { AppMenu, settingsTabs } from './menu.js';
+import { applySettingsDomUi, pickUi } from './ui-labels.js';
 import { trackDirtyFields } from './settings-dirty.js';
 import { searchKeyStep } from './menu/search.js';
 
@@ -54,7 +55,8 @@ window.addEventListener('keydown', (event) => {
     }
   }
 });
-for (const tab of SETTINGS_TABS) {
+const tabButtons = [];
+for (const tab of settingsTabs('es')) {
   const button = document.createElement('button');
   button.type = 'button';
   button.textContent = tab.label;
@@ -68,6 +70,7 @@ for (const tab of SETTINGS_TABS) {
     button.classList.add('is-active');
     menu.render(menu.lastState);
   });
+  tabButtons.push({ id: tab.id, button });
   nav.append(button);
 }
 nav.firstElementChild.classList.add('is-active');
@@ -80,14 +83,14 @@ const loadingBody = document.createElement('div');
 loadingBody.className = 'appmenu__body';
 const loading = document.createElement('div');
 loading.className = 'appmenu__hint';
-loading.textContent = 'Cargando…';
+loading.textContent = pickUi('es').common.loading;
 loadingBody.append(loading);
 loadingPlate.append(loadingBody);
 menuEl.append(loadingPlate);
 
 let pendingHint = '';
 window.addEventListener('capri-settings-tab', (event) => {
-  const tab = SETTINGS_TABS.find((item) => item.id === event.detail);
+  const tab = settingsTabs(menu.lastState?.lang || 'es').find((item) => item.id === event.detail);
   if (!tab) return;
   const button = [...nav.children].find((item) => item.textContent === tab.label);
   button?.click();
@@ -101,7 +104,13 @@ window.addEventListener('capri-setup-hint', (event) => {
 });
 
 function applyState(state) {
-  document.documentElement.lang = state.lang === 'en' ? 'en' : 'es';
+  const lang = state.lang === 'en' ? 'en' : 'es';
+  document.documentElement.lang = lang;
+  applySettingsDomUi(lang);
+  const tabs = settingsTabs(lang);
+  for (const [i, tab] of tabs.entries()) {
+    if (tabButtons[i]) tabButtons[i].button.textContent = tab.label;
+  }
   document.documentElement.dataset.theme = state.cfg.theme;
   // Same about.version as Acerca de (menu:get → app.getVersion())
   const ver = String(state?.about?.version || '').replace(/^v/i, '').trim();
@@ -115,7 +124,7 @@ function applyState(state) {
     menu.expanded = 'model';
     menu.settingsSection = 'model';
     nav.querySelector('.is-active')?.classList.remove('is-active');
-    [...nav.children].find((item) => item.textContent === 'Cerebro')?.classList.add('is-active');
+    tabButtons.find((t) => t.id === 'model')?.button.classList.add('is-active');
   }
   menu.render(state); // replaces the Cargando… plate
 }

@@ -267,7 +267,7 @@ function createReplies(deps) {
 
   // "¿qué hay de nuevo?": the current version's lines, no model
   function goWhatsNewReply({ chat = true } = {}) {
-    const lines = notesFor(app.getVersion());
+    const lines = notesFor(app.getVersion(), undefined, speechLang());
     return {
       ok: true,
       line: lines

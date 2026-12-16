@@ -36,12 +36,13 @@ export function reminderInputToIso(value, timeZone = '') {
 
 export function render(menu, state, ctx) {
   const { cfg } = state;
-  const { section, body, build } = ctx;
+  const { section, body, build, u } = ctx;
+  const m = u.menu.recordatorios;
 
-  section('RECORDATORIOS', 'reminders');
+  section(m.section, 'reminders');
   const pending = Array.isArray(cfg.reminders) ? cfg.reminders : [];
   if (!pending.length) {
-    const empty = build('div', 'appmenu__hint', 'No hay recordatorios pendientes.');
+    const empty = build('div', 'appmenu__hint', m.empty);
     empty.dataset.setting = 'reminders';
     body.append(empty);
   } else {
@@ -59,8 +60,8 @@ export function render(menu, state, ctx) {
       const editAt = item.eventAt || item.at;
       whenInput.value = reminderInputValue(editAt, cfg.timeZone);
       whenInput.title = item.noticeMin
-        ? `Hora del evento (aviso ${item.noticeMin} min antes)`
-        : 'Editar hora';
+        ? m.noticeBefore.replace('{n}', String(item.noticeMin))
+        : m.editTime;
       whenInput.addEventListener('change', () => {
         const iso = whenInput.value
           ? reminderInputToIso(whenInput.value, cfg.timeZone)
@@ -69,9 +70,9 @@ export function render(menu, state, ctx) {
       });
       row.append(whenInput);
       if (item.fixed) {
-        const cal = build('button', 'appmenu__toggle-btn', 'Google Calendar');
+        const cal = build('button', 'appmenu__toggle-btn', m.gcal);
         cal.type = 'button';
-        cal.title = 'Agregar a Google Calendar';
+        cal.title = m.gcalTitle;
         cal.addEventListener('click', (e) => {
           e.stopPropagation();
           menu.act('reminder-calendar', { id: item.id });

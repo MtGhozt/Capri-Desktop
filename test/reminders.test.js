@@ -200,7 +200,7 @@ test('confirming with "sí" never saves the reminder twice', () => {
 
 test('settings menu lists pending reminders with edit and delete actions', () => {
   const menu = require('./menu-source');
-  assert.match(menu, /RECORDATORIOS/);
+  assert.match(menu, /section\(m\.section, 'reminders'\)/);
   assert.match(menu, /reminder-update/);
   assert.match(menu, /reminder-delete/);
   assert.match(menu, /reminder-calendar/);

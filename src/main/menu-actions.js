@@ -32,6 +32,16 @@ const { PYTHON_URL } = require('./voice-install');
 const { VC_URL } = require('./vc-runtime');
 const { SKILLS } = require('./skills');
 const { openSideChat } = require('./chat-window');
+const { resolveLang, systemLanguages } = require('./lang');
+const { uiLabels, uiFill } = require('./ui-labels');
+
+function speechLang() {
+  return resolveLang(config.load().lang, systemLanguages(app));
+}
+
+function actMsg() {
+  return uiLabels(speechLang()).action;
+}
 
 const NOT_MINE = Symbol('not-mine');
 
@@ -105,8 +115,8 @@ function createMenuActions(deps) {
 
   function applyAppsAction(id, value) {
     switch (id) {
-      case 'apps-pick-program': return pickProgram().catch((err) => ({ ok: false, message: `No se pudo: ${err.message}` }));
-      case 'apps-pick-folder-file': return pickFolderOrFile().catch((err) => ({ ok: false, message: `No se pudo: ${err.message}` }));
+      case 'apps-pick-program': return pickProgram().catch((err) => ({ ok: false, message: uiFill(actMsg().couldNot, { detail: err.message }) }));
+      case 'apps-pick-folder-file': return pickFolderOrFile().catch((err) => ({ ok: false, message: uiFill(actMsg().couldNot, { detail: err.message }) }));
       case 'apps-add-link': return addLink(value);
       case 'apps-update': return updateApp(value);
       case 'apps-remove': return removeApp(value);
@@ -129,11 +139,11 @@ function createMenuActions(deps) {
           ...(value === 'voice' ? reviveMigratedTts(config.load().voice) : {}),
         } });
         break;
-      case 'voice-dir': return pickVoiceDir().catch((err) => ({ ok: false, message: `No se pudo: ${err.message}` }));
-      case 'voice-install': return runVoiceInstall(value).catch((err) => ({ ok: false, message: `No se pudo: ${err.message}` }));
-      case 'voice-install-cancel': return voiceInstall?.cancel() || { ok: false, message: 'Nada que cancelar.' };
-      case 'voice-ref-pick': return pickVoiceRefWav().catch((err) => ({ ok: false, message: `No se pudo: ${err.message}` }));
-      case 'voice-ref-text': return pickVoiceRefText().catch((err) => ({ ok: false, message: `No se pudo: ${err.message}` }));
+      case 'voice-dir': return pickVoiceDir().catch((err) => ({ ok: false, message: uiFill(actMsg().couldNot, { detail: err.message }) }));
+      case 'voice-install': return runVoiceInstall(value).catch((err) => ({ ok: false, message: uiFill(actMsg().couldNot, { detail: err.message }) }));
+      case 'voice-install-cancel': return voiceInstall?.cancel() || { ok: false, message: actMsg().nothingToCancel };
+      case 'voice-ref-pick': return pickVoiceRefWav().catch((err) => ({ ok: false, message: uiFill(actMsg().couldNot, { detail: err.message }) }));
+      case 'voice-ref-text': return pickVoiceRefText().catch((err) => ({ ok: false, message: uiFill(actMsg().couldNot, { detail: err.message }) }));
       case 'voice-ref-save': return saveVoiceRef(value);
       case 'voice-ref-clear': return clearVoiceRef();
       case 'open-python':
@@ -148,7 +158,7 @@ function createMenuActions(deps) {
         break;
       case 'mic': goMicReply(Boolean(value), { chat: false }); break;
       case 'mic-device': updateConfig({ voice: { inputDevice: value } }); break;
-      case 'mic-test': return Promise.resolve(getVoice()?.micTest?.() ?? { ok: false, error: 'no-voice' }).then(micTestMessage);
+      case 'mic-test': return Promise.resolve(getVoice()?.micTest?.() ?? { ok: false, error: 'no-voice' }).then((res) => micTestMessage(res, speechLang()));
       case 'wake-sensitivity':
         updateConfig({ voice: { wakeThreshold: thresholdFromPct(value) } }); // live: the sidecar gets the new config
         break;
@@ -208,7 +218,7 @@ function createMenuActions(deps) {
         const r = getLlm().reloadPersona();
         sendCommand('line', {
           badge: 'MEM',
-          text: r.ok ? 'Personalidad recargada. Soy más yo que antes.' : 'No pude releer persona.md.',
+          text: r.ok ? actMsg().personaReloadOk : actMsg().personaReloadFail,
         });
         break;
       }
@@ -282,7 +292,7 @@ function createMenuActions(deps) {
         // Ignore/allow must take effect now, not after the next focus change.
         gameMode?.update?.(lastWindows);
         return action === 'remove'
-          ? { ok: true, message: `${path.basename(exe, path.extname(exe))} quitado de la lista ✓` }
+          ? { ok: true, message: uiFill(actMsg().gameRemoved, { name: path.basename(exe, path.extname(exe)) }) }
           : { ok: true };
       }
       default: return NOT_MINE;
@@ -311,27 +321,27 @@ function createMenuActions(deps) {
         fs.mkdirSync(path.dirname(file), { recursive: true });
         clipboard.writeText(file);
         shell.showItemInFolder(file);
-        return { ok: true, message: 'Ruta de voice.log copiada.' };
+        return { ok: true, message: actMsg().voiceLogCopied };
       }
       case 'open-log': {
         const file = voiceLogPath();
         fs.mkdirSync(path.dirname(file), { recursive: true });
         if (!fs.existsSync(file)) fs.writeFileSync(file, '');
         shell.showItemInFolder(file);
-        return { ok: true, message: 'Log abierto.' };
+        return { ok: true, message: actMsg().logOpened };
       }
       case 'copy-error': {
         const user = path.basename(process.env.USERPROFILE || os.homedir());
         const payload = copyErrorPayload(value, { user });
         clipboard.writeText(payload.text);
-        return { ...payload, message: 'Error copiado.' };
+        return { ...payload, message: actMsg().errorCopied };
       }
       case 'desktop-shortcut': {
         try {
           const link = path.join(app.getPath('desktop'), 'Capri.lnk');
           if (value === false) { // the Comportamiento toggle turned it off
             if (fs.existsSync(link)) fs.unlinkSync(link);
-            return { ok: true, message: 'Acceso directo quitado del Escritorio.' };
+            return { ok: true, message: actMsg().shortcutRemoved };
           }
           const ok = shell.writeShortcutLink(link, {
             target: process.execPath,
@@ -341,10 +351,10 @@ function createMenuActions(deps) {
             iconIndex: 0,
           });
           return ok
-            ? { ok: true, message: 'Acceso directo creado en el Escritorio.' }
-            : { ok: false, message: 'No se pudo crear el acceso directo.' };
+            ? { ok: true, message: actMsg().shortcutCreated }
+            : { ok: false, message: actMsg().shortcutCreateFail };
         } catch (err) {
-          return { ok: false, message: `No se pudo crear el acceso: ${err.message}` };
+          return { ok: false, message: uiFill(actMsg().shortcutErr, { detail: err.message }) };
         }
       }
       case 'diagnose':
@@ -352,15 +362,15 @@ function createMenuActions(deps) {
       case 'diagnose-copy':
         return runDiagnostics().then(({ text }) => {
           clipboard.writeText(text);
-          return { ok: true, message: 'Reporte copiado.' };
+          return { ok: true, message: actMsg().reportCopied };
         });
       case 'render': {
-        if (parseRenderMode(value) !== value) return { ok: false, message: 'Esa opción de pantalla no existe.' };
+        if (parseRenderMode(value) !== value) return { ok: false, message: actMsg().renderInvalid };
         if (parseRenderMode(config.load().render) === value) return { ok: true }; // already on it
         config.save({ render: value, visible: true });
         if (DEV) {
           doQuit();
-          return { ok: true, message: 'Cerré Capri. Volvé a ejecutar pnpm start para aplicar Pantalla.' };
+          return { ok: true, message: actMsg().renderDevQuit };
         }
         app.relaunch(); // read once, when Chromium starts
         app.exit(0);
@@ -406,7 +416,7 @@ function createMenuActions(deps) {
       case 'muted': updateConfig({ muted: Boolean(value) }); break;
       case 'open-url': {
         const url = String(value || '');
-        if (!isAllowedOpenUrl(url)) return { ok: false, message: 'Esa página no está en la lista.' };
+        if (!isAllowedOpenUrl(url)) return { ok: false, message: actMsg().urlBlocked };
         shell.openExternal(url);
         return { ok: true };
       }
@@ -417,9 +427,9 @@ function createMenuActions(deps) {
       case 'forget': goForgetReply({ chat: false }); break;
       case 'user-name': {
         const name = cleanName(value);
-        if (!name) return { ok: false, message: 'Ese nombre no me sirve.' };
+        if (!name) return { ok: false, message: actMsg().badName };
         updateConfig({ userName: name });
-        return { ok: true, message: `Te voy a llamar ${name}.` };
+        return { ok: true, message: uiFill(actMsg().callYou, { name }) };
       }
       case 'time-zone': updateConfig({ timeZone: String(value || '').trim() }); break;
       case 'time-format': updateConfig({ timeFormat: normalizeTimeFormat(value) }); break;
@@ -433,19 +443,19 @@ function createMenuActions(deps) {
       case 'reminder-update': {
         const id = String(value?.id || '').trim();
         const at = Date.parse(String(value?.at || ''));
-        if (!id || !Number.isFinite(at)) return { ok: false, message: 'Hora inválida.' };
+        if (!id || !Number.isFinite(at)) return { ok: false, message: actMsg().badTime };
         const current = (reminders?.list?.() || []).find((item) => item.id === id);
-        if (!current) return { ok: false, message: 'No encontré ese recordatorio.' };
+        if (!current) return { ok: false, message: actMsg().reminderGone };
         const done = applyReminderEventMove(current, at);
         refreshSettingsMenu();
         return done
-          ? { ok: true, message: `Pasado a ${reminderLabel(done)}.` }
-          : { ok: false, message: 'No encontré ese recordatorio.' };
+          ? { ok: true, message: uiFill(actMsg().reminderMoved, { when: reminderLabel(done) }) }
+          : { ok: false, message: actMsg().reminderGone };
       }
       case 'reminder-calendar': {
         const id = String(value?.id || value || '').trim();
         const item = (reminders?.list?.() || []).find((one) => one.id === id);
-        if (!item?.fixed) return { ok: false, message: 'Ese recordatorio no tiene fecha fija.' };
+        if (!item?.fixed) return { ok: false, message: actMsg().reminderNoFixed };
         shell.openExternal(calendarUrl(item));
         return { ok: true };
       }
@@ -453,8 +463,8 @@ function createMenuActions(deps) {
         const done = reminders?.remove?.(String(value?.id || value || '').trim());
         refreshSettingsMenu();
         return done
-          ? { ok: true, message: `Borrado: ${done.text}.` }
-          : { ok: false, message: 'No encontré ese recordatorio.' };
+          ? { ok: true, message: uiFill(actMsg().reminderDeleted, { text: done.text }) }
+          : { ok: false, message: actMsg().reminderGone };
       }
       case 'skill': {
         const key = String(value?.key || '');

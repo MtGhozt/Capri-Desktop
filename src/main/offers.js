@@ -6,6 +6,8 @@
 const { app, shell } = require('electron');
 
 const config = require('./config');
+const { resolveLang, systemLanguages } = require('./lang');
+const { uiLabels, uiFill } = require('./ui-labels');
 const { checkForUpdate } = require('./updates');
 const { setAvailable, installUpdate } = require('./update-install');
 const {
@@ -23,6 +25,10 @@ function createOffers(deps) {
 
   let pendingUpdate = null;
   let pendingProfile = null;
+
+  function speechLang() {
+    return resolveLang(config.load().lang, systemLanguages(app));
+  }
 
   function askUpdate(update, text) {
     pendingUpdate = update;
@@ -42,14 +48,17 @@ function createOffers(deps) {
     if (result.checked) updateConfig({ updates: { lastCheck: now } });
     if (result.error) {
       appLog(`updates check failed: ${result.error}`);
-      return force ? { ok: false, message: 'No pude mirar GitHub ahora.' } : { ok: true };
+      const L = uiLabels(speechLang()).offers;
+      return force ? { ok: false, message: L.githubFail } : { ok: true };
     }
     if (!result.update) {
-      return force ? { ok: true, message: 'Ya estás al día.' } : { ok: true };
+      const L = uiLabels(speechLang()).offers;
+      return force ? { ok: true, message: L.upToDate } : { ok: true };
     }
     pendingUpdate = result.update;
     setAvailable(result.update);
-    askUpdate(result.update, `¡Salió Capri v${result.update.version}! ¿Querés actualizar?`);
+    const L = uiLabels(speechLang()).offers;
+    askUpdate(result.update, uiFill(L.updateAsk, { version: result.update.version }));
     return { ok: true, update: result.update };
   }
 
@@ -80,7 +89,7 @@ function createOffers(deps) {
     if (!hw) return { ok: true, skipped: 'detect' };
     const rec = recommendProfile(hw);
     if (force && matchesConfig(cfg, rec)) {
-      sendCommand('line', { badge: 'PERFIL', text: 'Ya estás en el perfil que te conviene.' });
+      sendCommand('line', { badge: 'PERFIL', text: uiLabels(speechLang()).offers.profileMatch });
       return { ok: true, skipped: 'match' };
     }
     if (!shouldOfferBubble({

@@ -1,4 +1,5 @@
 // Menu action dispatch and optimistic cfg patches.
+import { pickUi } from '../ui-labels.js';
 
 // Patch lastState so toggles/selectors flip before menuAction + getMenu round-trip.
 export function optimisticAct(app, id, value) {
@@ -67,7 +68,7 @@ export async function act(app, id, value) {
   }
   if (id === 'weather-place') {
     if (result?.label) app.placeNote = result.label;
-    else if (result?.notFound) app.placeNote = 'No encontré esa ciudad';
+    else if (result?.notFound) app.placeNote = pickUi(app.lastState?.lang).menu.cityNotFound;
     else if (result?.offline) { /* keep quiet: no spam when offline */ }
     else if (!value) app.placeNote = '';
   }

@@ -5,14 +5,12 @@ const assert = require('node:assert/strict');
 
 const load = () => import('../src/renderer/js/message-status.js');
 
-test('machine states map to the Spanish message-box badges', async () => {
+test('machine states map to message-box badges per lang', async () => {
   const { messageBadge } = await load();
-  assert.equal(messageBadge('ONLINE'), 'EN ESPERA');
-  assert.equal(messageBadge('LISTENING'), 'ESCUCHANDO');
-  assert.equal(messageBadge('THINKING'), 'PENSANDO');
-  assert.equal(messageBadge('TALKING'), 'HABLANDO');
-  assert.equal(messageBadge('DORMANT'), 'DORMIDA');
-  assert.equal(messageBadge('BOOTING'), 'EN ESPERA');
-  assert.equal(messageBadge('OFFLINE'), 'EN ESPERA');
-  assert.equal(messageBadge('nope'), 'EN ESPERA');
+  assert.equal(messageBadge('ONLINE', 'es'), 'EN ESPERA');
+  assert.equal(messageBadge('LISTENING', 'es'), 'ESCUCHANDO');
+  assert.equal(messageBadge('ONLINE', 'en'), 'STANDBY');
+  assert.equal(messageBadge('LISTENING', 'en'), 'LISTENING');
+  assert.equal(messageBadge('DORMANT', 'en'), 'ASLEEP');
+  assert.equal(messageBadge('nope', 'es'), 'EN ESPERA');
 });

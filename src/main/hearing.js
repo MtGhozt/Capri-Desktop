@@ -126,30 +126,23 @@ function shortcutConflict(accel, combos, skipId = '') {
   return (combos || []).find(([id, combo]) => id !== skipId && sameCombo(combo, accel)) || null;
 }
 
-// Ajustes › Oído › Probar micrófono: what to show for the sidecar's answer (mic_test event).
-const MIC_TEST_ERRORS = {
-  'no-voice': 'La voz no está activa: abrí Ajustes › Oído y voz y revisá que haya voz instalada.',
-  'mic-off': 'El micrófono está apagado: activalo y probá de nuevo.',
-  busy: 'Estoy escuchando otra cosa: probá en un momento.',
-  'no-audio': 'No llegó audio del micrófono: revisá el dispositivo de entrada.',
-  timeout: 'Whisper tardó demasiado en cargar: probá de nuevo en un rato.',
-};
+const { uiLabels, uiFill } = require('./ui-labels');
 
-function micTestMessage(result) {
+// Ajustes › Oído › Probar micrófono: what to show for the sidecar's answer (mic_test event).
+function micTestMessage(result, lang = 'es') {
+  const t = uiLabels(lang).micTest;
   if (!result?.ok) {
     const error = String(result?.error || '');
-    return { ok: false, heard: '', message: MIC_TEST_ERRORS[error] || `No pude probar el micrófono: ${error || 'error desconocido'}.` };
+    return {
+      ok: false,
+      heard: '',
+      message: t[error] || uiFill(t.fail, { detail: error || (lang === 'en' ? 'unknown error' : 'error desconocido') }),
+    };
   }
   const heard = String(result.text || '').trim();
-  if (heard) return { ok: true, heard, message: `Whisper oyó: «${heard}»` };
+  if (heard) return { ok: true, heard, message: uiFill(t.heard, { heard }) };
   const quiet = Number(result.level) < 0.003;
-  return {
-    ok: true,
-    heard: '',
-    message: quiet
-      ? 'No oí nada: el micrófono casi no capta sonido (revisá el dispositivo de entrada).'
-      : 'Captó sonido pero ninguna palabra: hablá más cerca y probá de nuevo.',
-  };
+  return { ok: true, heard: '', message: quiet ? t.quiet : t.noWords };
 }
 
 module.exports = {

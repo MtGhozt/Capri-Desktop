@@ -124,8 +124,8 @@ test('first comment pick shows the anti-cheat warning once', () => {
   assert.match(main, /warning: COMMENT_WARN/);
   assert.match(menu, /result\?\.warning/);
   assert.match(menu, /gamePlayNote/);
-  assert.match(menu, /En juegos/);
-  assert.match(menu, /Comentar de vez en cuando/);
+  assert.match(menu, /m\.gaming/);
+  assert.match(menu, /m\.gamingComment/);
   assert.match(menu, /gaming-play/);
 });
 

@@ -12,7 +12,7 @@ const state = require('./state');
 const { reviveMigratedTts } = require('./config');
 const { checkVoiceDir, resolveVoiceDir } = require('./voice');
 const { PYTHON_URL } = require('./voice-install');
-const { VC_MESSAGE } = require('./vc-runtime');
+const { uiLabels } = require('./ui-labels');
 const { saveCustomRef, transcriptFor } = require('./voice-ref');
 const { voiceStatus: ttsStatus } = require('./voice-config');
 
@@ -81,7 +81,9 @@ function createVoiceWiring(deps) {
     return {
       ok: true,
       needVc: Boolean(result.needVc),
-      message: result.needVc ? VC_MESSAGE : 'Voz instalada',
+      message: result.needVc
+        ? uiLabels(config.load().lang === 'en' ? 'en' : 'es').vcMessage
+        : uiLabels(config.load().lang === 'en' ? 'en' : 'es').voiceInstalled,
       dir: check.dir,
     };
   }
@@ -175,10 +177,12 @@ function createVoiceWiring(deps) {
 
   // Ajustes › AUDIO: the shared helper (voice-config.js) with what only main knows.
   function voiceStatus(cfg) {
+    const lang = cfg?.lang === 'en' ? 'en' : 'es';
     return ttsStatus(cfg, {
       running: getVoice()?.running?.(),
       tts: state.lastTts,
       sleeping: state.overlayFolded,
+      lang,
     });
   }
 

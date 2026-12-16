@@ -63,7 +63,7 @@ async function boot() {
     document.fonts.load('600 14px "Rajdhani"'),
     document.fonts.load('700 14px "Rajdhani"'),
   ]);
-  document.documentElement.lang = config.lang;
+  bubble.setLang(config.lang);
 
   const fx = new FxLayer(document.getElementById('fx'), {
     cutins: Object.fromEntries(CUTINS.map((name, i) => [name, cutins[i]])),
@@ -358,7 +358,7 @@ async function boot() {
     if (cfg.lang !== brain.lang) {
       brain.lang = cfg.lang;
       panel.labels = LINES[cfg.lang] || LINES.en;
-      document.documentElement.lang = cfg.lang;
+      bubble.setLang(cfg.lang);
     }
   });
 

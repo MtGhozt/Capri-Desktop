@@ -129,7 +129,7 @@ test('the voice panel shows the two steps and the transcript field', () => {
   assert.match(source, /Cargar \.txt/);
   assert.match(source, /Se guarda en:/);
   assert.match(source, /voiceRefMissing/);
-  assert.match(source, /No se guardó la voz/);
+  assert.match(source, /menu\.voiceNotSaved/);
 });
 
 test('voice loading only shows a percentage for real non-zero progress', () => {

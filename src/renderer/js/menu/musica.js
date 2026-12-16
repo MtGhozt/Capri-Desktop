@@ -1,9 +1,10 @@
 export function render(menu, state, ctx) {
   const { cfg } = state;
-  const { section, selector, body, build } = ctx;
+  const { section, selector, body, build, u } = ctx;
+  const m = u.menu.musica;
 
-  section('MÚSICA', 'music', 'spotify');
-  selector('Reproductor', {
+  section(m.section, 'music', 'spotify');
+  selector(m.player, {
     options: [
       { id: 'namida', label: 'NAMIDA' },
       { id: 'spotify', label: 'SPOTIFY' },
@@ -17,11 +18,11 @@ export function render(menu, state, ctx) {
   const spotify = build('div', 'appmenu__fix');
   const client = build('input', 'appmenu__input');
   client.type = 'text';
-  client.placeholder = 'Client ID de Spotify';
+  client.placeholder = m.spotifyPh;
   client.value = state.music?.clientId || '';
   client.maxLength = 100;
   client.spellcheck = false;
-  const saveClient = build('button', `appmenu__toggle-btn appmenu__fix-save is-active ${state.music?.connected ? 'is-disconnect' : 'is-connect'}`, state.music?.connected ? 'DESCONECTAR' : 'CONECTAR');
+  const saveClient = build('button', `appmenu__toggle-btn appmenu__fix-save is-active ${state.music?.connected ? 'is-disconnect' : 'is-connect'}`, state.music?.connected ? m.disconnect : m.connect);
   saveClient.type = 'button';
   saveClient.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -31,6 +32,6 @@ export function render(menu, state, ctx) {
     }).then(() => menu.refresh()).catch(() => {});
   });
   spotify.append(build('label', 'appmenu__fix-field', 'Client ID'), client, saveClient,
-    build('div', 'appmenu__hint', state.music?.connected ? 'CONECTADO' : 'SIN CONEXIÓN'));
+    build('div', 'appmenu__hint', state.music?.connected ? m.connected : m.disconnected));
   body.append(spotify);
 }

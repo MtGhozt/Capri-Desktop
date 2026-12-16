@@ -1,17 +1,10 @@
-// Spanish badges on the message box. The DORMANT widget still uses the English machine names.
+import { pickUi } from './ui-labels.js';
 
-const BADGE = {
-  ONLINE: 'EN ESPERA',
-  LISTENING: 'ESCUCHANDO',
-  THINKING: 'PENSANDO',
-  TALKING: 'HABLANDO',
-  DORMANT: 'DORMIDA',
-  BOOTING: 'EN ESPERA',
-  OFFLINE: 'EN ESPERA',
-};
-
-export function messageBadge(state) {
-  return BADGE[state] || 'EN ESPERA';
+export function messageBadge(state, lang = document.documentElement.lang === 'en' ? 'en' : 'es') {
+  const badges = pickUi(lang).bubble.badges;
+  return badges[state] || badges.ONLINE;
 }
 
-export { BADGE };
+export function badgeTable(lang = 'es') {
+  return { ...pickUi(lang).bubble.badges };
+}

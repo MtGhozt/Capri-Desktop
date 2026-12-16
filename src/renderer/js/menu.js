@@ -28,6 +28,7 @@ import {
 } from './menu/help.js';
 import { act as runAct, optimisticAct as runOptimisticAct } from './menu/actions.js';
 import { applySearch } from './menu/search.js';
+import { pickUi, settingsTabs as buildSettingsTabs, fillUi } from './ui-labels.js';
 
 export { placeHelpPanel };
 
@@ -57,15 +58,11 @@ export const QUICK_MENU_ITEMS = [
   { id: 'fixes' }, { id: 'clip-save' }, { id: 'do-something' }, { id: 'behavior' }, { id: 'theme' }, { id: 'settings' }, { id: 'quit' },
 ];
 
-export const SETTINGS_TABS = [
-  { id: 'model', label: 'Cerebro' }, { id: 'agents', label: 'Agentes' },
-  { id: 'memory', label: 'Memoria y personalidad' },
-  { id: 'hearing', label: 'Oído y voz' }, { id: 'apps', label: 'Mis apps' },
-  { id: 'bubble', label: 'Apariencia' }, { id: 'music', label: 'Música / Reproductor' },
-  { id: 'shortcuts', label: 'Atajos' }, { id: 'behavior', label: 'Comportamiento' },
-  { id: 'reminders', label: 'Recordatorios' },
-  { id: 'about', label: 'Acerca de' },
-];
+export function settingsTabs(lang) {
+  return buildSettingsTabs(lang);
+}
+
+export const SETTINGS_TABS = buildSettingsTabs('es');
 
 export class AppMenu {
   constructor({ el, host, folded }) {
@@ -290,7 +287,7 @@ export class AppMenu {
   hide({ force = false } = {}) {
     if (!force && !this.open && !this.opening && this.el.hidden) return;
     if (this.voiceRefForm && this.pendingRefWav) {
-      this.voiceNote = 'No se guardó la voz.';
+      this.voiceNote = pickUi(this.lastState?.lang).menu.voiceNotSaved;
       this.voiceRefForm = false;
       this.pendingRefWav = '';
       this.pendingRefText = '';
@@ -393,7 +390,7 @@ export class AppMenu {
       this.lastState = state;
       const line = document.createElement('div');
       line.className = 'appmenu__hint appmenu__brain-status is-bad';
-      line.textContent = `No se pudo dibujar esta sección: ${err?.message || 'error desconocido'}`;
+      line.textContent = fillUi(pickUi(state.lang).menu.renderFail, { detail: err?.message || 'error' });
       this.el.replaceChildren(line);
     }
   }
@@ -425,18 +422,19 @@ export class AppMenu {
     const build = widgetBuild;
     const body = build('div', 'appmenu__body');
     const { section, labelNode, action, toggle, selector, kbd } = createRowHelpers(this, body, build);
-    const ctx = { body, build, section, labelNode, action, toggle, selector, kbd };
+    const u = pickUi(state.lang);
+    const ctx = { body, build, section, labelNode, action, toggle, selector, kbd, u };
     const plate = build('div', 'appmenu__plate');
 
     const rail = build('div', 'appmenu__rail');
     rail.append(
-      build('span', 'appmenu__rail-text', this.view === 'apps' ? 'CAPRI.SYS // APPS' : 'CAPRI.SYS // OVERLAY CONFIG'),
-      build('span', 'appmenu__rail-text', 'LOCAL LINK'),
+      build('span', 'appmenu__rail-text', this.view === 'apps' ? u.menu.railApps : u.menu.railConfig),
+      build('span', 'appmenu__rail-text', u.menu.localLink),
     );
 
     const keys = build('div', 'appmenu__keys');
     const escape = build('span', 'appmenu__key');
-    escape.append(kbd('ESC'), build('span', 'appmenu__key-label', 'Cerrar'));
+    escape.append(kbd('ESC'), build('span', 'appmenu__key-label', u.common.close));
     keys.append(escape, build('span', 'appmenu__keys-meta', 'CAPRICORN'));
 
     if (this.view === 'apps') {
@@ -464,8 +462,8 @@ export class AppMenu {
     renderAbout(this, state, { body, build, section, labelNode, action, toggle, selector, kbd });
 
     // SALIR
-    section('SALIR', 'exit');
-    action('Salir', { onClick: () => this.act('quit') });
+    section(u.menu.exit.section, 'exit');
+    action(u.menu.exit.quit, { onClick: () => this.act('quit') });
 
     plate.append(rail, body, keys);
     this.filterSettingsBody(body);

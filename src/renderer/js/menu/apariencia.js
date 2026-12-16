@@ -14,35 +14,36 @@ export function pickRender(menu, id, state) {
 
 export function render(menu, state, ctx) {
   const { cfg } = state;
-  const { section, toggle, selector, labelNode, action, body, build } = ctx;
+  const { section, toggle, selector, labelNode, action, body, build, u } = ctx;
+  const a = u.menu.apariencia;
 
   section('APARIENCIA', 'bubble');
-  toggle('Animaciones de apps', {
+  toggle(state.lang === 'en' ? 'App animations' : 'Animaciones de apps', {
     setting: 'bubble',
     on: cfg.appFx !== false,
-    labels: ['INACTIVO', 'ACTIVO'],
+    labels: [a.fxInactive, a.fxActive],
     onChange: (on) => menu.act('app-fx', on),
   });
-  toggle('Caja de mensaje', {
+  toggle(state.lang === 'en' ? 'Message box FX' : 'Caja de mensaje', {
     setting: 'bubble',
     on: cfg.scanlines !== false,
-    labels: ['PLANA', 'FX'],
+    labels: [a.fxFlat, a.fxFx],
     onChange: (on) => menu.act('scanlines', on),
   });
-  selector('Tema', {
+  selector(u.menu.quick.theme, {
     setting: 'bubble',
     options: THEME_OPTIONS,
     current: cfg.theme,
     onChange: (id) => menu.act('theme', id),
   });
   const renderOptions = [
-    { id: 'auto', label: 'Automático (recomendado)', hint: 'Usa la configuración gráfica normal de Windows.' },
-    { id: 'gl', label: 'OpenGL (experimental)', hint: 'Si Capri se vuelve invisible o transparente, volvé a Automático.' },
-    { id: 'software', label: 'Sin GPU (lento)', hint: 'Dibuja por CPU; sirve como último recurso.' },
+    { id: 'auto', label: a.renderAuto, hint: a.renderAutoHint },
+    { id: 'gl', label: a.renderGl, hint: a.renderGlHint },
+    { id: 'software', label: a.renderSw, hint: a.renderSwHint },
   ];
   const screenLabel = build('div', 'appmenu__row');
   screenLabel.dataset.setting = 'bubble';
-  screenLabel.append(labelNode('Pantalla', 'screen'));
+  screenLabel.append(labelNode(state.lang === 'en' ? 'Display' : 'Pantalla', 'screen'));
   body.append(screenLabel);
   const renderRow = build('div', 'appmenu__radio-group');
   renderRow.dataset.setting = 'bubble';

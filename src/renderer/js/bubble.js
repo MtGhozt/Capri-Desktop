@@ -1,9 +1,7 @@
-// Folder-shaped message box. Streaming text types out on the main line; a short colour log
-// sits under it. The box itself never takes a click — only the text field does.
-
 import { reducedMotion, sleep } from './util.js';
 import { EventLog, DEFAULT_LOG_LIMIT } from './event-log.js';
 import { messageBadge } from './message-status.js';
+import { applyOverlayDomUi } from './ui-labels.js';
 import { boxAbove, clampBox } from './box-place.js';
 import { redactSecrets } from './redact-keys.js';
 
@@ -12,20 +10,8 @@ const DECODE_STEP_MS = 28;
 const TYPE_MS = 18;
 const VOICE_STALE_MS = 90_000;
 const REPLY_STALE_MS = 180_000;
-const OFFLINE = [
-  "Link's dead, choom. Fire up LM Studio before you ping me.",
-  "No brain on the wire. LM Studio's offline — don't leave me hanging.",
-  "Net's quiet. Spin the local stack and try me again.",
-];
-
-const TAG = {
-  oido: 'OÍDO',
-  despierta: 'DESPIERTA',
-  pregunta: 'PREGUNTA',
-  cerrado: 'CERRADO',
-  abierto: 'ABIERTO',
-  sistema: 'SISTEMA',
-};
+const OFFLINE = ["Link's dead, choom. Fire up LM Studio before you ping me.", "No brain on the wire. LM Studio's offline — don't leave me hanging.", "Net's quiet. Spin the local stack and try me again."];
+const TAG = { oido: 'OÍDO', despierta: 'DESPIERTA', pregunta: 'PREGUNTA', cerrado: 'CERRADO', abierto: 'ABIERTO', sistema: 'SISTEMA' };
 
 export class Bubble {
   constructor({ el, machine }) {
@@ -93,6 +79,8 @@ export class Bubble {
     this.verEl.textContent = text;
     this.verEl.hidden = !text;
   }
+
+  setLang(lang) { applyOverlayDomUi(lang); this.paint(); }
 
   bindDrag() {
     for (const grab of this.grabEls) {
@@ -218,7 +206,7 @@ export class Bubble {
     if (!animate || !from || reducedMotion.matches) {
       this.el.style.opacity = '';
       this.focusField();
-        this.onOpenChange?.(true);
+      this.onOpenChange?.(true);
       this.onPerchChange?.('open');
       return;
     }

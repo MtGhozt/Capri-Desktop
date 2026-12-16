@@ -22,7 +22,8 @@ const { modelForProvider } = require('./chat-models');
 const { parseRenderMode, HINTS: RENDER_HINTS, SOFTWARE_CONFIRM } = require('./render-mode');
 const { checkVoiceDir } = require('./voice');
 const { hasNvidiaGpu } = require('./voice-install');
-const { VC_MESSAGE, missingVcRuntime } = require('./vc-runtime');
+const { missingVcRuntime } = require('./vc-runtime');
+const { uiLabels } = require('./ui-labels');
 const { activeVoiceLabel } = require('./voice-ref');
 const { normalizeTimeFormat } = require('./reminders');
 const { normalizeGamingMode } = require('./game-comment');
@@ -94,7 +95,7 @@ function createMenuState(deps) {
           dir: String(cfg.voice?.dir || ''),
           installed: Boolean(checkVoiceDir(cfg.voice?.dir || '').ok),
           ttsRef: cfg.voice?.ttsRef || null,
-          status: voiceStatus(cfg),
+          status: voiceStatus(cfg, { lang }),
           tts: state.lastTts,
           source: activeVoiceLabel(cfg.voice),
         },
@@ -228,15 +229,18 @@ function createMenuState(deps) {
         folder: clipFolderLabel(cfg),
         nvidia: hasNvidiaGpu(),
       },
-      shortcuts: [
-        { id: 'toggle', label: 'Mostrar / ocultar Capri', accel: cfg.shortcuts?.toggle || '', active: Boolean(shortcutActive.toggle) },
-        { id: 'chat', label: 'Abrir el chat', accel: cfg.shortcuts?.chat || '', active: Boolean(shortcutActive.chat) },
-        { id: 'talk', label: 'Escuchar / detener', accel: getTalkCombo() || talkHotkey(cfg), active: Boolean(getTalkCombo()) },
-      ],
+      shortcuts: (() => {
+        const s = uiLabels(lang).shortcuts;
+        return [
+          { id: 'toggle', label: s.toggle, accel: cfg.shortcuts?.toggle || '', active: Boolean(shortcutActive.toggle) },
+          { id: 'chat', label: s.chat, accel: cfg.shortcuts?.chat || '', active: Boolean(shortcutActive.chat) },
+          { id: 'talk', label: s.talk, accel: getTalkCombo() || talkHotkey(cfg), active: Boolean(getTalkCombo()) },
+        ];
+      })(),
       micDevices: getVoice()?.devices() || [],
       voiceInstall: getVoiceInstall()?.status?.() || null,
       vcMissing: missingVcRuntime(),
-      vcMessage: VC_MESSAGE,
+      vcMessage: uiLabels(lang).vcMessage,
       displays: displays.map((d, i) => ({
         id: d.id,
         label: `${i + 1} — ${d.size.width}×${d.size.height}`,

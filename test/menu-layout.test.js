@@ -59,7 +59,7 @@ test('Capri sits above the message box without blocking its input', () => {
 test('Hacer algo is a direct quick-menu action, not a submenu', () => {
   const source = require('./menu-source');
   assert.match(source, /includes\(id\)\s*\?\s*''\s*:\s*'›'/);
-  assert.match(source, /row\('Hacer algo', '', 'do-something', \(\) => app\.act\('do-something'\)\)/);
+  assert.match(source, /row\(q\.doSomething, '', 'do-something', \(\) => app\.act\('do-something'\)\)/);
 });
 
 test('game submenu refreshes without closing the menu', () => {
@@ -95,7 +95,7 @@ test('render changes do not relaunch the development process', () => {
 
 test('game removal returns visible feedback', () => {
   const source = require('./main-source');
-  assert.match(source, /message: .*quitado de la lista/);
+  assert.match(source, /actMsg\(\)\.gameRemoved/);
 });
 
 test('agent rows include install guidance for every supported CLI', () => {
@@ -106,9 +106,9 @@ test('agent rows include install guidance for every supported CLI', () => {
 
 test('render selector explains and marks the active mode', () => {
   const source = require('./menu-source');
-  assert.match(source, /Automático \(recomendado\)/);
-  assert.match(source, /OpenGL/);
-  assert.match(source, /Sin GPU \(lento\)/);
+  assert.match(source, /a\.renderAuto/);
+  assert.match(source, /a\.renderGl/);
+  assert.match(source, /a\.renderSw/);
   assert.match(source, /appmenu__radio/);
 });
 
@@ -194,7 +194,7 @@ test('brain settings render keeps old-format configs visible', () => {
   const source = require('./menu-source');
   assert.match(source, /body\.append\(brainPanel\(menu, model, \{ build \}\)\)/);
   assert.match(source, /const model = state\.model \|\| \{/);
-  assert.match(source, /No se pudo dibujar esta sección/);
+  assert.match(source, /menu\.renderFail/);
 });
 
 test('renderer forwards console and window errors to the main log', () => {
@@ -227,25 +227,25 @@ test('screen context includes visible windows for desktop screenshots', () => {
 test('Acerca de lives only in Ajustes, not the overlay quick menu', () => {
   const source = require('./menu-source');
   assert.doesNotMatch(source, /row\('Acerca de/);
-  assert.match(source, /\{ id: 'about', label: 'Acerca de' \}/);
+  assert.match(source, /buildSettingsTabs\('es'\)/);
   assert.match(source, /light:\s*true/);
 });
 
 test('settings tabs have isolated sections and behavior uses nested config', () => {
   const source = require('./menu-source');
   assert.match(source, /bubble:\s*\['bubble'\]/);
-  assert.match(source, /\{ id: 'bubble', label: 'Apariencia' \}/);
+  assert.match(source, /groups\[this\.settingsSection\]/);
   assert.match(source, /shortcuts:\s*\['shortcuts'\]/);
   assert.match(source, /behavior:\s*\['behavior'\]/);
   assert.match(source, /about:\s*\['about'\]/);
   assert.match(source, /cfg\.behavior\?\.greetings/);
   assert.match(source, /cfg\.comments\?\.\[[^\]]+\]/);
-  assert.match(source, /toggle\('Saludos'/);
+  assert.match(source, /toggle\(m\.greetings/);
   assert.doesNotMatch(source, /Modo compacto|compact-mode/);
-  const behavior = source.match(/section\('COMPORTAMIENTO', 'behavior'\)([\s\S]*?)section\('APARIENCIA'/);
+  const behavior = source.match(/section\(m\.behaviorSection, 'behavior'\)([\s\S]*?)section\('APARIENCIA'/);
   assert.ok(behavior, 'behavior section must end before Apariencia');
   assert.doesNotMatch(behavior[1], /Tema|Atajos|Pantalla|Animaciones|Arrastrar/);
-  assert.match(behavior[1], /Iniciar con Windows/);
-  assert.match(behavior[1], /En juegos/);
-  assert.match(behavior[1], /Comentar de vez en cuando/);
+  assert.match(behavior[1], /m\.startup/);
+  assert.match(behavior[1], /m\.gaming/);
+  assert.match(behavior[1], /m\.gamingComment/);
 });

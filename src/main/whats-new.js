@@ -6,6 +6,18 @@
 const { normalizeCommandText } = require('./command-text');
 
 const NOTES = {
+  '0.5.0': {
+    es: [
+      'Elegí español o inglés en Ajustes › Comportamiento: menús, burbuja, chat al lado y avisos van en tu idioma.',
+      'Las líneas que dice Capri por voz siguen en carácter en ambos idiomas; el clima, fechas y Whisper usan el mismo idioma.',
+      '«¿Qué hay de nuevo?» y la burbuja de actualización leen las notas en tu idioma (versiones viejas siguen en español).',
+    ],
+    en: [
+      'Pick Spanish or English in Settings › Behavior: menus, bubble, side chat, and notices follow your language.',
+      'Capri’s spoken command lines stay in character in both languages; weather, dates, and Whisper use the same language.',
+      '“What’s new?” and the update bubble read release notes in your language (older versions stay Spanish-only).',
+    ],
+  },
   '0.4.3': [
     'Si te falta espacio para la voz clonada, ahora te digo cuánto necesitás en vez de un error genérico.',
     'Arreglé la voz clonada en PCs donde se caía a la voz normal al cargar.',
@@ -103,20 +115,25 @@ const NOTES = {
 const WHATS_NEW_RE = /^(?:que\s+hay\s+de\s+nuevo|novedades|que\s+cambio|que\s+trae\s+(?:esta\s+|la\s+)?(?:version|actualizacion))\b/;
 
 /** The lines for `version`, or null when this version has nothing to say. */
-function notesFor(version, notes = NOTES) {
-  return notes[String(version || '').replace(/^v/i, '').trim()] || null;
+function notesFor(version, notes = NOTES, lang = 'es') {
+  const key = String(version || '').replace(/^v/i, '').trim();
+  const entry = notes[key];
+  if (!entry) return null;
+  if (Array.isArray(entry)) return entry;
+  const L = lang === 'en' ? 'en' : 'es';
+  return entry[L] || entry.es || null;
 }
 
 /** What to show at boot: nothing on a fresh install, on the same version, or with no notes. */
-function bootNotes({ version, lastSeenVersion, configExisted = false, notes = NOTES } = {}) {
+function bootNotes({ version, lastSeenVersion, configExisted = false, notes = NOTES, lang = 'es' } = {}) {
   const seen = String(lastSeenVersion || '').trim();
   const now = String(version || '').trim();
   if (!now) return null;
   // No lastSeenVersion can also mean an upgrade from before that field existed: an existing
   // config.json proves it, so the notes are shown this one time.
-  if (!seen) return configExisted ? notesFor(now, notes) : null;
+  if (!seen) return configExisted ? notesFor(now, notes, lang) : null;
   if (seen === now) return null;
-  return notesFor(now, notes);
+  return notesFor(now, notes, lang);
 }
 
 const isWhatsNewCommand = (text) => WHATS_NEW_RE.test(normalizeCommandText(text));

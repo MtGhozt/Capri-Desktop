@@ -6,6 +6,7 @@
 
 const { isCloud } = require('./chat-providers');
 const { pauseBeforeCutMs } = require('./hearing');
+const { uiLabels } = require('./ui-labels');
 
 function micActive(cfg) {
   return cfg?.voice?.enabled !== false;
@@ -33,18 +34,19 @@ function sidecarConfig(cfg, state = {}) {
 
 // Ajustes › AUDIO says why she is quiet when you asked for VOZ, instead of staying silent.
 // A loading engine is not a failure: it gets its own wait line, and only a real one is reported.
-function voiceStatus(cfg, { running = true, tts = null, sleeping = false } = {}) {
+function voiceStatus(cfg, { running = true, tts = null, sleeping = false, lang } = {}) {
+  const L = uiLabels(lang === 'en' || cfg?.lang === 'en' ? 'en' : 'es').voiceStatus;
   if (String(cfg?.voice?.replyMode || 'blips').toLowerCase() !== 'voice') return '';
-  if (String(cfg?.voice?.tts || 'off').toLowerCase() === 'off') return 'Voz apagada: elegí VOZ de nuevo o una carpeta de voz.';
-  if (!running) return 'El sidecar de voz no arrancó.';
-  if (tts?.state === 'downloading') return 'Descargando voz…';
-  if (tts?.state === 'loading') return 'Cargando voz…';
+  if (String(cfg?.voice?.tts || 'off').toLowerCase() === 'off') return L.voiceOff;
+  if (!running) return L.sidecarDown;
+  if (tts?.state === 'downloading') return L.downloading;
+  if (tts?.state === 'loading') return L.loading;
   // DORMANT releases TTS on purpose: that is not a start failure.
   if (tts?.engine === 'off') {
     if (sleeping || tts?.reason === 'sleeping') return '';
-    return 'TTS no arrancó: revisá voice.log.';
+    return L.ttsFailed;
   }
-  if (tts?.state === 'fallback') return 'Sin OmniVoice: habla con Kokoro.';
+  if (tts?.state === 'fallback') return L.kokoroFallback;
   return '';
 }
 

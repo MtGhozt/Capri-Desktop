@@ -31,7 +31,7 @@ const { skillOn } = require('./skills');
 const { wirePcSense } = require('./pc-sense');
 const { createVoice } = require('./voice');
 const { createVoiceInstall, voiceInstallDir, hasNvidiaGpu } = require('./voice-install');
-const { VC_URL, VC_MESSAGE, missingVcRuntime } = require('./vc-runtime');
+const { VC_URL, missingVcRuntime } = require('./vc-runtime');
 const { activeVoiceLabel } = require('./voice-ref');
 const { createSpeakQueue } = require('./speak');
 const {
@@ -1056,11 +1056,7 @@ function main() {
     // 0.2.8: an older build wrote the shot here even though consent says it stays in memory.
     keepCaptureFile({ file: captureFilePath(), debugSave: config.load().voice?.debugSave === true });
     // "what's new" once, only after an update: computed before lastSeenVersion moves on
-    whatsNewLines = bootNotes({
-      version: app.getVersion(),
-      lastSeenVersion: config.load().lastSeenVersion,
-      configExisted: config.existedAtLoad(),
-    });
+    whatsNewLines = bootNotes({ version: app.getVersion(), lastSeenVersion: config.load().lastSeenVersion, configExisted: config.existedAtLoad(), lang: resolveLang(config.load().lang) });
     if (config.load().lastSeenVersion !== app.getVersion()) config.save({ lastSeenVersion: app.getVersion() });
     userFiles = ensureUserFiles({ userData: app.getPath('userData'), root: ROOT });
     weather = createWeather({ lang: () => resolveLang(config.load().lang) });
@@ -1145,7 +1141,7 @@ function main() {
             : event?.type === 'voice-failed'
               ? { type: 'notice', level: 'error', message: t.voiceFailed }
               : event?.type === 'vc-missing'
-                ? { type: 'notice', level: 'error', badge: 'VC++', message: VC_MESSAGE, url: VC_URL }
+                ? { type: 'notice', level: 'error', badge: 'VC++', message: require('./ui-labels').uiLabels(resolveLang(config.load().lang)).vcMessage, url: VC_URL }
                 : event;
         if (payload?.missed) return; // background audio said "Capri", she was not called
         if (payload?.type === 'transcript') {
