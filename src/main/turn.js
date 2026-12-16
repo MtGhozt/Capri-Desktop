@@ -82,6 +82,10 @@ function createTurn(deps) {
     say: (text) => announce(text, { chat: true, badge: 'PC' }),
     openExternal: (url) => require('electron').shell.openExternal(url),
     log: (text) => logEvent(voiceLogPath(), `[capri] ${text}`),
+    lang: () => {
+      const { resolveLang, systemLanguages } = require('./lang');
+      return resolveLang(config.load().lang, systemLanguages(require('electron').app));
+    },
   });
 
   // The direct-command ladder, from a chat/voice line to her reply: null when it's for the model.

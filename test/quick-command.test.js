@@ -62,6 +62,10 @@ test('top 3 processes: RAM summary, or CPU when something burns it', () => {
   const busy = q.aggregateProcesses([{ n: 'ffmpeg', c: 200, m: GB }, { n: 'a', c: 20, m: 1 }], 4);
   assert.match(q.formatTopProcesses(busy), /^Lo que más CPU gasta: Ffmpeg usa 50% de CPU/);
   assert.equal(q.formatTopProcesses([]), 'No pude ver los procesos ahora.');
+  assert.match(q.formatTopProcesses(list, 'en'), /^What's using the most RAM: Chrome is using 2\.4 GB of RAM/);
+  assert.doesNotMatch(q.formatTopProcesses(list, 'en'), /RAM ocupa|usa /);
+  assert.match(q.internetLine('ok', 'en'), /All good/);
+  assert.match(q.formatStartup(['A', 'B'], 'en'), /^Startup opens 2: A and B/);
 });
 
 test('internet diagnosis states', async () => {

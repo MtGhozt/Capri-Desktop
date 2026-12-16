@@ -9,6 +9,7 @@ const { modelForProvider } = require('./chat-models');
 const { createStreamCleaner } = require('./chat-text');
 const { stripReplyTags, createMoodStripper, absorbToolCall, actionTagHelp } = require('./mood-tag');
 const { userContentWithImage } = require('./screen-look');
+const { personaFile } = require('./lang');
 
 const HISTORY_LIMIT = 20; // ~10 user+assistant turns
 const HISTORY_IDLE_MS = 10 * 60 * 1000; // after this long, old turns are no context
@@ -88,6 +89,7 @@ function createLlm({
   let history = [];
   let abort = null;
   let persona = null;
+  let personaFor = '';
   let memory = null;
   let lastTalkAt = null;
   let pendingComment = null; // last unprompted line, for a follow-up answer only
@@ -105,7 +107,11 @@ function createLlm({
   }
 
   function readPersona() {
-    return readFile(personaPath, 'You are Capri. Short, chaotic, warm, loyal. 1–3 sentences.');
+    const en = loadConfig?.().lang === 'en';
+    const file = personaFile(personaPath, en ? 'en' : 'es');
+    const fallback = `You are Capri. Short, chaotic, warm, loyal.${en ? ' Speak English.' : ''} 1–3 sentences.`;
+    if (!en) return readFile(personaPath, fallback);
+    return (file && readFile(file, '')) || fallback;
   }
 
   function readMemory() {
@@ -114,9 +120,9 @@ function createLlm({
     return raw.split(/\r?\n/).filter((line) => !/^\s*#/.test(line)).join('\n').trim();
   }
 
-  // Cached so "reload persona" is a real action: the menu re-reads persona.md without a restart.
   function personaText() {
-    if (persona == null) persona = readPersona();
+    const key = personaFile(personaPath, loadConfig?.().lang === 'en' ? 'en' : 'es');
+    if (persona == null || personaFor !== key) { persona = readPersona(); personaFor = key; }
     return persona;
   }
 
@@ -126,9 +132,11 @@ function createLlm({
   }
 
   function reloadPersona() {
-    persona = readPersona();
+    persona = null; personaFor = '';
+    const text = personaText();
     memory = readMemory();
-    return { ok: fs.existsSync(personaPath), chars: persona.length };
+    const file = personaFile(personaPath, loadConfig?.().lang === 'en' ? 'en' : 'es');
+    return { ok: Boolean(file && fs.existsSync(file)), chars: text.length };
   }
 
   function reset() {

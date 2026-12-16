@@ -73,6 +73,7 @@ test('her persona never greets with the date, and knows he is a man', () => {
   const read = (p) => fs.readFileSync(path.join(__dirname, '..', 'src', 'main', p), 'utf8');
   const persona = read('persona.md');
   assert.equal(persona, read('defaults/persona.md'));
+  assert.equal(read('persona-en.md'), read('defaults/persona-en.md'));
   assert.match(persona, /he\/him/i);
   assert.match(persona, /Never open a greeting with the date or time/i);
   assert.match(persona, /Never "juntitas"/i);

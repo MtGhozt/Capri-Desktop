@@ -4,9 +4,10 @@
 // [window:…]) and system-info facts for the LLM (battery / disk / RAM / IP → turnExtras).
 // Windows only; allowlist only — never runs arbitrary LLM text as a command.
 
-const fs = require('node:fs');
-const os = require('node:os');
 const { execFile } = require('node:child_process');
+const {
+  NO_BATTERY, infoBattery, infoDisk, infoRam, infoIp,
+} = require('./pc-info');
 const { processName } = require('./apps-config');
 
 const TIMEOUT_MS = 8000;
@@ -107,6 +108,10 @@ function powershell(command, { execFileImpl = execFile, timeout = TIMEOUT_MS } =
 
 function fail(line) {
   return { ok: false, line: line || 'No pude hacer eso en la PC.' };
+}
+
+function L(deps, es, en) {
+  return deps?.lang === 'en' ? en : es;
 }
 
 function parseVolumeValue(raw) {
@@ -257,7 +262,7 @@ function allowed(kind, value) {
 async function setVolume(value, deps = {}) {
   const ps = deps.powershell || powershell;
   const word = parseVolumeValue(value);
-  if (!word) return fail('Volumen desconocido.');
+  if (!word) return fail(L(deps, 'Volumen desconocido.', 'Unknown volume.'));
   let line = '';
   if (word === 'mute') line = '[CapriAudio]::Mute($true); ';
   else if (word === 'unmute') line = '[CapriAudio]::Mute($false); ';
@@ -267,29 +272,29 @@ async function setVolume(value, deps = {}) {
   try {
     const out = await ps(`${AUDIO}${line}[CapriAudio]::Level`);
     const level = Number.parseInt(out, 10);
-    if (!Number.isFinite(level)) return fail('No pude cambiar el volumen.');
+    if (!Number.isFinite(level)) return fail(L(deps, 'No pude cambiar el volumen.', "I couldn't change the volume."));
     return { ok: true, level };
   } catch {
-    return fail('No pude cambiar el volumen.');
+    return fail(L(deps, 'No pude cambiar el volumen.', "I couldn't change the volume."));
   }
 }
 
 async function openSettings(page, deps = {}) {
   const key = parseSettingsValue(page);
-  if (!key) return fail('Esa página de Configuración no la tengo en la lista.');
+  if (!key) return fail(L(deps, 'Esa página de Configuración no la tengo en la lista.', "That Settings page isn't on my list."));
   const open = deps.openExternal;
-  if (typeof open !== 'function') return fail('No pude abrir Configuración.');
+  if (typeof open !== 'function') return fail(L(deps, 'No pude abrir Configuración.', "I couldn't open Settings."));
   try {
     await open(`ms-settings:${SETTINGS[key]}`);
     return { ok: true, page: key };
   } catch {
-    return fail('No pude abrir Configuración.');
+    return fail(L(deps, 'No pude abrir Configuración.', "I couldn't open Settings."));
   }
 }
 
 async function setTheme(mode, deps = {}) {
   const theme = parseThemeValue(mode);
-  if (!theme) return fail('Modo desconocido (dark o light).');
+  if (!theme) return fail(L(deps, 'Modo desconocido (dark o light).', 'Unknown mode (dark or light).'));
   const v = theme === 'dark' ? 0 : 1;
   const ps = deps.powershell || powershell;
   try {
@@ -303,100 +308,19 @@ async function setTheme(mode, deps = {}) {
     );
     return { ok: true, theme };
   } catch {
-    return fail('No pude cambiar el tema claro/oscuro.');
+    return fail(L(deps, 'No pude cambiar el tema claro/oscuro.', "I couldn't change the light/dark theme."));
   }
-}
-
-function formatBytes(n) {
-  const x = Number(n);
-  if (!Number.isFinite(x) || x < 0) return '?';
-  const gb = x / (1024 ** 3);
-  if (gb >= 1) return `${gb.toFixed(gb >= 10 ? 0 : 1)} GB`;
-  const mb = x / (1024 ** 2);
-  return `${Math.round(mb)} MB`;
-}
-
-const NO_BATTERY = 'Esta PC es de escritorio y no tiene batería: decilo claro en una frase, no inventes porcentaje.';
-
-async function infoBattery(deps = {}) {
-  const ps = deps.powershell || powershell;
-  try {
-    const out = await ps(
-      'Get-CimInstance Win32_Battery | Select-Object -First 1 EstimatedChargeRemaining, BatteryStatus | ConvertTo-Json -Compress',
-    );
-    if (!out || out === 'null' || out === '[]') return { line: NO_BATTERY };
-    const b = JSON.parse(out);
-    if (!b || typeof b !== 'object' || (Array.isArray(b) && !b.length)) return { line: NO_BATTERY };
-    const row = Array.isArray(b) ? b[0] : b;
-    if (!row || row.EstimatedChargeRemaining == null) return { line: NO_BATTERY };
-    const pct = Number(row.EstimatedChargeRemaining);
-    const charging = [2, 3, 6, 7, 8, 9].includes(Number(row.BatteryStatus));
-    if (!Number.isFinite(pct)) return { line: 'No pude leer la batería.' };
-    return { line: `Batería: ${Math.round(pct)}% (${charging ? 'cargando' : 'en batería'}).` };
-  } catch {
-    return { line: 'No pude leer la batería.' };
-  }
-}
-
-async function infoDisk(deps = {}) {
-  const ps = deps.powershell || powershell;
-  try {
-    const out = await ps(
-      'Get-CimInstance Win32_LogicalDisk -Filter "DriveType=3" | Select-Object DeviceID,FreeSpace,Size | ConvertTo-Json -Compress',
-    );
-    if (!out) return { line: 'No pude leer el disco.' };
-    const rows = JSON.parse(out);
-    const list = Array.isArray(rows) ? rows : [rows];
-    const bits = list
-      .map((d) => {
-        const id = String(d.DeviceID || '').replace(/\\$/, '');
-        const free = Number(d.FreeSpace);
-        const total = Number(d.Size);
-        if (!id || !Number.isFinite(free)) return null;
-        return `${id} libre ${formatBytes(free)}${Number.isFinite(total) ? ` de ${formatBytes(total)}` : ''}`;
-      })
-      .filter(Boolean);
-    if (!bits.length) return { line: 'No pude leer el disco.' };
-    return { line: `Disco: ${bits.join('; ')}.` };
-  } catch {
-    // Node fallback: system drive only
-    try {
-      const drive = `${process.env.SystemDrive || 'C:'}\\`;
-      const s = fs.statfsSync(drive);
-      const free = s.bavail * s.bsize;
-      const total = s.blocks * s.bsize;
-      return { line: `Disco: ${drive.slice(0, 2)} libre ${formatBytes(free)} de ${formatBytes(total)}.` };
-    } catch {
-      return { line: 'No pude leer el disco.' };
-    }
-  }
-}
-
-function infoRam() {
-  const total = os.totalmem();
-  const used = total - os.freemem();
-  return { line: `RAM: ${formatBytes(used)} usados de ${formatBytes(total)}.` };
-}
-
-function infoIp() {
-  const local = Object.entries(os.networkInterfaces())
-    .filter(([name]) => !/virtual|vethernet|vmware|loopback|vbox|wsl|hyper-v|docker/i.test(name))
-    .flatMap(([, list]) => list || [])
-    .find((a) => {
-      const fam = a.family === 4 || a.family === 'IPv4';
-      return fam && !a.internal && !String(a.address).startsWith('169.254.');
-    });
-  return { line: local?.address ? `IP local: ${local.address}.` : 'No encontré una IP local IPv4.' };
 }
 
 async function info(what, deps = {}) {
   const kind = parseInfoValue(what);
-  if (!kind) return { line: 'No sé qué dato de la PC pediste.' };
+  const unknown = L(deps, 'No sé qué dato de la PC pediste.', "I don't know which PC fact you asked for.");
+  if (!kind) return { line: unknown };
   if (kind === 'battery') return infoBattery(deps);
   if (kind === 'disk') return infoDisk(deps);
-  if (kind === 'ram') return infoRam();
-  if (kind === 'ip') return infoIp();
-  return { line: 'No sé qué dato de la PC pediste.' };
+  if (kind === 'ram') return infoRam(deps);
+  if (kind === 'ip') return infoIp(deps);
+  return { line: unknown };
 }
 
 function detectInfoKinds(text) {
@@ -434,13 +358,21 @@ async function contextSnippet(text, deps = {}) {
       const got = await info(what, deps);
       if (got?.line) parts.push(got.line);
     } catch {
-      parts.push(`No pude leer ${what}.`);
+      parts.push(L(deps, `No pude leer ${what}.`, `I couldn't read ${what}.`));
     }
   }
   if (!parts.length) return '';
   parts.push(
-    'Usá solo estos datos de la PC; si no están, no inventes. Respondé en carácter (Capri) con esos hechos.',
-    'En la respuesta visible escribí cantidades, tamaños e IPs con dígitos (el TTS los lee).',
+    L(
+      deps,
+      'Usá solo estos datos de la PC; si no están, no inventes. Respondé en carácter (Capri) con esos hechos.',
+      'Use only these PC facts; if they are missing, do not invent them. Answer in character (Capri) with those facts.',
+    ),
+    L(
+      deps,
+      'En la respuesta visible escribí cantidades, tamaños e IPs con dígitos (el TTS los lee).',
+      'In the visible reply write amounts, sizes, and IPs with digits (TTS reads them).',
+    ),
   );
   return parts.join(' ');
 }
@@ -514,38 +446,40 @@ function resolveAppProcess(phrase, apps) {
   return null;
 }
 
-function snapOkPhrase(result) {
-  const name = result?.app || 'esa app';
-  if (result?.position === 'left') return `${name} a la izquierda`;
-  if (result?.position === 'right') return `${name} a la derecha`;
-  if (result?.position === 'max') return `${name} maximizada`;
-  if (result?.position === 'min') return `${name} minimizada`;
-  if (result?.position === 'restore') return `${name} restaurada`;
+function snapOkPhrase(result, deps) {
+  const name = result?.app || L(deps, 'esa app', 'that app');
+  if (result?.position === 'left') return L(deps, `${name} a la izquierda`, `${name} on the left`);
+  if (result?.position === 'right') return L(deps, `${name} a la derecha`, `${name} on the right`);
+  if (result?.position === 'max') return L(deps, `${name} maximizada`, `${name} maximized`);
+  if (result?.position === 'min') return L(deps, `${name} minimizada`, `${name} minimized`);
+  if (result?.position === 'restore') return L(deps, `${name} restaurada`, `${name} restored`);
   return name;
 }
 
 /** One spoken line after all snaps in a two-in-one (or single) arrange. */
-function combineWindowResults(results) {
+function combineWindowResults(results, deps) {
   const list = Array.isArray(results) ? results : [];
-  if (!list.length) return 'Listo.';
+  const miss = (app) => L(deps, `No pude mover la ventana de ${app}.`, `I couldn't move ${app}'s window.`);
+  if (!list.length) return L(deps, 'Listo.', 'Done.');
   if (list.length === 1) {
     const r = list[0];
-    if (!r.ok) return r.line || `No pude mover la ventana de ${r.app || 'esa app'}.`;
-    return `${snapOkPhrase(r)}.`;
+    if (!r.ok) return r.line || miss(r.app || L(deps, 'esa app', 'that app'));
+    return `${snapOkPhrase(r, deps)}.`;
   }
   const ok = list.filter((r) => r.ok);
   const bad = list.filter((r) => !r.ok);
+  const and = L(deps, 'y', 'and');
   if (!bad.length) {
-    const parts = list.map(snapOkPhrase);
-    return parts.length === 2 ? `${parts[0]} y ${parts[1]}.` : `${parts.slice(0, -1).join(', ')} y ${parts[parts.length - 1]}.`;
+    const parts = list.map((r) => snapOkPhrase(r, deps));
+    return parts.length === 2 ? `${parts[0]} ${and} ${parts[1]}.` : `${parts.slice(0, -1).join(', ')} ${and} ${parts[parts.length - 1]}.`;
   }
   if (ok.length) {
-    const okPart = ok.map(snapOkPhrase).join(' y ');
+    const okPart = ok.map((r) => snapOkPhrase(r, deps)).join(` ${and} `);
     const badPart = bad.map((r) => String(r.line || '').replace(/\.$/, '')).filter(Boolean)
       .map((s, i) => (i === 0 ? s.replace(/^No /, 'no ') : s)).join('; ');
-    return `${okPart}, pero ${badPart}.`;
+    return `${okPart}, ${L(deps, 'pero', 'but')} ${badPart}.`;
   }
-  return list.map((r) => r.line || `No pude mover la ventana de ${r.app || 'esa app'}.`).join(' ');
+  return list.map((r) => r.line || miss(r.app || L(deps, 'esa app', 'that app'))).join(' ');
 }
 
 function windowAction(app, process, position) {
@@ -557,30 +491,31 @@ function windowAction(app, process, position) {
 
 async function startSnip(deps = {}) {
   const open = deps.openExternal;
-  if (typeof open !== 'function') return fail('No pude abrir el recorte.');
+  if (typeof open !== 'function') return fail(L(deps, 'No pude abrir el recorte.', "I couldn't open the snip tool."));
   try {
     await open('ms-screenclip:');
     return { ok: true };
   } catch {
-    return fail('No pude abrir el recorte.');
+    return fail(L(deps, 'No pude abrir el recorte.', "I couldn't open the snip tool."));
   }
 }
 
 async function snapOne(snap, deps = {}) {
-  const name = snap.app || 'esa app';
+  const name = snap.app || L(deps, 'esa app', 'that app');
   const proc = sanitizeProcess(snap.process);
   const pos = parseWindowPosition(snap.position);
-  if (!proc || !pos) return fail(`No pude mover la ventana de ${name}.`);
+  const stuck = L(deps, `No pude mover la ventana de ${name}.`, `I couldn't move ${name}'s window.`);
+  if (!proc || !pos) return fail(stuck);
   const cmd = buildSnapCommand(proc, pos);
-  if (!cmd) return fail(`No pude mover la ventana de ${name}.`);
+  if (!cmd) return fail(stuck);
   const ps = deps.powershell || powershell;
   try {
     const out = await ps(cmd);
-    if (String(out || '').includes('MISSING')) return fail(`No veo ${name} abierta`);
-    if (!String(out || '').includes('OK')) return fail(`No pude mover la ventana de ${name}.`);
+    if (String(out || '').includes('MISSING')) return fail(L(deps, `No veo ${name} abierta`, `I don't see ${name} open`));
+    if (!String(out || '').includes('OK')) return fail(stuck);
     return { ok: true, app: name, process: proc, position: pos };
   } catch {
-    return fail(`No pude mover la ventana de ${name}.`);
+    return fail(stuck);
   }
 }
 
@@ -592,18 +527,18 @@ async function snapWindows(action, deps = {}) {
     let position = action?.position;
     if (!process || !position) {
       const parsed = parseWindowValue(action?.value);
-      if (!parsed) return fail('Esa acción de ventana no está permitida.');
+      if (!parsed) return fail(L(deps, 'Esa acción de ventana no está permitida.', "That window action isn't allowed."));
       app = app || parsed.app;
       position = position || parsed.position;
     }
     if (!process && app) {
       const hit = resolveAppProcess(app, deps.apps);
-      if (!hit) return fail(`No veo ${app} abierta`);
+      if (!hit) return fail(L(deps, `No veo ${app} abierta`, `I don't see ${app} open`));
       process = hit.process;
       app = hit.app;
     }
     const one = windowAction(app, process, position);
-    if (!one) return fail('Esa acción de ventana no está permitida.');
+    if (!one) return fail(L(deps, 'Esa acción de ventana no está permitida.', "That window action isn't allowed."));
     snaps = [one];
   }
   // Run every snap first; one combined reply (ok+ok / ok+fail), never speak mid-batch.
@@ -617,7 +552,7 @@ async function snapWindows(action, deps = {}) {
       process: got.process || snap.process,
     });
   }
-  const line = combineWindowResults(results);
+  const line = combineWindowResults(results, deps);
   return { ok: results.every((r) => r.ok), line, results, snaps };
 }
 
@@ -634,7 +569,7 @@ function formatFileHits(hits, lang) {
 
 async function selectInExplorer(filePath, deps = {}) {
   const full = validateUserFilePath(filePath);
-  if (!full) return fail('No pude abrir esa carpeta.');
+  if (!full) return fail(L(deps, 'No pude abrir esa carpeta.', "I couldn't open that folder."));
   const run = deps.execFile || execFile;
   await new Promise((resolve) => {
     run('explorer.exe', [`/select,${full}`], { windowsHide: true }, () => resolve());
@@ -651,18 +586,18 @@ async function runFiles(action, deps = {}) {
     if (!hit) return fail('No tengo una lista reciente; buscá de nuevo.');
     const sel = await selectInExplorer(hit.path, deps);
     if (!sel.ok) return sel;
-    return { ok: true, line: `Ahí está: ${hit.name}`, pick: n, hit };
+    return { ok: true, line: L(deps, `Ahí está: ${hit.name}`, `Here it is: ${hit.name}`), pick: n, hit };
   }
 
   const parsed = parseFilesValue(value)
     || (action?.fileKind && action?.words
       ? { kind: action.fileKind, words: sanitizeWords(action.words), value }
       : null);
-  if (!parsed?.kind || !parsed.words) return fail('Esa búsqueda de archivos no está permitida.');
+  if (!parsed?.kind || !parsed.words) return fail(L(deps, 'Esa búsqueda de archivos no está permitida.', "That file search isn't allowed."));
   const exts = FILE_EXTS[parsed.kind];
-  if (!exts) return fail('Esa búsqueda de archivos no está permitida.');
+  if (!exts) return fail(L(deps, 'Esa búsqueda de archivos no está permitida.', "That file search isn't allowed."));
   const cmd = buildFindCommand(exts);
-  if (!cmd) return fail('No pude buscar archivos.');
+  if (!cmd) return fail(L(deps, 'No pude buscar archivos.', "I couldn't search for files."));
   const ps = deps.powershell || powershell;
   let rows = [];
   try {
@@ -670,7 +605,7 @@ async function runFiles(action, deps = {}) {
     const parsedJson = JSON.parse(out || '[]');
     rows = Array.isArray(parsedJson) ? parsedJson : (parsedJson ? [parsedJson] : []);
   } catch {
-    return fail('No pude buscar archivos.');
+    return fail(L(deps, 'No pude buscar archivos.', "I couldn't search for files."));
   }
   const hits = rows
     .filter((r) => r && r.name && r.path && nameMatchesWords(r.name, parsed.words))
@@ -685,14 +620,19 @@ async function runFiles(action, deps = {}) {
     .slice(0, FIND_TOP);
   lastFileHits = hits;
   if (!hits.length) {
-    return { ok: true, line: 'No encontré nada con eso en tus carpetas.', hits: [] };
+    return { ok: true, line: L(deps, 'No encontré nada con eso en tus carpetas.', "I didn't find anything like that in your folders."), hits: [] };
   }
   if (hits.length === 1) {
     const sel = await selectInExplorer(hits[0].path, deps);
-    if (!sel.ok) return { ok: false, line: `No pude abrir la carpeta de ${hits[0].name}.`, hits };
-    return { ok: true, line: `Ahí está: ${hits[0].name}`, hits };
+    if (!sel.ok) return { ok: false, line: L(deps, `No pude abrir la carpeta de ${hits[0].name}.`, `I couldn't open the folder for ${hits[0].name}.`), hits };
+    return { ok: true, line: L(deps, `Ahí está: ${hits[0].name}`, `Here it is: ${hits[0].name}`), hits };
   }
-  const line = `Encontré ${hits.length}:\n${formatFileHits(hits, deps.lang)}\nDecí «abrí el primero» (o segundo…) para abrir la carpeta.`;
+  const hitsText = formatFileHits(hits, deps.lang);
+  const line = L(
+    deps,
+    `Encontré ${hits.length}:\n${hitsText}\nDecí «abrí el primero» (o segundo…) para abrir la carpeta.`,
+    `Found ${hits.length}:\n${hitsText}\nSay "open the first" (or the second…) to open the folder.`,
+  );
   return { ok: true, line, hits };
 }
 
@@ -829,11 +769,11 @@ async function run(action, deps = {}) {
   const kind = String(action?.kind || '').toLowerCase();
   const value = String(action?.value || '').trim();
   const platform = deps.platform || process.platform;
-  if (platform !== 'win32') return fail('Eso solo funciona en Windows.');
+  if (platform !== 'win32') return fail(L(deps, 'Eso solo funciona en Windows.', 'That only works on Windows.'));
   if (kind === 'snip' || (kind === 'pc' && value.toLowerCase() === 'snip')) return startSnip(deps);
   if (kind === 'window') return snapWindows(action, deps);
   if (kind === 'files') return runFiles(action, deps);
-  if (!allowed(kind, value)) return fail('Esa acción de PC no está permitida.');
+  if (!allowed(kind, value)) return fail(L(deps, 'Esa acción de PC no está permitida.', "That PC action isn't allowed."));
   if (kind === 'volume') return setVolume(value, deps);
   if (kind === 'settings') return openSettings(value, deps);
   if (kind === 'theme') return setTheme(value, deps);
@@ -841,7 +781,7 @@ async function run(action, deps = {}) {
     const got = await info(value, deps);
     return { ok: true, line: got.line, info: value };
   }
-  return fail('Esa acción de PC no está permitida.');
+  return fail(L(deps, 'Esa acción de PC no está permitida.', "That PC action isn't allowed."));
 }
 
 /** User said recort/captur/snip — required before a reply [snip] may run. */

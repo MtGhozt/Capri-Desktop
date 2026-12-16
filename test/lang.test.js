@@ -71,6 +71,51 @@ test('system prompt speaks English or Spanish with the resolved lang', async () 
   }
 });
 
+test('lang=en system prompt uses the English persona, not the Spanish one', async () => {
+  const fs = require('node:fs');
+  const path = require('node:path');
+  const personaPath = path.join(__dirname, '..', 'src', 'main', 'defaults', 'persona.md');
+  const stub = stubFetch();
+  const llm = createLlm({
+    loadConfig: () => ({
+      lang: 'en',
+      llm: { provider: 'local', model: 'm', localModel: 'm', baseUrl: 'http://127.0.0.1:9/v1' },
+    }),
+    personaPath,
+    memoryPath: 'nope',
+    localInstalled: () => true,
+    ensureLocal: async () => {},
+  });
+  try {
+    assert.match(llm.personaText(), /two seconds of drama/);
+    assert.doesNotMatch(llm.personaText(), /Mae esperá|voseo|jajaja|sos mi humano/);
+    await llm.chat({ user: 'hi', onToken() {}, onDone() {}, onError() {} });
+    const prompt = stub.bodies.at(-1).messages[0].content;
+    assert.match(prompt, /Always speak English/);
+    assert.match(prompt, /two seconds of drama/);
+    assert.doesNotMatch(prompt, /Mae esperá|voseo|jajaja|sos mi humano|Escuchá,/);
+    const es = createLlm({ loadConfig: () => ({ lang: 'es' }), personaPath });
+    assert.match(es.personaText(), /voseo/);
+    assert.match(es.personaText(), /Mae esperá/);
+  } finally {
+    stub.restore();
+  }
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'capri-persona-en-'));
+  const file = path.join(dir, 'persona.md');
+  fs.writeFileSync(file, 'SPANISH PERSONA v1', 'utf8');
+  fs.writeFileSync(path.join(dir, 'persona-en.md'), 'ENGLISH PERSONA v1', 'utf8');
+  let lang = 'en';
+  const live = createLlm({ loadConfig: () => ({ lang }), personaPath: file });
+  assert.match(live.personaText(), /^ENGLISH PERSONA v1$/);
+  fs.writeFileSync(path.join(dir, 'persona-en.md'), 'ENGLISH PERSONA v2', 'utf8');
+  assert.match(live.personaText(), /^ENGLISH PERSONA v1$/);
+  const re = live.reloadPersona();
+  assert.equal(re.ok, true);
+  assert.match(live.personaText(), /^ENGLISH PERSONA v2$/);
+  lang = 'es';
+  assert.match(live.reloadPersona() && live.personaText(), /^SPANISH PERSONA v1$/);
+});
+
 test('geocoding language follows resolved lang', async () => {
   let url = '';
   const weather = createWeather({

@@ -45,13 +45,23 @@ function parseQuickCommand(text) {
   return null;
 }
 
-// ---- formatting (Spanish, spoken) ----
+// ---- formatting (spoken; lang es unless the caller says en) ----
 
-const joinEs = (items) => (items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} y ${items[items.length - 1]}`);
+function tongue(lang) {
+  return (typeof lang === 'function' ? lang() : lang) === 'en' ? 'en' : 'es';
+}
 
-function formatBytes(n) {
+function joinList(items, lang = 'es') {
+  const conj = tongue(lang) === 'en' ? 'and' : 'y';
+  return items.length < 2 ? items.join('') : `${items.slice(0, -1).join(', ')} ${conj} ${items[items.length - 1]}`;
+}
+
+function formatBytes(n, lang = 'es') {
   const mb = Number(n) / (1024 * 1024);
-  if (mb >= 1024) return `${(mb / 1024).toFixed(1).replace('.', ',')} GB`;
+  if (mb >= 1024) {
+    const gb = (mb / 1024).toFixed(1);
+    return `${tongue(lang) === 'en' ? gb : gb.replace('.', ',')} GB`;
+  }
   return `${Math.max(0, Math.round(mb))} MB`;
 }
 
@@ -73,14 +83,25 @@ function aggregateProcesses(rows, cores = 1) {
 }
 
 /** Top 3 by CPU when something is really burning it (≥ 30%), else top 3 by RAM. */
-function formatTopProcesses(list) {
-  if (!list?.length) return 'No pude ver los procesos ahora.';
+function formatTopProcesses(list, lang = 'es') {
+  const en = tongue(lang) === 'en';
+  if (!list?.length) return en ? "I can't see the processes right now." : 'No pude ver los procesos ahora.';
   const byCpu = [...list].sort((a, b) => b.cpu - a.cpu).slice(0, 3);
   if (byCpu[0].cpu >= 30) {
-    return `Lo que más CPU gasta: ${joinEs(byCpu.map((p) => `${p.name} usa ${Math.round(p.cpu)}% de CPU`))}.`;
+    const bits = byCpu.map((p) => (en
+      ? `${p.name} is using ${Math.round(p.cpu)}% CPU`
+      : `${p.name} usa ${Math.round(p.cpu)}% de CPU`));
+    return en
+      ? `What's using the most CPU: ${joinList(bits, lang)}.`
+      : `Lo que más CPU gasta: ${joinList(bits, lang)}.`;
   }
   const top = list.slice(0, 3);
-  return `Lo que más RAM ocupa: ${joinEs(top.map((p) => `${p.name} usa ${formatBytes(p.ram)} de RAM`))}.`;
+  const bits = top.map((p) => (en
+    ? `${p.name} is using ${formatBytes(p.ram, lang)} of RAM`
+    : `${p.name} usa ${formatBytes(p.ram, lang)} de RAM`));
+  return en
+    ? `What's using the most RAM: ${joinList(bits, lang)}.`
+    : `Lo que más RAM ocupa: ${joinList(bits, lang)}.`;
 }
 
 /** probes: { adapter(), gateway() -> ip|null, ping(ip), dns(), https() } (each may be async).
@@ -103,24 +124,42 @@ async function diagnoseInternet(probes) {
 }
 
 const INTERNET_LINES = {
-  wifi: 'No hay conexión de red: revisá que el Wi-Fi o el cable estén conectados.',
-  router: 'Tengo red pero el router no responde: reinicialo o revisá el cable.',
-  dns: 'El router responde pero fallan los DNS: probá reiniciar el router o cambiar el DNS.',
-  web: 'Resuelvo nombres pero no llego a internet por HTTPS: puede ser tu proveedor o un firewall.',
-  ok: 'Todo anda bien: la red, el router, el DNS y la web responden.',
+  es: {
+    wifi: 'No hay conexión de red: revisá que el Wi-Fi o el cable estén conectados.',
+    router: 'Tengo red pero el router no responde: reinicialo o revisá el cable.',
+    dns: 'El router responde pero fallan los DNS: probá reiniciar el router o cambiar el DNS.',
+    web: 'Resuelvo nombres pero no llego a internet por HTTPS: puede ser tu proveedor o un firewall.',
+    ok: 'Todo anda bien: la red, el router, el DNS y la web responden.',
+  },
+  en: {
+    wifi: 'No network: check that Wi-Fi or the cable is connected.',
+    router: "I have a network but the router isn't answering: restart it or check the cable.",
+    dns: 'The router answers but DNS is failing: try restarting the router or changing DNS.',
+    web: "Names resolve but HTTPS doesn't reach the internet: it may be your provider or a firewall.",
+    ok: 'All good: the network, the router, DNS, and the web are answering.',
+  },
 };
-const internetLine = (state) => INTERNET_LINES[state] || INTERNET_LINES.ok;
+const internetLine = (state, lang = 'es') => {
+  const pack = INTERNET_LINES[tongue(lang)] || INTERNET_LINES.es;
+  return pack[state] || pack.ok;
+};
 
-function formatStartup(names) {
+function formatStartup(names, lang = 'es') {
+  const en = tongue(lang) === 'en';
   const list = [...new Set((names || []).map((s) => String(s).trim()).filter(Boolean))];
-  if (!list.length) return 'No encontré apps de inicio activas.';
+  if (!list.length) return en ? "I didn't find any startup apps turned on." : 'No encontré apps de inicio activas.';
   const shown = list.slice(0, 8);
-  const more = list.length > shown.length ? ` y ${list.length - shown.length} más` : '';
-  return `Al iniciar se abren ${list.length}: ${joinEs(shown)}${more}. ¿Abro la configuración de Apps de inicio?`;
+  const extra = list.length - shown.length;
+  const more = extra > 0 ? (en ? ` and ${extra} more` : ` y ${extra} más`) : '';
+  return en
+    ? `Startup opens ${list.length}: ${joinList(shown, lang)}${more}. Open Startup Apps settings?`
+    : `Al iniciar se abren ${list.length}: ${joinList(shown, lang)}${more}. ¿Abro la configuración de Apps de inicio?`;
 }
 
-function formatOffscreen(count) {
-  if (!count) return 'No hay ninguna ventana fuera de pantalla.';
+function formatOffscreen(count, lang = 'es') {
+  const en = tongue(lang) === 'en';
+  if (!count) return en ? 'No windows are off screen.' : 'No hay ninguna ventana fuera de pantalla.';
+  if (en) return count === 1 ? 'Done, I brought 1 window back.' : `Done, I brought ${count} windows back.`;
   return count === 1 ? 'Listo, traje 1 ventana de vuelta.' : `Listo, traje ${count} ventanas de vuelta.`;
 }
 
@@ -130,7 +169,11 @@ function nextBrightness(current, { mode, value }) {
   return Math.min(100, Math.max(0, Math.round(next)));
 }
 
-function formatCleanupAsk({ temp, bin }) {
+function formatCleanupAsk({ temp, bin }, lang = 'es') {
+  if (tongue(lang) === 'en') {
+    return `You have ${formatBytes(temp, lang)} in temp files and ${formatBytes(bin, lang)} in the recycle bin. `
+      + 'Delete the temp files and empty the recycle bin? I will not touch Documents, Desktop, or Downloads.';
+  }
   return `Tenés ${formatBytes(temp)} en temporales y ${formatBytes(bin)} en la papelera. `
     + '¿Borro los temporales y vacío la papelera? No toco Documentos, Escritorio ni Descargas.';
 }
@@ -149,10 +192,14 @@ function parseWingetList(out) {
   return names;
 }
 
-function formatWingetAsk(names) {
+function formatWingetAsk(names, lang = 'es') {
+  const en = tongue(lang) === 'en';
   const shown = names.slice(0, 5);
-  const more = names.length > shown.length ? ` y ${names.length - shown.length} más` : '';
-  return `Hay ${names.length} para actualizar: ${joinEs(shown)}${more}. ¿Las actualizo todas en una terminal visible?`;
+  const extra = names.length - shown.length;
+  const more = extra > 0 ? (en ? ` and ${extra} more` : ` y ${extra} más`) : '';
+  return en
+    ? `There are ${names.length} to update: ${joinList(shown, lang)}${more}. Update them all in a visible terminal?`
+    : `Hay ${names.length} para actualizar: ${joinList(shown, lang)}${more}. ¿Las actualizo todas en una terminal visible?`;
 }
 
 // ---- flow ----
@@ -160,49 +207,56 @@ function formatWingetAsk(names) {
 // run: { processes, adapter, gateway, ping, dns, https, startup, offscreen, getBrightness,
 //        setBrightness, tempSizes, cleanTemp, wingetAvailable, wingetList, wingetUpgrade }
 // say(text) -> the announced line; openExternal(url); log(text)
-function createQuickFlow({ run, say, openExternal = () => {}, log = () => {}, confirm = createConfirm() }) {
+function createQuickFlow({ run, say, openExternal = () => {}, log = () => {}, confirm = createConfirm(), lang = 'es' }) {
   const reply = (text, ok = true) => ({ ok, line: say(text) });
+  const at = () => tongue(lang);
+  const line = (es, en) => (at() === 'en' ? en : es);
   const guard = async (what, fn) => {
     try { return await fn(); } catch (err) {
       log(`quick ${what} failed: ${err.message}`);
-      return reply('No pude hacer eso en la PC.', false);
+      return reply(line('No pude hacer eso en la PC.', "I couldn't do that on this PC."), false);
     }
   };
 
   const handlers = {
-    topProcesses: async () => reply(formatTopProcesses(aggregateProcesses(await run.processes(), run.cores))),
-    internet: async () => reply(internetLine(await diagnoseInternet(run))),
+    topProcesses: async () => reply(formatTopProcesses(aggregateProcesses(await run.processes(), run.cores), at())),
+    internet: async () => reply(internetLine(await diagnoseInternet(run), at())),
     startup: async () => {
       const names = await run.startup();
       confirm.ask({ type: 'startup' });
-      return reply(formatStartup(names));
+      return reply(formatStartup(names, at()));
     },
-    offscreen: async () => reply(formatOffscreen(await run.offscreen())),
+    offscreen: async () => reply(formatOffscreen(await run.offscreen(), at())),
     brightness: async (order) => {
       const current = await run.getBrightness();
       if (current == null) {
         openExternal(SETTINGS_URI.display);
-        return reply('No puedo controlar el brillo de este monitor; te abro la configuración de pantalla.', false);
+        return reply(line(
+          'No puedo controlar el brillo de este monitor; te abro la configuración de pantalla.',
+          "I can't control this monitor's brightness; opening display settings.",
+        ), false);
       }
       const level = nextBrightness(current, order);
       await run.setBrightness(level);
-      return reply(`Brillo al ${level}%.`);
+      return reply(line(`Brillo al ${level}%.`, `Brightness at ${level}%.`));
     },
     settings: async ({ page }) => {
       openExternal(SETTINGS_URI[page]);
-      return reply(page === 'bluetooth' ? 'Te abro Bluetooth.' : 'Te abro la salida de sonido.');
+      return reply(page === 'bluetooth'
+        ? line('Te abro Bluetooth.', 'Opening Bluetooth.')
+        : line('Te abro la salida de sonido.', 'Opening sound output.'));
     },
     cleanup: async () => {
       const sizes = await run.tempSizes();
       confirm.ask({ type: 'cleanup' });
-      return reply(formatCleanupAsk(sizes));
+      return reply(formatCleanupAsk(sizes, at()));
     },
     winget: async () => {
-      if (!await run.wingetAvailable()) return reply('No encuentro winget en esta PC.', false);
+      if (!await run.wingetAvailable()) return reply(line('No encuentro winget en esta PC.', "I can't find winget on this PC."), false);
       const names = parseWingetList(await run.wingetList());
-      if (!names.length) return reply('Tus apps ya están al día.');
+      if (!names.length) return reply(line('Tus apps ya están al día.', 'Your apps are already up to date.'));
       confirm.ask({ type: 'winget' });
-      return reply(formatWingetAsk(names));
+      return reply(formatWingetAsk(names, at()));
     },
   };
 
@@ -210,18 +264,21 @@ function createQuickFlow({ run, say, openExternal = () => {}, log = () => {}, co
   const confirmed = {
     startup: async () => {
       openExternal(SETTINGS_URI.startup);
-      return reply('Te abro Apps de inicio.');
+      return reply(line('Te abro Apps de inicio.', 'Opening Startup Apps.'));
     },
     cleanup: async () => {
       const before = await run.tempSizes();
       await run.cleanTemp();
       const after = await run.tempSizes();
       const freed = Math.max(0, before.temp + before.bin - after.temp - after.bin);
-      return reply(`Listo, liberé ${formatBytes(freed)}.`);
+      return reply(line(`Listo, liberé ${formatBytes(freed)}.`, `Done, I freed ${formatBytes(freed, 'en')}.`));
     },
     winget: async () => {
       await run.wingetUpgrade();
-      return reply('Abrí una terminal con la actualización; ahí ves el progreso.');
+      return reply(line(
+        'Abrí una terminal con la actualización; ahí ves el progreso.',
+        'I opened a terminal with the update; the progress is in there.',
+      ));
     },
   };
 
@@ -237,7 +294,7 @@ function createQuickFlow({ run, say, openExternal = () => {}, log = () => {}, co
       const got = confirm.take(text);
       if (!got) return null;
       if (got.kind === 'yes') return guard(got.action.type, () => confirmed[got.action.type]());
-      return got.explicit ? reply('Bueno, no hago nada.') : null;
+      return got.explicit ? reply(line('Bueno, no hago nada.', "Okay, I won't do anything.")) : null;
     },
   };
 }

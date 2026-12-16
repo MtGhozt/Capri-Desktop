@@ -8,6 +8,7 @@ const path = require('node:path');
 
 const NAMES = {
   persona: 'persona.md',
+  personaEn: 'persona-en.md',
   memory: 'memory.md',
 };
 
@@ -33,6 +34,7 @@ function ensureUserFile(userData, root, name) {
 function ensureUserFiles({ userData, root }) {
   return {
     persona: ensureUserFile(userData, root, 'persona'),
+    personaEn: ensureUserFile(userData, root, 'personaEn'),
     memory: ensureUserFile(userData, root, 'memory'),
   };
 }

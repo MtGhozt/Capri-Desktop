@@ -17,8 +17,19 @@ const WMO = {
   95: 'tormenta', 96: 'tormenta con granizo', 99: 'tormenta con granizo fuerte',
 };
 
-function weatherLabel(code) {
-  return WMO[Number(code)] || 'condiciones variables';
+const WMO_EN = {
+  0: 'clear', 1: 'mostly clear', 2: 'partly cloudy', 3: 'cloudy',
+  45: 'fog', 48: 'freezing fog',
+  51: 'light drizzle', 53: 'drizzle', 55: 'heavy drizzle',
+  61: 'light rain', 63: 'rain', 65: 'heavy rain',
+  71: 'light snow', 73: 'snow', 75: 'heavy snow',
+  80: 'light showers', 81: 'showers', 82: 'heavy showers',
+  95: 'thunderstorm', 96: 'thunderstorm with hail', 99: 'thunderstorm with heavy hail',
+};
+
+function weatherLabel(code, speech = 'es') {
+  const table = speech === 'en' ? WMO_EN : WMO;
+  return table[Number(code)] || (speech === 'en' ? 'mixed conditions' : 'condiciones variables');
 }
 
 function willRain(code, precipProb) {
@@ -33,13 +44,13 @@ function isWeatherOrHolidayQuestion(text) {
   const said = normalizeCommandText(text);
   if (!said) return false;
   // no bare \btiempo\b ("no tengo tiempo", "hace tiempo que…")
-  if (/\b(?:que\s+tiempo\s+hace|el\s+tiempo\s+(?:hoy|afuera|manana)|clima|temperatura|hace\s+frio|hace\s+calor|pronostico)\b/.test(said)) {
+  if (/\b(?:que\s+tiempo\s+hace|el\s+tiempo\s+(?:hoy|afuera|manana)|clima|temperatura|hace\s+frio|hace\s+calor|pronostico|weather|forecast|temperature)\b/.test(said)) {
     return true;
   }
-  if (/\b(?:va\s+a\s+llover|esta\s+lloviendo|lluvia)\b/.test(said)) return true;
+  if (/\b(?:va\s+a\s+llover|esta\s+lloviendo|lluvia|raining|gonna\s+rain|going\s+to\s+rain)\b/.test(said)) return true;
   if (/\bllueve\b/.test(said) && !/\bllueve\s+de\b/.test(said)) return true;
-  if (/\bllover\b/.test(said)) return true;
-  return /\b(?:feriado|feriados|holiday|festivo|festivos|dia\s+festivo)\b/.test(said);
+  if (/\bllover\b/.test(said) || /\brain\b/.test(said)) return true;
+  return /\b(?:feriado|feriados|holiday|holidays|festivo|festivos|dia\s+festivo)\b/.test(said);
 }
 
 function createWeather({
@@ -82,6 +93,10 @@ function createWeather({
 
   function speechLang() {
     return (typeof lang === 'function' ? lang() : lang) === 'en' ? 'en' : 'es';
+  }
+
+  function say(es, en) {
+    return speechLang() === 'en' ? en : es;
   }
 
   function geoUrl(place) {
@@ -199,14 +214,21 @@ function createWeather({
     if (!loc || !weather) return '';
     const where = [loc.name, loc.country].filter(Boolean).join(', ');
     const today = weather.days[0];
+    const label = weatherLabel(weather.currentCode, speechLang());
     const bits = [
-      `Clima en ${where}: ${Math.round(weather.currentTemp)}°C, ${weatherLabel(weather.currentCode)}`,
+      say(
+        `Clima en ${where}: ${Math.round(weather.currentTemp)}°C, ${label}`,
+        `Weather in ${where}: ${Math.round(weather.currentTemp)}°C, ${label}`,
+      ),
     ];
     if (today && Number.isFinite(today.precip)) {
-      bits.push(`hoy probabilidad de lluvia ${Math.round(today.precip)}%`);
+      const pct = Math.round(today.precip);
+      bits.push(say(`hoy probabilidad de lluvia ${pct}%`, `today rain chance ${pct}%`));
     }
     if (today && Number.isFinite(today.tmax) && Number.isFinite(today.tmin)) {
-      bits.push(`máx ${Math.round(today.tmax)}°C / mín ${Math.round(today.tmin)}°C`);
+      const high = Math.round(today.tmax);
+      const low = Math.round(today.tmin);
+      bits.push(say(`máx ${high}°C / mín ${low}°C`, `high ${high}°C / low ${low}°C`));
     }
     return `${bits.join('; ')}.`;
   }
@@ -227,7 +249,8 @@ function createWeather({
     const start = String(fromDate || '').slice(0, 10);
     const upcoming = list.filter((item) => !start || item.date >= start).slice(0, limit);
     if (!upcoming.length) return '';
-    return `Feriados próximos: ${upcoming.map((item) => `${spokenDate(item.date)} ${item.name}`).join('; ')}.`;
+    const names = upcoming.map((item) => `${spokenDate(item.date)} ${item.name}`).join('; ');
+    return say(`Feriados próximos: ${names}.`, `Upcoming holidays: ${names}.`);
   }
 
   async function contextSnippet({ place, timeZone, at = new Date(now()) } = {}) {
@@ -247,7 +270,10 @@ function createWeather({
     const merged = [...(days || []), ...(nextYear || [])];
     const holiday = formatHolidayLine(merged, { fromDate: localDay });
     if (holiday) parts.push(holiday);
-    parts.push('Usá solo estos datos de clima/feriados; si no están, no inventes. Respondé en carácter (Capri) con esos hechos, sin inventar.');
+    parts.push(say(
+      'Usá solo estos datos de clima/feriados; si no están, no inventes. Respondé en carácter (Capri) con esos hechos, sin inventar.',
+      'Use only these weather and holiday facts; if they are missing, do not invent them. Answer in character (Capri) with those facts.',
+    ));
     return parts.filter(Boolean).join(' ');
   }
 
@@ -257,13 +283,19 @@ function createWeather({
     if (!said || !isWeatherOrHolidayQuestion(said)) return null;
     const city = String(place || '').trim();
     if (!city) {
-      return 'Configurá una ciudad en Ajustes › Comportamiento (junto a la zona horaria) y te digo.';
+      return say(
+        'Configurá una ciudad en Ajustes › Comportamiento (junto a la zona horaria) y te digo.',
+        "Set a city in Settings › Behavior (next to the time zone) and I'll tell you.",
+      );
     }
-    const isHolidayQuestion = /\b(feriado|feriados|holiday|festivo|festivos|dia\s+festivo)\b/.test(said);
+    const isHolidayQuestion = /\b(feriado|feriados|holiday|holidays|festivo|festivos|dia\s+festivo)\b/.test(said);
 
     const packed = await loadForecast(city, timeZone);
     if (!packed?.weather) {
-      return 'Ahora no puedo consultar el clima; intentá de nuevo cuando haya red.';
+      return say(
+        'Ahora no puedo consultar el clima; intentá de nuevo cuando haya red.',
+        "I can't check the weather right now; try again when you're online.",
+      );
     }
     const { loc, weather } = packed;
     const localDay = new Intl.DateTimeFormat('en-CA', {
@@ -281,31 +313,33 @@ function createWeather({
       const nextYear = await loadHolidays(loc.countryCode, year + 1);
       const merged = [...(days || []), ...(nextYear || [])];
       if (!merged.length) {
-        return 'No pude consultar los feriados ahora.';
+        return say('No pude consultar los feriados ahora.', "I couldn't check the holidays right now.");
       }
-      const askTomorrow = /\bmanana\b/.test(said);
+      const askTomorrow = /\b(?:manana|tomorrow)\b/.test(said);
       const day = askTomorrow ? tomorrow : localDay;
       const hit = merged.find((item) => item.date === day);
-      if (/\b(hoy|manana)\b/.test(said) || askTomorrow) {
+      if (/\b(?:hoy|manana|today|tomorrow)\b/.test(said) || askTomorrow) {
+        const when = askTomorrow ? say('Mañana', 'Tomorrow') : say('Hoy', 'Today');
         return hit
-          ? `${askTomorrow ? 'Mañana' : 'Hoy'} es feriado: ${hit.name}.`
-          : `${askTomorrow ? 'Mañana' : 'Hoy'} no es feriado.`;
+          ? say(`${when} es feriado: ${hit.name}.`, `${when} is a holiday: ${hit.name}.`)
+          : say(`${when} no es feriado.`, `${when} is not a holiday.`);
       }
       const line = formatHolidayLine(merged, { fromDate: localDay, limit: 5 });
-      return line || 'No hay feriados próximos en la lista.';
+      return line || say('No hay feriados próximos en la lista.', 'No upcoming holidays on the list.');
     }
 
-    const askTomorrow = /\bmanana\b/.test(said);
+    const askTomorrow = /\b(?:manana|tomorrow)\b/.test(said);
     const day = weather.days.find((d) => d.date === (askTomorrow ? tomorrow : localDay)) || weather.days[askTomorrow ? 1 : 0];
     if (!day) return formatWeatherLine(loc, weather);
 
-    if (/\b(llueve|llover|lluvia|va\s+a\s+llover)\b/.test(said)) {
+    if (/\b(?:llueve|llover|lluvia|va\s+a\s+llover|rain|raining)\b/.test(said)) {
       const rain = willRain(day.code, day.precip);
-      const when = askTomorrow ? 'Mañana' : 'Hoy';
-      const prob = Number.isFinite(day.precip) ? ` (probabilidad ${Math.round(day.precip)}%)` : '';
+      const when = askTomorrow ? say('Mañana', 'Tomorrow') : say('Hoy', 'Today');
+      const pct = Number.isFinite(day.precip) ? Math.round(day.precip) : null;
+      const prob = pct == null ? '' : say(` (probabilidad ${pct}%)`, ` (chance ${pct}%)`);
       return rain
-        ? `${when} sí apunta a lluvia en ${loc.name}${prob}.`
-        : `${when} no parece que llueva en ${loc.name}${prob}.`;
+        ? say(`${when} sí apunta a lluvia en ${loc.name}${prob}.`, `${when} looks like rain in ${loc.name}${prob}.`)
+        : say(`${when} no parece que llueva en ${loc.name}${prob}.`, `${when} doesn't look like rain in ${loc.name}${prob}.`);
     }
 
     return formatWeatherLine(loc, weather);

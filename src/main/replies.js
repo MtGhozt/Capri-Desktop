@@ -28,6 +28,10 @@ function speechLang() {
   return resolveLang(config.load().lang, systemLanguages(app));
 }
 
+function say(es, en) {
+  return speechLang() === 'en' ? en : es;
+}
+
 function createReplies(deps) {
 
   const {
@@ -76,18 +80,18 @@ function createReplies(deps) {
       logEvent(voiceLogPath(), `[capri] pc ${tag} ${result?.ok ? 'ok' : `failed: ${result?.line || '?'}`}`);
       // window: always one combined line after every snap (partial fail still spoken)
       if (action.kind === 'window') {
-        const line = result?.line || 'No pude mover la ventana.';
+        const line = result?.line || say('No pude mover la ventana.', "I couldn't move the window.");
         announce(line, { chat, badge: 'PC' });
         return { ok: !!result?.ok };
       }
       if (!result?.ok) {
-        showLine(result?.line || 'No pude hacer eso en la PC.', { chat, badge: 'PC' });
+        showLine(result?.line || say('No pude hacer eso en la PC.', "I couldn't do that on this PC."), { chat, badge: 'PC' });
         return { ok: false };
       }
-      let line = 'Listo.';
-      if (action.kind === 'snip') line = 'Listo, recortá lo que quieras.';
+      let line = say('Listo.', 'Done.');
+      if (action.kind === 'snip') line = say('Listo, recortá lo que quieras.', 'Done — snip whatever you want.');
       else if (action.kind === 'files' && result.line) line = result.line;
-      else if (action.kind === 'theme') line = action.value === 'dark' ? 'Modo oscuro.' : 'Modo claro.';
+      else if (action.kind === 'theme') line = action.value === 'dark' ? say('Modo oscuro.', 'Dark mode.') : say('Modo claro.', 'Light mode.');
       else if (action.kind === 'volume' && (action.value === 'mute' || action.value === 'unmute')) {
         line = pickLine('musicaMute');
       } else if (action.kind === 'volume') {
@@ -97,7 +101,7 @@ function createReplies(deps) {
       return { ok: true };
     } catch (err) {
       logEvent(voiceLogPath(), `[capri] pc ${action.kind} failed: ${err.message}`);
-      showLine('No pude hacer eso en la PC.', { chat, badge: 'PC' });
+      showLine(say('No pude hacer eso en la PC.', "I couldn't do that on this PC."), { chat, badge: 'PC' });
       return { ok: false };
     }
   }

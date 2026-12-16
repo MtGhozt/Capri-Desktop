@@ -14,6 +14,8 @@ test('first run copies persona and memory defaults into userData', () => {
   assert.equal(first.persona.created, true);
   assert.equal(first.memory.created, true);
   assert.match(fs.readFileSync(first.persona.path, 'utf8'), /You are Capri/);
+  assert.equal(first.personaEn.created, true);
+  assert.match(fs.readFileSync(first.personaEn.path, 'utf8'), /two seconds of drama/);
   assert.match(fs.readFileSync(first.memory.path, 'utf8'), /Memoria de Capri/);
 
   fs.writeFileSync(first.persona.path, 'custom persona', 'utf8');

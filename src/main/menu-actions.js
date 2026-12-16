@@ -223,7 +223,10 @@ function createMenuActions(deps) {
         break;
       }
       case 'persona-open': {
-        const file = getUserFiles()?.persona?.path;
+        const files = getUserFiles();
+        const file = speechLang() === 'en'
+          ? (files?.personaEn?.path || files?.persona?.path)
+          : files?.persona?.path;
         if (file) shell.openPath(file);
         break;
       }

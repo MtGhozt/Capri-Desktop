@@ -278,6 +278,13 @@ test('combineWindowResults speaks once for ok+ok and ok+fail', () => {
     ]),
     'Discord a la izquierda, pero no veo Grok abierta.',
   );
+  assert.equal(
+    combineWindowResults([
+      { ok: true, app: 'Discord', position: 'left' },
+      { ok: true, app: 'Grok', position: 'right' },
+    ], { lang: 'en' }),
+    'Discord on the left and Grok on the right.',
+  );
 });
 
 test('buildSnapCommand only interpolates validated process + position', () => {

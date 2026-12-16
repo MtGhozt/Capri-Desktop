@@ -23,4 +23,11 @@ function withSpeechLang(cfg, preferred) {
   return { ...cfg, lang: resolveLang(cfg?.lang, preferred) };
 }
 
-module.exports = { resolveLang, systemLanguages, withSpeechLang };
+// English mode reads persona-en.md next to persona.md. Any other path stays put.
+function personaFile(personaPath, lang) {
+  if (lang !== 'en') return personaPath || '';
+  const raw = String(personaPath || '');
+  return /persona\.md$/i.test(raw) ? raw.replace(/persona\.md$/i, 'persona-en.md') : '';
+}
+
+module.exports = { resolveLang, systemLanguages, withSpeechLang, personaFile };

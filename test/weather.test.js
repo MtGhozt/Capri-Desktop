@@ -40,6 +40,38 @@ function mockFetch(map) {
   };
 }
 
+test('spoken weather is English when lang is en', async () => {
+  const weather = createWeather({
+    lang: () => 'en',
+    now: () => Date.parse('2026-11-08T18:00:00.000Z'),
+    fetchImpl: mockFetch([
+      ['geocoding-api.open-meteo.com', GEO],
+      ['api.open-meteo.com', FORECAST],
+      ['date.nager.at', HOLIDAYS],
+    ]),
+  });
+  const at = new Date('2026-11-08T18:00:00.000Z');
+  const rain = await weather.answerDirect('will it rain today?', {
+    place: 'Madrid', timeZone: 'Europe/Madrid', at,
+  });
+  assert.match(rain, /Today looks like rain in Madrid/);
+  assert.match(rain, /chance 80%/);
+  assert.doesNotMatch(rain, /lluvia|probabilidad|Clima/);
+  const holiday = await weather.answerDirect('is today a holiday?', {
+    place: 'Madrid', timeZone: 'Europe/Madrid', at,
+  });
+  assert.match(holiday, /Today is a holiday: Feriado de prueba/);
+  const snippet = await weather.contextSnippet({ place: 'Madrid', timeZone: 'Europe/Madrid', at });
+  assert.match(snippet, /Weather in Madrid/);
+  assert.match(snippet, /light rain/);
+  assert.match(snippet, /Upcoming holidays/);
+  assert.doesNotMatch(snippet, /Clima en|Feriados|no inventes/);
+  assert.match(
+    await weather.answerDirect('weather tomorrow', { place: '', timeZone: 'Europe/Madrid', at }),
+    /Set a city in Settings/,
+  );
+});
+
 test('WMO labels and rain heuristic', () => {
   assert.equal(weatherLabel(61), 'lluvia leve');
   assert.equal(willRain(61, 10), true);
