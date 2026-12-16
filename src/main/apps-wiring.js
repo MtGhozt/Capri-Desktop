@@ -10,7 +10,7 @@ const { app, dialog, shell } = require('electron');
 const config = require('./config');
 const { createAppFlow } = require('./app-flow');
 const { createAppActions, isProtected } = require('./app-actions');
-const { pickLine, fillLine } = require('./lines-es');
+const { pickLine, fillLine } = require('./lines');
 const appScan = require('./app-scan');
 const appHost = require('./app-host');
 const {

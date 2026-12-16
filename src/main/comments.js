@@ -4,7 +4,7 @@
 // window changes to music, a game, a video or code. A context change gets one chance and
 // nothing else until the global cooldown (the 15 minutes) has passed since her last line.
 
-const { pickLine } = require('./lines-es');
+const { pickLine } = require('./lines');
 
 const DEFAULT_MIN_MS = 15 * 60_000;
 const DEFAULT_MAX_MS = 40 * 60_000;

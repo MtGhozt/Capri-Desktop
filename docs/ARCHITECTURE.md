@@ -102,7 +102,8 @@ El estado mutable compartido está en `state.js`.
 | `reminders.js` | Temporizadores y recordatorios que sobreviven a un reinicio. |
 | `weather.js` | Clima (Open-Meteo) y festivos, sin claves. |
 | `whats-new.js` | La nota de "qué hay de nuevo" tras actualizar. |
-| `lines-es.js` | Las frases de los comandos directos. |
+| `lines.js` | `pickLine` / `fillLine` según `config.lang` (`lines-es.js` o `lines-en.js`). |
+| `lines-es.js` / `lines-en.js` | Pools de frases de comandos directos (mismas claves). |
 | `wake-phrase.js` | Variantes de la wake word que el sidecar reconoce. |
 | `gamepad-ptt.js` | Botón del mando como push-to-talk (lo sondea el renderer). |
 
