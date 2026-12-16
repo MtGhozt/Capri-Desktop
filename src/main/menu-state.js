@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const { app, screen } = require('electron');
 
 const config = require('./config');
-const { TRAY, LANGS } = require('./labels');
+const { TRAY } = require('./labels');
 const {
   PROVIDERS, providerOptions, isCloud, isAgent, defaultBaseUrl, BRAIN_GROUPS, FREE_KEY_LINKS, OWN_KEY_LINKS,
   supportsVision, provider, activeBrainIds,
@@ -76,7 +76,7 @@ function createMenuState(deps) {
     }
     return {
       labels,
-      langs: [['auto', t.auto], ...LANGS.map((code) => [code, TRAY[code].name])],
+      langs: [['auto', t.auto], ['es', TRAY.es.name], ['en', TRAY.en.name]],
       lang,
       langSetting: cfg.lang,
       folded: Boolean(extra.folded ?? state.overlayFolded),

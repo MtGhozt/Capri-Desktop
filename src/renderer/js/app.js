@@ -84,7 +84,7 @@ async function boot() {
   const panel = new Panel({
     panel: document.getElementById('panel'),
     ticker: document.getElementById('ticker'),
-    labels: LINES[config.lang] || LINES.fr,
+    labels: LINES[config.lang] || LINES.en,
   });
   const machine = new Machine('ONLINE');
   machine.dev = Boolean(config.dev);
@@ -357,7 +357,7 @@ async function boot() {
     if (cfg.scale !== capri.scale) capri.setScale(cfg.scale);
     if (cfg.lang !== brain.lang) {
       brain.lang = cfg.lang;
-      panel.labels = LINES[cfg.lang] || LINES.fr;
+      panel.labels = LINES[cfg.lang] || LINES.en;
       document.documentElement.lang = cfg.lang;
     }
   });

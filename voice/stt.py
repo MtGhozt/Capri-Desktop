@@ -17,6 +17,10 @@ from mic_capture import MIC_OPEN_FAIL_MSG, mic_input_log_detail, open_mic_with_r
 
 S = None  # bound to server/__main__ by S.py after import
 
+def whisper_language(cfg) -> str:
+    raw = str((cfg or {}).get("language") or "es").lower().replace("_", "-")
+    return "en" if raw.split("-")[0] == "en" else "es"
+
 
 def arm_whisper_boot(engine, delay_s: float) -> None:
     engine._whisper_boot_at = time.monotonic() + float(delay_s)
@@ -29,11 +33,7 @@ async def delayed_whisper_boot(engine, delay_s: float) -> None:
 
 
 def end_silence_ms(configured, speech_ms: float) -> float:
-    """Silence that closes a command listen (Ajustes › Oído: Corta / Normal / Larga).
-
-    A short utterance gets the shorter pause, so a clipped false start ends fast; a real
-    sentence lets you think for the configured pause.
-    """
+    """Shorter pause after a short utterance; otherwise the configured listen pause."""
     try:
         base = float(configured)
     except (TypeError, ValueError):
@@ -564,7 +564,7 @@ class SttMixin:
             raise RuntimeError(self._stt_error or "whisper model unavailable")
         segments, _info = whisper.transcribe(
             audio,
-            language="es",
+            language=whisper_language(self.cfg),
             task="transcribe",
             initial_prompt=S.STT_PROMPT,
             vad_filter=True,

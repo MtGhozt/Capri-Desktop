@@ -122,6 +122,7 @@ document.querySelector('#chat-max').addEventListener('click', () => host.chatMax
 document.querySelector('#chat-close').addEventListener('click', () => host.chatHide());
 
 host.getConfig().then((cfg) => {
+  document.documentElement.lang = cfg?.lang === 'en' ? 'en' : 'es';
   document.documentElement.dataset.theme = cfg?.ui?.theme === 'capri' ? 'capri' : 'cyberpunk';
 }).catch(() => {});
 

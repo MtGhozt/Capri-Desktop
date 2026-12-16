@@ -11,7 +11,8 @@ const {
 
 const config = require('./config');
 const state = require('./state');
-const { TRAY, LANGS } = require('./labels');
+const { TRAY } = require('./labels');
+const { resolveLang: resolveSpeechLang, systemLanguages, withSpeechLang } = require('./lang');
 const { createBridge } = require('./bridge');
 const { startWindowWatch } = require('./windows');
 const { createLlm } = require('./llm');
@@ -226,15 +227,9 @@ const menuGuard = createMenuGuard({
 
 let menuGuardTimer = 0;
 
-// 'auto' -> the first system language Capri speaks, English otherwise.
+// 'auto' (or any setting other than es|en) → Spanish only on a Spanish system.
 function resolveLang(setting) {
-  if (LANGS.includes(setting)) return setting;
-  const preferred = [...app.getPreferredSystemLanguages(), app.getSystemLocale(), app.getLocale()];
-  for (const tag of preferred) {
-    const base = String(tag || '').toLowerCase().split(/[-_]/)[0];
-    if (LANGS.includes(base)) return base;
-  }
-  return 'en';
+  return resolveSpeechLang(setting, systemLanguages(app));
 }
 
 // What the overlay gets: `lang` is the resolved one, `langSetting` what the user picked.
@@ -1068,9 +1063,9 @@ function main() {
     });
     if (config.load().lastSeenVersion !== app.getVersion()) config.save({ lastSeenVersion: app.getVersion() });
     userFiles = ensureUserFiles({ userData: app.getPath('userData'), root: ROOT });
-    weather = createWeather();
+    weather = createWeather({ lang: () => resolveLang(config.load().lang) });
     llm = createLlm({
-      loadConfig: () => config.load(),
+      loadConfig: () => withSpeechLang(config.load(), systemLanguages(app)),
       personaPath: userFiles.persona.path,
       memoryPath: userFiles.memory.path,
       apiKey: (id) => llmKey(id),
@@ -1139,7 +1134,7 @@ function main() {
     }
     voice = createVoice({
       root: ROOT,
-      loadConfig: () => config.load(),
+      loadConfig: () => withSpeechLang(config.load(), systemLanguages(app)),
       markNoticeShown: () => config.save({ voice: { noticeShown: true } }),
       onEvent: (event) => {
         const t = TRAY[resolveLang(config.load().lang)];

@@ -26,6 +26,12 @@ export function optimisticAct(app, id, value) {
     case 'skill': cfg.skills = { ...(cfg.skills || {}), [value?.key]: Boolean(value?.on) }; return true;
     case 'app-fx': cfg.fx = { ...(cfg.fx || {}), apps: Boolean(value) }; return true;
     case 'scanlines': cfg.fx = { ...(cfg.fx || {}), scanlines: Boolean(value) }; return true;
+    case 'lang': {
+      const picked = value === 'es' || value === 'en' ? value : 'auto';
+      app.lastState.langSetting = picked;
+      if (picked !== 'auto') app.lastState.lang = picked;
+      return true;
+    }
     case 'time-zone': cfg.timeZone = value; return true;
     case 'time-format': cfg.timeFormat = value === '12h' ? '12h' : '24h'; return true;
     case 'weather-place': cfg.weatherPlace = value; return true;
@@ -49,7 +55,7 @@ export async function act(app, id, value) {
     || id === 'desktop-shortcut'
     || id === 'greetings' || id === 'unlock-greeting' || id === 'caresses' || id === 'music-dance'
     || id === 'skill' || id === 'app-fx' || id === 'scanlines' || id === 'game-list'
-    || id === 'time-zone' || id === 'time-format' || id === 'weather-place' || id === 'reminder-update' || id === 'reminder-delete';
+    || id === 'time-zone' || id === 'time-format' || id === 'weather-place' || id === 'lang' || id === 'reminder-update' || id === 'reminder-delete';
   if (keep && app.open && optimisticAct(app, id, value)) {
     app.render(app.lastState);
   }

@@ -489,7 +489,7 @@ function createMenuActions(deps) {
       case 'theme':
         updateConfig({ ui: { theme: value === 'capri' ? 'capri' : 'cyberpunk' } });
         break;
-      case 'lang': updateConfig({ lang: value }); break;
+      case 'lang': updateConfig({ lang: value === 'en' || value === 'es' ? value : 'auto' }); break;
       default: return NOT_MINE;
     }
   }

@@ -10,6 +10,7 @@ const SKILL_ROWS = [
 export function render(menu, state, ctx) {
   const { cfg } = state;
   const { section, action, toggle, selector, body, build } = ctx;
+  document.documentElement.lang = state.lang === 'en' ? 'en' : 'es';
 
   // CLIPS (lives under Comportamiento: no separate sidebar tab)
   section('CLIPS', 'behavior');
@@ -29,6 +30,17 @@ export function render(menu, state, ctx) {
 
   // COMPORTAMIENTO
   section('COMPORTAMIENTO', 'behavior');
+  const langSetting = state.langSetting === 'es' || state.langSetting === 'en' ? state.langSetting : 'auto';
+  selector(state.labels?.lang || 'Idioma', {
+    setting: 'behavior',
+    options: [
+      { id: 'auto', label: 'Auto' },
+      { id: 'es', label: 'Español' },
+      { id: 'en', label: 'English' },
+    ],
+    current: langSetting,
+    onChange: (id) => menu.act('lang', id),
+  });
   const nameRow = build('div', 'appmenu__row appmenu__name-row');
   nameRow.dataset.setting = 'behavior';
   nameRow.append(build('span', 'appmenu__label', 'Tu nombre'));

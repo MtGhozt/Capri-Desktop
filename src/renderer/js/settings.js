@@ -101,6 +101,7 @@ window.addEventListener('capri-setup-hint', (event) => {
 });
 
 function applyState(state) {
+  document.documentElement.lang = state.lang === 'en' ? 'en' : 'es';
   document.documentElement.dataset.theme = state.cfg.theme;
   // Same about.version as Acerca de (menu:get → app.getVersion())
   const ver = String(state?.about?.version || '').replace(/^v/i, '').trim();

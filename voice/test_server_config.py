@@ -561,5 +561,23 @@ class LowVramWarningTests(unittest.TestCase):
         self.assertEqual(engine._speak_preview(long), long)
 
 
+class WhisperLanguageTests(unittest.TestCase):
+    def test_whisper_gets_en(self):
+        engine = server.Engine.__new__(server.Engine)
+        engine.cfg = {"language": "en"}
+        engine._stt_beam = 1
+        engine.ensure_stt = lambda *_a, **_k: None
+        seen = {}
+
+        class Whisper:
+            def transcribe(self, _audio, **kwargs):
+                seen.update(kwargs)
+                return [], None
+
+        engine._whisper = Whisper()
+        self.assertEqual(engine.transcribe(None), "")
+        self.assertEqual(seen.get("language"), "en")
+
+
 if __name__ == "__main__":
     unittest.main()

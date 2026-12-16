@@ -621,14 +621,13 @@ async function snapWindows(action, deps = {}) {
   return { ok: results.every((r) => r.ok), line, results, snaps };
 }
 
-function formatFileHits(hits) {
+function formatFileHits(hits, lang) {
   const path = require('node:path');
+  const locale = lang === 'en' ? 'en' : 'es';
   return hits.map((h, i) => {
     const folder = path.win32.basename(h.dir || '') || h.dir || '?';
     let when = '?';
-    try {
-      when = new Date(h.mtime).toLocaleDateString('es-AR');
-    } catch { /* keep ? */ }
+    try { when = new Date(h.mtime).toLocaleDateString(locale); } catch { /* keep ? */ }
     return `${i + 1}. ${h.name} — ${folder} — ${when}`;
   }).join('\n');
 }
@@ -693,7 +692,7 @@ async function runFiles(action, deps = {}) {
     if (!sel.ok) return { ok: false, line: `No pude abrir la carpeta de ${hits[0].name}.`, hits };
     return { ok: true, line: `Ahí está: ${hits[0].name}`, hits };
   }
-  const line = `Encontré ${hits.length}:\n${formatFileHits(hits)}\nDecí «abrí el primero» (o segundo…) para abrir la carpeta.`;
+  const line = `Encontré ${hits.length}:\n${formatFileHits(hits, deps.lang)}\nDecí «abrí el primero» (o segundo…) para abrir la carpeta.`;
   return { ok: true, line, hits };
 }
 

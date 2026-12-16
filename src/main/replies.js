@@ -22,6 +22,11 @@ const {
   formatWhen, normalizeTimeFormat, resolveFireAt, durationText, parseMoveTarget, findMatches, calendarUrl,
 } = require('./reminders');
 const { isWeatherOrHolidayQuestion } = require('./weather');
+const { resolveLang, systemLanguages } = require('./lang');
+
+function speechLang() {
+  return resolveLang(config.load().lang, systemLanguages(app));
+}
 
 function createReplies(deps) {
 
@@ -65,6 +70,7 @@ function createReplies(deps) {
       const result = await pcActions.run(action, {
         openExternal: (url) => shell.openExternal(url),
         apps: allApps(),
+        lang: speechLang(),
       });
       const tag = `${action.kind}:${action.value || ''}`;
       logEvent(voiceLogPath(), `[capri] pc ${tag} ${result?.ok ? 'ok' : `failed: ${result?.line || '?'}`}`);
@@ -211,7 +217,7 @@ function createReplies(deps) {
       if (kind === 'volume' || kind === 'settings' || kind === 'theme' || kind === 'snip' || kind === 'window' || kind === 'files') {
         const result = await pcActions.run(
           (kind === 'window' || kind === 'files') ? action : { kind, value },
-          { openExternal: (url) => shell.openExternal(url), apps: allApps() },
+          { openExternal: (url) => shell.openExternal(url), apps: allApps(), lang: speechLang() },
         );
         logEvent(
           voiceLogPath(),

@@ -29,7 +29,7 @@ export class Brain {
   }
 
   get t() {
-    return LINES[this.lang] || LINES.fr;
+    return LINES[this.lang] || LINES.en;
   }
 
   session(evt) {

@@ -12,7 +12,7 @@ const DEFAULTS = {
   lastSeenVersion: '', // version whose "what's new" lines were already shown; '' = fresh install
   muted: false,
   volume: 0.7,
-  lang: 'es',        // overlay + Capri's spoken replies; 'auto' follows the system language
+  lang: 'auto',      // 'auto' | 'es' | 'en'. auto: Spanish on a Spanish system, English otherwise
   timeZone: '',      // '' = automatic (this PC's zone); an IANA name such as 'Europe/Madrid' overrides it
   timeFormat: '24h', // '24h' | '12h' — reminder / spoken clocks in Ajustes › Comportamiento
   weatherPlace: '',  // optional "City, Country" for Open-Meteo + Nager.Date holidays; '' = off
@@ -331,11 +331,6 @@ function load() {
     clips: { ...DEFAULTS.clips, ...(saved.clips || {}) },
   };
   let dirty = false;
-  // Older installs defaulted to English; Capri now speaks Spanish.
-  if (cache.lang === 'en') {
-    cache.lang = 'es';
-    dirty = true;
-  }
   // 0.3.0: gaming.mode 'auto' → 'quiet' (No molestar); keep 'off' / 'comment'.
   if (cache.gaming?.mode === 'auto') {
     cache.gaming.mode = 'quiet';

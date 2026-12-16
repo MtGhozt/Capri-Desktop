@@ -46,6 +46,7 @@ function createWeather({
   fetchImpl = fetch,
   now = () => Date.now(),
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  lang = () => 'es',
 } = {}) {
   let geo = null; // { key, at, value }
   let forecast = null; // { key, at, value }
@@ -79,14 +80,20 @@ function createWeather({
     };
   }
 
-  async function geocode(place) {
-    const key = String(place || '').trim().toLowerCase();
-    if (!key) return null;
-    if (geo && geo.key === key && now() - geo.at < WEATHER_TTL_MS) return geo.value;
+  function speechLang() {
+    return (typeof lang === 'function' ? lang() : lang) === 'en' ? 'en' : 'es';
+  }
+
+  function geoUrl(place) {
     const q = encodeURIComponent(String(place).trim());
-    const result = await getJson(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${q}&count=1&language=es&format=json`,
-    );
+    return `https://geocoding-api.open-meteo.com/v1/search?name=${q}&count=1&language=${speechLang()}&format=json`;
+  }
+
+  async function geocode(place) {
+    const key = `${speechLang()}:${String(place || '').trim().toLowerCase()}`;
+    if (key === `${speechLang()}:`) return null;
+    if (geo && geo.key === key && now() - geo.at < WEATHER_TTL_MS) return geo.value;
+    const result = await getJson(geoUrl(place));
     if (result.offline) return null; // do not cache: retry when the net comes back
     const hit = result.data?.results?.[0];
     if (!hit || !Number.isFinite(hit.latitude) || !Number.isFinite(hit.longitude)) {
@@ -102,7 +109,7 @@ function createWeather({
   async function resolvePlace(place) {
     const raw = String(place || '').trim();
     if (!raw) return { ok: true, label: '' };
-    const key = raw.toLowerCase();
+    const key = `${speechLang()}:${raw.toLowerCase()}`;
     if (geo && geo.key === key && now() - geo.at < WEATHER_TTL_MS) {
       if (geo.value) {
         return {
@@ -113,10 +120,7 @@ function createWeather({
       }
       return { notFound: true };
     }
-    const q = encodeURIComponent(raw);
-    const result = await getJson(
-      `https://geocoding-api.open-meteo.com/v1/search?name=${q}&count=1&language=es&format=json`,
-    );
+    const result = await getJson(geoUrl(raw));
     if (result.offline) return { offline: true };
     const hit = result.data?.results?.[0];
     if (!hit || !Number.isFinite(hit.latitude) || !Number.isFinite(hit.longitude)) {
@@ -207,12 +211,23 @@ function createWeather({
     return `${bits.join('; ')}.`;
   }
 
+  function spokenDate(iso) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
+    if (!m) return String(iso || '');
+    try {
+      return new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, Number(m[3])))
+        .toLocaleDateString(speechLang(), { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' });
+    } catch {
+      return m[0];
+    }
+  }
+
   function formatHolidayLine(list, { fromDate, limit = 3 } = {}) {
     if (!Array.isArray(list) || !list.length) return '';
     const start = String(fromDate || '').slice(0, 10);
     const upcoming = list.filter((item) => !start || item.date >= start).slice(0, limit);
     if (!upcoming.length) return '';
-    return `Feriados próximos: ${upcoming.map((item) => `${item.date} ${item.name}`).join('; ')}.`;
+    return `Feriados próximos: ${upcoming.map((item) => `${spokenDate(item.date)} ${item.name}`).join('; ')}.`;
   }
 
   async function contextSnippet({ place, timeZone, at = new Date(now()) } = {}) {

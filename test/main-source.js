@@ -12,7 +12,7 @@ const MODULES = [
   'game-window.js', 'ipc-overlay.js', 'ipc-settings.js', 'ipc-voice.js', 'ipc-misc.js',
   'menu-state.js', 'replies.js', 'turn.js', 'music-wiring.js', 'menu-actions.js', 'apps-wiring.js',
   'screen-capture.js', 'chat-settings.js', 'voice-wiring.js', 'offers.js', 'overlay-window.js',
-  'shortcuts.js', 'tray.js', 'state.js', 'main.js',
+  'shortcuts.js', 'tray.js', 'state.js', 'lang.js', 'main.js',
 ];
 
 module.exports = MODULES

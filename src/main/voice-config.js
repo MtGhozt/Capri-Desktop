@@ -26,6 +26,8 @@ function sidecarConfig(cfg, state = {}) {
     // With a cloud provider no local model is ever loaded, so the sidecar must not keep VRAM free
     // for Gemma: it was skipping OmniVoice (her real voice) and answering in Kokoro's instead.
     localLlm: !isCloud(cfg?.llm?.provider),
+    // Resolved speech lang (es|en) wins over the legacy voice.language field.
+    language: cfg?.lang === 'en' ? 'en' : 'es',
   };
 }
 

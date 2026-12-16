@@ -45,26 +45,38 @@ function activeBrain(cfg) {
     : String(cfg.llm?.provider || 'local');
 }
 
-function temporalContext({ now = new Date(), lastTalkAt = null, timeZone = '', extras = '' } = {}) {
+function temporalContext({ now = new Date(), lastTalkAt = null, timeZone = '', extras = '', lang = 'es' } = {}) {
+  const en = lang === 'en';
   const zone = resolveTimeZone(timeZone);
-  const parts = new Intl.DateTimeFormat('es-CR', {
+  const parts = new Intl.DateTimeFormat(en ? 'en-US' : 'es-CR', {
     timeZone: zone, weekday: 'long', year: 'numeric', month: 'long', day: 'numeric',
     hour: '2-digit', minute: '2-digit', hour12: false,
   }).formatToParts(now);
   const get = (type) => parts.find((p) => p.type === type)?.value || '';
   const hour = Number(get('hour'));
-  const period = hour < 6 ? 'madrugada' : hour < 12 ? 'mañana' : hour < 19 ? 'tarde' : 'noche';
-  let elapsed = 'sin conversación previa en esta sesión (no menciones fecha ni hora salvo que él lo pida o importe)';
+  const period = en
+    ? (hour < 6 ? 'early morning' : hour < 12 ? 'morning' : hour < 19 ? 'afternoon' : 'night')
+    : (hour < 6 ? 'madrugada' : hour < 12 ? 'mañana' : hour < 19 ? 'tarde' : 'noche');
+  let elapsed = en
+    ? 'no earlier conversation this session (do not mention the date or time unless he asks or it matters)'
+    : 'sin conversación previa en esta sesión (no menciones fecha ni hora salvo que él lo pida o importe)';
   if (Number.isFinite(lastTalkAt)) {
     const minutes = Math.max(0, Math.round((now.getTime() - lastTalkAt) / 60000));
-    if (minutes < 1) elapsed = 'hace menos de 1 minuto';
-    else if (minutes < 60) elapsed = `hace ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`;
-    else {
+    if (minutes < 1) elapsed = en ? 'less than 1 minute ago' : 'hace menos de 1 minuto';
+    else if (minutes < 60) {
+      elapsed = en
+        ? `${minutes} ${minutes === 1 ? 'minute' : 'minutes'} ago`
+        : `hace ${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`;
+    } else {
       const hours = Math.round(minutes / 60);
-      elapsed = `hace ${hours} ${hours === 1 ? 'hora' : 'horas'}`;
+      elapsed = en
+        ? `${hours} ${hours === 1 ? 'hour' : 'hours'} ago`
+        : `hace ${hours} ${hours === 1 ? 'hora' : 'horas'}`;
     }
   }
-  const base = `Hora local: ${get('weekday')}, ${get('month')} ${get('day')} de ${get('year')} a las ${get('hour')}:${get('minute')} (${zone}). Momento del día: ${period}. Última conversación: ${elapsed}.`;
+  const base = en
+    ? `Local time: ${get('weekday')}, ${get('month')} ${get('day')}, ${get('year')} at ${get('hour')}:${get('minute')} (${zone}). Time of day: ${period}. Last conversation: ${elapsed}.`
+    : `Hora local: ${get('weekday')}, ${get('month')} ${get('day')} de ${get('year')} a las ${get('hour')}:${get('minute')} (${zone}). Momento del día: ${period}. Última conversación: ${elapsed}.`;
   const extra = String(extras || '').trim();
   return extra ? `${base} ${extra}` : base;
 }
@@ -144,22 +156,48 @@ function createLlm({
 
   function systemPrompt(cfg, cloud, id = activeBrain(cfg), src) {
     const base = personaText();
-    const lang = String(cfg.lang || 'es');
+    const lang = cfg.lang === 'en' ? 'en' : 'es';
     const when = temporalContext({
-      now: now(), lastTalkAt, timeZone: cfg.timeZone, extras: turnExtras,
+      now: now(), lastTalkAt, timeZone: cfg.timeZone, extras: turnExtras, lang,
     });
-    const parts = [`${base}\n\nLanguage setting: ${lang}. Always speak Spanish. ${when} Si pregunta la hora o la fecha, usa esos datos. Si hay clima o feriados arriba, usalos; si no, no inventes.`];
-    const model = isAgent(id) ? '' : ` (modelo ${modelFor(cfg, id)})`;
-    parts.push(`Tu cerebro ahora es ${provider(id).label}${model}. Si te preguntan qué modelo o IA sos, decí eso; seguís siendo Capri, nunca otra IA ni otra empresa.`);
+    const model = isAgent(id) ? '' : ` (${lang === 'en' ? 'model' : 'modelo'} ${modelFor(cfg, id)})`;
+    const brain = `${provider(id).label}${model}`;
+    const parts = [];
+    if (lang === 'en') {
+      parts.push(`${base}\n\nLanguage setting: en. Always speak English. ${when} If they ask the time or the date, use that data. If weather or holidays are above, use them; if not, do not invent them.`);
+      parts.push(`Your brain right now is ${brain}. If they ask what model or AI you are, say that; you are still Capri, never another AI or another company.`);
+    } else {
+      parts.push(`${base}\n\nLanguage setting: es. Always speak Spanish. ${when} Si pregunta la hora o la fecha, usa esos datos. Si hay clima o feriados arriba, usalos; si no, no inventes.`);
+      parts.push(`Tu cerebro ahora es ${brain}. Si te preguntan qué modelo o IA sos, decí eso; seguís siendo Capri, nunca otra IA ni otra empresa.`);
+    }
     const notes = memoryText();
-    if (notes) parts.push(`Notas fijas sobre el usuario (memory.md):\n${notes}`);
+    if (notes) {
+      parts.push(lang === 'en'
+        ? `Fixed notes about the user (memory.md):\n${notes}`
+        : `Notas fijas sobre el usuario (memory.md):\n${notes}`);
+    }
     const name = String(cfg.userName || '').trim();
-    if (name) parts.push(`El usuario se llama ${name}; llamalo así de vez en cuando, sin abusar.`);
-    parts.push('Si el mensaje es corto, ambiguo o parece dicho a otra persona, no inventes contexto: preguntá brevemente qué quiso decir o respondé algo neutro. Nunca supongas temas (código, juegos, etc.) que el usuario no mencionó en esta charla.');
+    if (name) {
+      parts.push(lang === 'en'
+        ? `The user's name is ${name}; use it now and then, without overdoing it.`
+        : `El usuario se llama ${name}; llamalo así de vez en cuando, sin abusar.`);
+    }
+    parts.push(lang === 'en'
+      ? 'If the message is short, ambiguous, or seems said to someone else, do not invent context: ask briefly what they meant or answer something neutral. Never assume topics (code, games, etc.) the user did not mention in this chat.'
+      : 'Si el mensaje es corto, ambiguo o parece dicho a otra persona, no inventes contexto: preguntá brevemente qué quiso decir o respondé algo neutro. Nunca supongas temas (código, juegos, etc.) que el usuario no mencionó en esta charla.');
     parts.push(actionTagHelp(cfg.skills));
+    if (lang === 'en') parts.push('The action-tag notes above may be in Spanish. Follow those tags exactly, and speak English to the user.');
     // her answer is shown in a terminal box and read out loud: markers would be spelled out
-    if (cloud) parts.push('Responde en texto plano, sin Markdown, sin asteriscos ni listas; frases cortas para ser leídas en voz alta. Nada de etiquetas de seguridad ni de tu razonamiento.');
-    if (src === 'window') parts.push(SIDE_CHAT_SYSTEM);
+    if (cloud) {
+      parts.push(lang === 'en'
+        ? 'Reply in plain text, no Markdown, no asterisks or lists; short sentences to be read aloud. No safety tags and none of your reasoning.'
+        : 'Responde en texto plano, sin Markdown, sin asteriscos ni listas; frases cortas para ser leídas en voz alta. Nada de etiquetas de seguridad ni de tu razonamiento.');
+    }
+    if (src === 'window') {
+      parts.push(lang === 'en'
+        ? 'In the side chat window: fulfill the whole request (code, steps, or a concrete answer). Capri\'s attitude only in one short line; do not stop at comments without delivering what was asked.'
+        : SIDE_CHAT_SYSTEM);
+    }
     // Screen images ride on the user turn (screen-look), not the system prompt.
     return parts.join('\n\n');
   }
