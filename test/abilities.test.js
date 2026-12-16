@@ -45,6 +45,10 @@ test('the summary is 4–6 short lines covering the main abilities', () => {
   assert.match(all, /PC|volumen|ventanas|archivos/i);
   assert.match(all, /busc/i);
   assert.match(all, /juegos|No molestar/i);
+  const english = abilitiesLines(undefined, 'en').join(' ');
+  assert.match(english, /reminders|Google Calendar/i);
+  assert.match(english, /Spotify/);
+  assert.doesNotMatch(english, /recordatorios|música|auriculares|buscame/i);
 });
 
 test('0.4.0: mentions diagnostics/cleanup and PC awareness, within 6 short lines', () => {

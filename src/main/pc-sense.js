@@ -106,29 +106,42 @@ function canSense({ enabled = true, skill = true, gameActive = false, asleep = f
 }
 
 const DEVICE_KIND = [
-  [/head|auricular|audifon|earbud|airpod|buds|headset/i, 'unos auriculares'],
-  [/controller|gamepad|mando|xbox|xna|juego|dualsense|dualshock/i, 'un control'],
-  [/phone|iphone|android|galaxy|pixel|celular/i, 'un celu'],
-  [/camera|webcam|c[áa]mara/i, 'una cámara'],
-  [/speaker|parlante|altavoz|bocina/i, 'unos parlantes'],
+  [/head|auricular|audifon|earbud|airpod|buds|headset/i, 'unos auriculares', 'headphones'],
+  [/controller|gamepad|mando|xbox|xna|juego|dualsense|dualshock/i, 'un control', 'a controller'],
+  [/phone|iphone|android|galaxy|pixel|celular/i, 'un celu', 'a phone'],
+  [/camera|webcam|c[áa]mara/i, 'una cámara', 'a camera'],
+  [/speaker|parlante|altavoz|bocina/i, 'unos parlantes', 'speakers'],
 ];
 
 function deviceLabel(name) {
+  const en = require('./speech-lang').resolvedSpeechLang() === 'en';
   const hit = DEVICE_KIND.find(([re]) => re.test(name));
-  return hit ? hit[1] : 'un dispositivo';
+  if (!hit) return en ? 'a device' : 'un dispositivo';
+  return en ? hit[2] : hit[1];
 }
 
 const LINES = {
-  'device.added': ['Ey, conectaste {what}.', 'Detecté {what} nuevo.', 'Listo, ya veo {what}.'],
-  'device.removed': ['Ahí desconectaste {what}.', 'Se fue {what}.', 'Ya no veo {what}.'],
-  'charger.plugged': ['Cargador enchufado.', 'Ahí está la corriente, a cargar.'],
-  'charger.unplugged': ['Sin cargador: ahora vamos a batería.', 'Desenchufaste el cargador.'],
-  'cpu.high': ['Algo está matando el procesador ({pct}%).', 'El CPU anda al {pct}% hace rato.'],
-  'battery.low': ['Queda {pct}% de batería, enchufá el cargador.', 'Batería en {pct}%: andá buscando el cargador.'],
+  es: {
+    'device.added': ['Ey, conectaste {what}.', 'Detecté {what} nuevo.', 'Listo, ya veo {what}.'],
+    'device.removed': ['Ahí desconectaste {what}.', 'Se fue {what}.', 'Ya no veo {what}.'],
+    'charger.plugged': ['Cargador enchufado.', 'Ahí está la corriente, a cargar.'],
+    'charger.unplugged': ['Sin cargador: ahora vamos a batería.', 'Desenchufaste el cargador.'],
+    'cpu.high': ['Algo está matando el procesador ({pct}%).', 'El CPU anda al {pct}% hace rato.'],
+    'battery.low': ['Queda {pct}% de batería, enchufá el cargador.', 'Batería en {pct}%: andá buscando el cargador.'],
+  },
+  en: {
+    'device.added': ['Hey, you plugged in {what}.', 'I noticed new {what}.', 'Okay, I see {what}.'],
+    'device.removed': ['You unplugged {what}.', '{what} left.', "I don't see {what} anymore."],
+    'charger.plugged': ['Charger plugged in.', "There's power, time to charge."],
+    'charger.unplugged': ['No charger: we are on battery now.', 'You unplugged the charger.'],
+    'cpu.high': ['Something is hammering the processor ({pct}%).', 'The CPU has been at {pct}% for a while.'],
+    'battery.low': ['{pct}% battery left, plug in the charger.', 'Battery at {pct}%: go find the charger.'],
+  },
 };
 
 function lineFor(event, rand = Math.random) {
-  const pool = LINES[`${event.category}.${event.kind}`];
+  const pack = require('./speech-lang').resolvedSpeechLang() === 'en' ? LINES.en : LINES.es;
+  const pool = pack[`${event.category}.${event.kind}`];
   if (!pool) return '';
   const line = pool[Math.min(pool.length - 1, Math.floor(rand() * pool.length))];
   return line.replace('{what}', deviceLabel(event.name || '')).replace('{pct}', String(event.pct ?? ''));

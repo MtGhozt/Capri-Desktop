@@ -14,7 +14,7 @@ async function probeProvider({
 } = {}) {
   const p = provider(id);
   if (isCloud(id) && !String(key || '').trim()) {
-    return { ok: false, message: `Falta la key de ${p.label}.` };
+    return { ok: false, message: require('./speech-lang').say(`Falta la key de ${p.label}.`, `Missing the key for ${p.label}.`) };
   }
 
   const req = requestFor(id, {
@@ -44,9 +44,9 @@ async function probeProvider({
     }
     const text = String(data?.choices?.[0]?.message?.content || '').trim();
     if (!text) return { ok: false, message: explain({ code: 'empty' }, id) };
-    return { ok: true, message: `Listo. ${p.label} contesta.` };
+    return { ok: true, message: require('./speech-lang').say(`Listo. ${p.label} contesta.`, `Done. ${p.label} answers.`) };
   } catch (err) {
-    if (err?.name === 'AbortError') return { ok: false, message: `${p.label} tardó demasiado en contestar.` };
+    if (err?.name === 'AbortError') return { ok: false, message: require('./speech-lang').say(`${p.label} tardó demasiado en contestar.`, `${p.label} took too long to answer.`) };
     return { ok: false, message: explain({ offline: true }, id) };
   } finally {
     clearTimeout(timer);

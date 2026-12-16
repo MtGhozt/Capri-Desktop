@@ -193,8 +193,7 @@ function createLlm({
     parts.push(lang === 'en'
       ? 'If the message is short, ambiguous, or seems said to someone else, do not invent context: ask briefly what they meant or answer something neutral. Never assume topics (code, games, etc.) the user did not mention in this chat.'
       : 'Si el mensaje es corto, ambiguo o parece dicho a otra persona, no inventes contexto: preguntá brevemente qué quiso decir o respondé algo neutro. Nunca supongas temas (código, juegos, etc.) que el usuario no mencionó en esta charla.');
-    parts.push(actionTagHelp(cfg.skills));
-    if (lang === 'en') parts.push('The action-tag notes above may be in Spanish. Follow those tags exactly, and speak English to the user.');
+    parts.push(actionTagHelp(cfg.skills, lang));
     // her answer is shown in a terminal box and read out loud: markers would be spelled out
     if (cloud) {
       parts.push(lang === 'en'
@@ -258,11 +257,12 @@ function createLlm({
     return provider(id).label;
   }
 
-  // Who she moved to, in one line. An auth failure says only the key is wrong.
   function movedTo(from, to, err) {
+    const say = (a, b) => require('./speech-lang').say(a, b);
+    const next = providerLabel(to);
     return isAuthError(err)
-      ? `La key de ${providerLabel(from)} no funciona, usando ${providerLabel(to)}.`
-      : `${explain(err, from)} Te contesto con ${providerLabel(to)} mientras tanto.`;
+      ? say(`La key de ${providerLabel(from)} no funciona, usando ${next}.`, `The key for ${providerLabel(from)} doesn't work, using ${next}.`)
+      : `${explain(err, from)} ${say(`Te contesto con ${next} mientras tanto.`, `I'll answer with ${next} in the meantime.`)}`;
   }
 
   // Message sizes for the timing line: counts only, never the text.
@@ -475,7 +475,7 @@ function createLlm({
     const fail = (err, who = id) => {
       clearTimeout(timer);
       if (signal.aborted && !timedOut) return; // you stopped her
-      onError({ kind: 'offline', text: timedOut ? 'Se tardó demasiado en contestar.' : explain(err, who) });
+      onError({ kind: 'offline', text: explain(timedOut ? { code: 'timeout' } : err, who) });
     };
 
     // One turn to whoever answers: an agent CLI on this PC, or an OpenAI-compatible server.

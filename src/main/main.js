@@ -313,7 +313,7 @@ async function runAgentAsBrain(providerId, user, persona) {
   const id = kind === 'auto'
     ? pickAuto({ installed, openIds: open, preferred: cfg.llm?.agentPreferred })
     : kind;
-  if (!id) throw Object.assign(new Error('No hay un agente CLI listo en el PATH.'), { offline: true });
+  if (!id) throw Object.assign(new Error(require('./speech-lang').say('No hay un agente CLI listo en el PATH.', 'No CLI agent is ready on PATH.')), { offline: true });
   const windows = (lastWindows?.wins || [])
     .map((w) => [w.exe || w.process, w.title].filter(Boolean).join(' — '))
     .filter(Boolean)

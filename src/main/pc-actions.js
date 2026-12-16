@@ -107,7 +107,8 @@ function powershell(command, { execFileImpl = execFile, timeout = TIMEOUT_MS } =
 }
 
 function fail(line) {
-  return { ok: false, line: line || 'No pude hacer eso en la PC.' };
+  const fallback = require('./speech-lang').say('No pude hacer eso en la PC.', "I couldn't do that on this PC.");
+  return { ok: false, line: line || fallback };
 }
 
 function L(deps, es, en) {
@@ -583,7 +584,7 @@ async function runFiles(action, deps = {}) {
   if (pickM || action?.pick) {
     const n = Number(pickM ? pickM[1] : action.pick);
     const hit = lastFileHits[n - 1];
-    if (!hit) return fail('No tengo una lista reciente; buscá de nuevo.');
+    if (!hit) return fail(L(deps, 'No tengo una lista reciente; buscá de nuevo.', "I don't have a recent list; search again."));
     const sel = await selectInExplorer(hit.path, deps);
     if (!sel.ok) return sel;
     return { ok: true, line: L(deps, `Ahí está: ${hit.name}`, `Here it is: ${hit.name}`), pick: n, hit };

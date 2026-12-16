@@ -86,7 +86,7 @@ function resolveVoiceDir(root, cfg) {
 function checkVoiceDir(raw) {
   const dir = path.resolve(String(raw || '').trim());
   if (!fs.existsSync(path.join(dir, 'server.py')) || !resolvePython(dir)) {
-    return { ok: false, message: 'Falta instalar la voz: corré setup.ps1 en esa carpeta.' };
+    return { ok: false, message: require('./speech-lang').say('Falta instalar la voz: corré setup.ps1 en esa carpeta.', 'Voice is not installed: run setup.ps1 in that folder.') };
   }
   return { ok: true, dir };
 }

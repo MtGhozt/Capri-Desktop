@@ -53,12 +53,13 @@ function parseMinutes(text) {
   return { minutes: Math.round(minutes), note: tail };
 }
 
-function durationText(minutes) {
+function durationText(minutes, lang) {
+  const en = (lang || require('./speech-lang').resolvedSpeechLang()) === 'en';
   if (minutes % 60 === 0 && minutes >= 60) {
     const h = minutes / 60;
-    return `${h} ${h === 1 ? 'hora' : 'horas'}`;
+    return `${h} ${h === 1 ? (en ? 'hour' : 'hora') : (en ? 'hours' : 'horas')}`;
   }
-  return `${minutes} ${minutes === 1 ? 'minuto' : 'minutos'}`;
+  return `${minutes} ${minutes === 1 ? (en ? 'minute' : 'minuto') : (en ? 'minutes' : 'minutos')}`;
 }
 
 // Third part of [remind:ISO|text|60] / "|2h" / "|1h": minutes before the event. 0 = fire at ISO.
@@ -299,22 +300,24 @@ function calendarUrl(item) {
     + `&details=${encodeURIComponent('Recordatorio creado con Capri')}`;
 }
 
-function formatWhen(at, { now = new Date(), timeZone = '', timeFormat = '24h' } = {}) {
+function formatWhen(at, { now = new Date(), timeZone = '', timeFormat = '24h', lang } = {}) {
+  const en = (lang || require('./speech-lang').resolvedSpeechLang()) === 'en';
   const zone = resolveTimeZone(timeZone);
   const hour12 = normalizeTimeFormat(timeFormat) === '12h';
+  const locale = en ? 'en-US' : 'es-CR';
   const day = (date) => new Intl.DateTimeFormat('en-CA', {
     timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit',
   }).format(date);
-  const time = new Intl.DateTimeFormat('es-CR', {
+  const time = new Intl.DateTimeFormat(locale, {
     timeZone: zone, hour: '2-digit', minute: '2-digit', hour12,
   }).format(new Date(at));
   const today = day(now);
-  if (day(new Date(at)) === today) return `hoy a las ${time}`;
-  if (day(new Date(at)) === day(new Date(now.getTime() + 86400000))) return `mañana a las ${time}`;
-  const date = new Intl.DateTimeFormat('es-CR', {
+  if (day(new Date(at)) === today) return en ? `today at ${time}` : `hoy a las ${time}`;
+  if (day(new Date(at)) === day(new Date(now.getTime() + 86400000))) return en ? `tomorrow at ${time}` : `mañana a las ${time}`;
+  const date = new Intl.DateTimeFormat(locale, {
     timeZone: zone, weekday: 'long', day: 'numeric', month: 'long',
   }).format(new Date(at));
-  return `${date} a las ${time}`;
+  return en ? `${date} at ${time}` : `${date} a las ${time}`;
 }
 
 // Bubble always; voice unless No molestar (a game owns the screen). A dead TTS never eats the bubble.

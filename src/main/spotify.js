@@ -55,7 +55,8 @@ function createTokenStore({ file, safeStorage } = {}) {
 const OAUTH_PORT = 47835;
 
 function spotifyFailureLine(err) {
-  return `No pude conectar Spotify: ${err?.message || err}`;
+  const detail = err?.message || err;
+  return require('./speech-lang').say(`No pude conectar Spotify: ${detail}`, `I couldn't connect Spotify: ${detail}`);
 }
 
 async function authorizeSpotify({ clientId, openExternal, tokenStore, port = OAUTH_PORT, fetcher = fetch }) {
@@ -103,6 +104,7 @@ function createSpotify({
   token, request = defaultRequest, refresh = null, expired = null,
   wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 } = {}) {
+  const t = (es, en) => require('./speech-lang').say(es, en);
   const isHttp = (err, code) => new RegExp(`\\b${code}\\b`).test(String(err?.message || ''));
 
   // Expired access token: refresh before the call. A 401 mid-flight is handled per request.
@@ -145,7 +147,7 @@ function createSpotify({
     if (!access) return { ok: false, fallback: true };
     const result = await call('/v1/search', access, { q: query, type: 'track', limit: 1 });
     const track = result?.tracks?.items?.[0];
-    if (!track) return { ok: false, error: 'No encontré esa canción.' };
+    if (!track) return { ok: false, error: t('No encontré esa canción.', "I couldn't find that song.") };
     const meta = { track: track.name, artist: track.artists?.[0]?.name || '' };
     try {
       await call('/v1/me/player/play', access, { uris: [track.uri] }, 'PUT');
@@ -157,7 +159,7 @@ function createSpotify({
         try {
           await call('/v1/me/player/play', access, { uris: [track.uri] }, 'PUT');
           if (!(await confirmStarted(access, track))) {
-            return { ok: false, error: 'No arrancó en Spotify, ¿lo abro?', ...meta };
+            return { ok: false, error: t('No arrancó en Spotify, ¿lo abro?', "It didn't start on Spotify. Should I open it?"), ...meta };
           }
           return { ok: true, ...meta, confirmed: true };
         } catch {
@@ -170,7 +172,7 @@ function createSpotify({
       return { ok: true, ...meta, opened: true };
     }
     if (!(await confirmStarted(access, track))) {
-      return { ok: false, error: 'No arrancó en Spotify, ¿lo abro?', ...meta };
+      return { ok: false, error: t('No arrancó en Spotify, ¿lo abro?', "It didn't start on Spotify. Should I open it?"), ...meta };
     }
     return { ok: true, ...meta, confirmed: true };
   }
@@ -214,7 +216,7 @@ function createSpotify({
     else if (action === 'unmute') next = base < 5 ? 50 : base;
     else if (action === 'volumeUp') next = Math.min(100, base + 10);
     else if (action === 'volumeDown') next = Math.max(0, base - 10);
-    else return { ok: false, error: 'volume action desconocida' };
+    else return { ok: false, error: t('volume action desconocida', 'Unknown volume action.') };
     try {
       await call(`/v1/me/player/volume?volume_percent=${next}`, access, undefined, 'PUT');
       return { ok: true, player: 'spotify', volume: next };

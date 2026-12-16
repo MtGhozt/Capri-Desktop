@@ -40,7 +40,8 @@ test('a folder needs server.py and its own .venv', (t) => {
   for (const broken of [voiceFolder(t, { server: false }), voiceFolder(t, { venv: false })]) {
     const check = checkVoiceDir(broken);
     assert.equal(check.ok, false);
-    assert.match(check.message, /Falta instalar la voz: corré setup\.ps1/);
+    assert.match(check.message, /setup\.ps1/);
+    assert.match(check.message, /voz|Voice/);
   }
 });
 

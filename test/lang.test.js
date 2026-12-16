@@ -94,6 +94,8 @@ test('lang=en system prompt uses the English persona, not the Spanish one', asyn
     assert.match(prompt, /Always speak English/);
     assert.match(prompt, /two seconds of drama/);
     assert.doesNotMatch(prompt, /Mae esperá|voseo|jajaja|sos mi humano|Escuchá,/);
+    assert.match(prompt, /Never say you are playing/);
+    assert.doesNotMatch(prompt, /Nunca digas|usá \[remind/);
     const es = createLlm({ loadConfig: () => ({ lang: 'es' }), personaPath });
     assert.match(es.personaText(), /voseo/);
     assert.match(es.personaText(), /Mae esperá/);

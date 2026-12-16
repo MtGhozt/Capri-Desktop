@@ -28,13 +28,20 @@ function isLookCommand(text) {
 }
 
 function consentNotice({ label, model, cloud } = {}) {
-  const where = cloud ? 'nube' : 'en tu PC';
-  const who = [label, model].filter(Boolean).join(' · ') || 'tu cerebro';
-  return `Cuando me pidas mirar, te mando una foto de la pantalla a ${who} (${where}). Solo viaja en memoria: no la guardo en disco.`;
+  const say = (es, en) => require('./speech-lang').say(es, en);
+  const where = cloud ? say('nube', 'the cloud') : say('en tu PC', 'on your PC');
+  const who = [label, model].filter(Boolean).join(' · ') || say('tu cerebro', 'your brain');
+  return say(
+    `Cuando me pidas mirar, te mando una foto de la pantalla a ${who} (${where}). Solo viaja en memoria: no la guardo en disco.`,
+    `When you ask me to look, I send a photo of the screen to ${who} (${where}). It only travels in memory: I don't save it to disk.`,
+  );
 }
 
 function userContentWithImage(text, jpegBase64) {
-  const line = String(text || '').trim() || 'Mirá mi pantalla y contame qué ves, breve.';
+  const line = String(text || '').trim() || require('./speech-lang').say(
+    'Mirá mi pantalla y contame qué ves, breve.',
+    'Look at my screen and tell me what you see, briefly.',
+  );
   if (!jpegBase64) return line;
   return [
     { type: 'text', text: line },

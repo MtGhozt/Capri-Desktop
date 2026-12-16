@@ -115,7 +115,7 @@ function createShortcuts(deps) {
       if (voiceMic.message) logEvent(voiceLogPath(), `[capri] mic unavailable: ${voiceMic.message}`);
       sendCommand('line', {
         badge: 'MIC',
-        text: 'No pude abrir el micrófono. Revisa el dispositivo en OÍDO.',
+        text: require('./speech-lang').say('No pude abrir el micrófono. Revisa el dispositivo en OÍDO.', "I couldn't open the microphone. Check the device under HEARING."),
       });
       return;
     }

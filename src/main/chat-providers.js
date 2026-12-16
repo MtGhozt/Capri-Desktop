@@ -114,19 +114,21 @@ function requestFor(id, { model, messages, key, baseUrl, stream = true } = {}) {
 
 // Why it didn't answer, in a sentence she can say. Never the server's JSON, never the key.
 function explain(err, id) {
+  const say = (es, en) => require('./speech-lang').say(es, en);
   const name = provider(id).label;
   const status = Number(err?.status) || 0;
-  if (status === 401 || status === 403) return `Key inválida o vencida en ${name}. Pégala de nuevo en Cerebro.`;
-  if (status === 429) return `${name} está saturada o te pasaste del límite de hoy.`;
-  if (status === 404) return `Ese modelo no existe en ${name}. Revisa el nombre exacto en Cerebro.`;
-  if (status >= 500) return `${name} está teniendo problemas ahora mismo.`;
-  if (err?.code === 'empty') return `${name} no contestó nada.`;
+  if (status === 401 || status === 403) return say(`Key inválida o vencida en ${name}. Pégala de nuevo en Cerebro.`, `The key for ${name} is invalid or expired. Paste it again in Brain.`);
+  if (status === 429) return say(`${name} está saturada o te pasaste del límite de hoy.`, `${name} is busy or you hit today's limit.`);
+  if (status === 404) return say(`Ese modelo no existe en ${name}. Revisa el nombre exacto en Cerebro.`, `That model doesn't exist on ${name}. Check the exact name in Brain.`);
+  if (status >= 500) return say(`${name} está teniendo problemas ahora mismo.`, `${name} is having trouble right now.`);
+  if (err?.code === 'empty') return say(`${name} no contestó nada.`, `${name} didn't answer.`);
+  if (err?.code === 'timeout') return say('Se tardó demasiado en contestar.', 'That took too long to answer.');
   if (!status) {
-    if (id === 'ollama') return 'Ollama no está abierto. Ábrelo y vuelve a probar.';
-    if (id === 'local') return 'LM Studio no está abierto. Ábrelo y vuelve a probar.';
-    return `No hay conexión con ${name}.`;
+    if (id === 'ollama') return say('Ollama no está abierto. Ábrelo y vuelve a probar.', "Ollama isn't open. Open it and try again.");
+    if (id === 'local') return say('LM Studio no está abierto. Ábrelo y vuelve a probar.', "LM Studio isn't open. Open it and try again.");
+    return say(`No hay conexión con ${name}.`, `No connection to ${name}.`);
   }
-  return `${name} contestó algo que no entendí (${status}).`;
+  return say(`${name} contestó algo que no entendí (${status}).`, `${name} answered something I didn't understand (${status}).`);
 }
 
 function isAgent(id) {

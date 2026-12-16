@@ -247,6 +247,10 @@ test('confirmation names the resolved local time', () => {
     formatWhen(Date.parse('2026-11-08T13:00:00.000Z'), { now, timeZone: 'Europe/Madrid' }),
     'mañana a las 14:00',
   );
+  assert.equal(
+    formatWhen(Date.parse('2026-11-08T13:00:00.000Z'), { now, timeZone: 'Europe/Madrid', lang: 'en' }),
+    'tomorrow at 14:00',
+  );
   const twelve = formatWhen(Date.parse('2026-11-08T13:00:00.000Z'), {
     now, timeZone: 'Europe/Madrid', timeFormat: '12h',
   });

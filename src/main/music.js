@@ -94,6 +94,7 @@ function createMusic({
   writePlaylist = writeNamidaM3u, readNowPlaying: readTrack = null, log = () => {},
   fetcher = fetch,
 } = {}) {
+  const t = (es, en) => require('./speech-lang').say(es, en);
   const key = (action) => sendKey(action, KEY_SCRIPT);
   const volumeSession = (action, processNames) => {
     if (!sendVolume) return Promise.reject(new Error('session volume unavailable'));
@@ -110,7 +111,7 @@ function createMusic({
   // Music only: Spotify Web API when connected, else that app's Windows audio session. Never master.
   async function adjustVolume(action) {
     const preferred = config.load().music?.player || 'namida';
-    if (preferred === 'none') return { ok: false, error: NO_PLAYER };
+    if (preferred === 'none') return { ok: false, error: t(NO_PLAYER, 'No music player is selected. Pick one in the menu, under MUSIC.') };
     if (preferred === 'spotify' && spotify?.volume) {
       const api = await spotify.volume(action).catch(() => null);
       if (api?.ok) return { ...api, action };
@@ -121,31 +122,31 @@ function createMusic({
       return { ok: true, action, player: preferred, via: 'session' };
     } catch (err) {
       log(`session volume failed: ${err.message}`);
-      return { ok: false, error: NO_MUSIC_APP };
+      return { ok: false, error: t(NO_MUSIC_APP, "I can't find the music player running, choom. Open it and ask again.") };
     }
   }
 
   // Spotify through its own URI: the desktop app or the Store one answers it
   async function openSpotify() {
-    if (typeof openExternal !== 'function') return { ok: false, error: 'No pude abrir Spotify.' };
+    if (typeof openExternal !== 'function') return { ok: false, error: t('No pude abrir Spotify.', "I couldn't open Spotify.") };
     try {
       await openExternal('spotify:');
       return { ok: true, player: 'spotify' };
     } catch {
-      return { ok: false, error: 'No pude abrir Spotify. ¿Está instalado?' };
+      return { ok: false, error: t('No pude abrir Spotify. ¿Está instalado?', "I couldn't open Spotify. Is it installed?") };
     }
   }
 
   // YouTube Music has no API: the user's browser is the player. We only open URLs.
   async function openYouTubeMusic() {
-    if (typeof openExternal !== 'function') return { ok: false, error: 'No pude abrir YouTube Music.' };
+    if (typeof openExternal !== 'function') return { ok: false, error: t('No pude abrir YouTube Music.', "I couldn't open YouTube Music.") };
     await openExternal(YT_HOME);
     return { ok: true, player: 'youtube' };
   }
 
   // Search page → first videoId → watch URL; a failed fetch still ends on the search page.
   async function playYouTubeQuery(query) {
-    if (typeof openExternal !== 'function') return { ok: false, error: 'No pude abrir YouTube Music.' };
+    if (typeof openExternal !== 'function') return { ok: false, error: t('No pude abrir YouTube Music.', "I couldn't open YouTube Music.") };
     let id = null;
     // 4 s: a slow Google page becomes the search fallback, not a hung command
     try {
@@ -168,11 +169,11 @@ function createMusic({
   // "abre el reproductor de música": whichever one is chosen in Ajustes › MÚSICA
   async function openPlayer() {
     const preferred = config.load().music?.player || 'namida';
-    if (preferred === 'none') return { ok: false, error: NO_PLAYER };
+    if (preferred === 'none') return { ok: false, error: t(NO_PLAYER, 'No music player is selected. Pick one in the menu, under MUSIC.') };
     if (preferred === 'spotify') return openSpotify();
     if (preferred === 'youtube') return openYouTubeMusic();
     const app = playerApp();
-    if (!app?.target) return { ok: false, error: 'No encuentro Namida en tus apps. Agrégala en el menú APPS.' };
+    if (!app?.target) return { ok: false, error: t('No encuentro Namida en tus apps. Agrégala en el menú APPS.', "I can't find Namida in your apps. Add it in the APPS menu.") };
     spawnProcess(app.target, [], { detached: true, stdio: 'ignore' }).unref();
     return { ok: true, player: 'namida' };
   }
@@ -180,7 +181,7 @@ function createMusic({
   // "pon música": the chosen player, never the global key over whatever had media focus
   async function startPlayer() {
     const preferred = config.load().music?.player || 'namida';
-    if (preferred === 'none') return { ok: false, error: NO_PLAYER };
+    if (preferred === 'none') return { ok: false, error: t(NO_PLAYER, 'No music player is selected. Pick one in the menu, under MUSIC.') };
     if (preferred === 'youtube') {
       const opened = await openYouTubeMusic();
       return opened.ok ? { ...opened, action: 'start' } : opened;
@@ -216,7 +217,7 @@ function createMusic({
   async function startNamida() {
     const app = playerApp();
     if (!app?.target) {
-      return { ok: false, error: 'No encuentro Namida en tus apps. Agrégala en el menú APPS.' };
+      return { ok: false, error: t('No encuentro Namida en tus apps. Agrégala en el menú APPS.', "I can't find Namida in your apps. Add it in the APPS menu.") };
     }
     // Hand Namida a shuffled .m3u so next/previous walk the library. Opening a bare exe + play
     // key toggles pause (VK_MEDIA_PLAY_PAUSE) and leaves a one-track queue.
@@ -240,7 +241,7 @@ function createMusic({
     log(`namida match: ${hit.title} score=${hit.score}`);
     const app = playerApp();
     if (!app?.target) {
-      return { ok: false, error: 'No encuentro Namida en tus apps. Agrégala en el menú APPS.' };
+      return { ok: false, error: t('No encuentro Namida en tus apps. Agrégala en el menú APPS.', "I can't find Namida in your apps. Add it in the APPS menu.") };
     }
     // Lead with the match inside a library queue when we can; bare file = one-track next/prev.
     const playlist = namidaQueue(hit.path) || hit.path;
@@ -262,7 +263,7 @@ function createMusic({
       if (api?.ok) return { ...api, action: 'query', player: 'spotify' };
     }
     if (typeof openExternal !== 'function') {
-      return { ok: false, error: 'No pude abrir Spotify.' };
+      return { ok: false, error: t('No pude abrir Spotify.', "I couldn't open Spotify.") };
     }
     const notConnected = Boolean(spotify && api?.fallback);
     const uri = `spotify:search:${query}`;
@@ -276,7 +277,7 @@ function createMusic({
   async function playQuery(query) {
     const cfg = config.load();
     const preferred = cfg.music?.player || 'namida';
-    if (preferred === 'none') return { ok: false, error: NO_PLAYER };
+    if (preferred === 'none') return { ok: false, error: t(NO_PLAYER, 'No music player is selected. Pick one in the menu, under MUSIC.') };
     if (preferred === 'youtube') return playYouTubeQuery(query);
     const order = preferred === 'spotify' ? ['spotify', 'namida'] : ['namida', 'spotify'];
     let lastMiss = null;
@@ -288,7 +289,7 @@ function createMusic({
       if (result?.error) lastMiss = result;
     }
     if (lastMiss?.error && /apps|reproductor elegido/i.test(lastMiss.error)) return lastMiss;
-    return { ok: false, error: `No encontré «${query}».` };
+    return { ok: false, error: t(`No encontré «${query}».`, `I couldn't find "${query}".`) };
   }
 
   async function command(parsed) {
@@ -313,14 +314,14 @@ function createMusic({
         const result = await spotify.nowPlaying();
         if (result?.ok) return result;
       }
-      return { ok: false, error: 'No sé qué está sonando en Namida.' };
+      return { ok: false, error: t('No sé qué está sonando en Namida.', "I don't know what's playing in Namida.") };
     }
     if (parsed.action === 'query') {
       if (parsed.player === 'youtube') return playYouTubeQuery(parsed.query);
       if (parsed.player === 'spotify') return playSpotifyQuery(parsed.query);
       return playQuery(parsed.query);
     }
-    return { ok: false, error: 'No entendí qué hacer con la música.' };
+    return { ok: false, error: t('No entendí qué hacer con la música.', "I didn't understand what to do with the music.") };
   }
 
   return { command, redactSpotifyConfig, playQuery };

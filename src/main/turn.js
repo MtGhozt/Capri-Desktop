@@ -35,6 +35,7 @@ const { parseQuickCommand, createQuickFlow } = require('./quick-command');
 const { runners } = require('./quick-run');
 const { skillOn } = require('./skills');
 const { bindChatRelay, openSideChat } = require('./chat-window');
+const { say: speak } = require('./speech-lang');
 
 function createTurn(deps) {
   bindChatRelay(deps.getOverlay);
@@ -136,7 +137,7 @@ function createTurn(deps) {
     if (state.overlayFolded || isWakeCommand(line)) return goWakeReply();
     if (isOpenChatCommand(line)) {
       openSideChat();
-      return { ok: true, line: announce('Listo, ahí tenés el chat.', { chat: true, badge: 'CHAT' }) };
+      return { ok: true, line: announce(speak('Listo, ahí tenés el chat.', "Done, there's the chat."), { chat: true, badge: 'CHAT' }) };
     }
     const appOrder = await apps().command(line); // "abre Discord", "cierra Spotify"
     if (appOrder) return appReply(appOrder);
@@ -198,12 +199,12 @@ function createTurn(deps) {
           didLook = true;
           const cfgLook = config.load();
           if (!cfgLook.llm?.shareScreen) {
-            sayWithoutLlm('Activá «Enviar mi pantalla cuando le pida mirar» en Cerebro y pedímelo de nuevo.');
+            sayWithoutLlm(speak('Activá «Enviar mi pantalla cuando le pida mirar» en Cerebro y pedímelo de nuevo.', 'Turn on "Send my screen when I ask her to look" in Brain and ask again.'));
             return endDirect({ ok: true });
           }
           lookImage = await snapScreenForLook();
           if (!lookImage) {
-            sayWithoutLlm('No puedo ver juegos en pantalla completa, ponelo en modo ventana sin bordes.');
+            sayWithoutLlm(speak('No puedo ver juegos en pantalla completa, ponelo en modo ventana sin bordes.', "I can't see fullscreen games. Put it in borderless window mode."));
             return endDirect({ ok: true });
           }
         }
@@ -216,7 +217,7 @@ function createTurn(deps) {
             if (weatherLine) {
               return endDirect({ ok: true, line: announce(weatherLine, { chat: true, badge: 'CLIMA' }) });
             }
-            getOverlay().webContents.send('chat:error', { kind: 'offline', text: 'No pude despertar LM Studio. Revisa que esté instalado y vuelve a intentarlo.' });
+            getOverlay().webContents.send('chat:error', { kind: 'offline', text: speak('No pude despertar LM Studio. Revisa que esté instalado y vuelve a intentarlo.', "I couldn't wake LM Studio. Check that it's installed and try again.") });
             return endDirect({ ok: false });
           }
         }
@@ -271,7 +272,7 @@ function createTurn(deps) {
                 }
               } else if (reminderAsked && promisesReminder(payload?.text || said)) {
                 // no [remind:...] tag means nothing was saved: say it instead of letting her promise stand
-                showLine('No quedó agendado ningún recordatorio: repetímelo con la hora.', {
+                showLine(speak('No quedó agendado ningún recordatorio: repetímelo con la hora.', "No reminder was saved: say it again with the time."), {
                   chat: true, badge: 'RECORDATORIO',
                 });
               }
@@ -318,7 +319,7 @@ function createTurn(deps) {
             return finishLlm({ ok: true, line: announce(weatherLine, { chat: true, badge: 'CLIMA' }) });
           }
           if (mayWeatherFallback) {
-            getOverlay()?.webContents.send('chat:error', { kind: 'offline', text: 'No pude consultar el clima ahora.' });
+            getOverlay()?.webContents.send('chat:error', { kind: 'offline', text: speak("No pude consultar el clima ahora.", "I couldn't check the weather right now.") });
           }
         }
         return finishLlm({ ok: true });

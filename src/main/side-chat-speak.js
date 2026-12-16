@@ -42,10 +42,14 @@ function truncateLine(line) {
 }
 
 /** Plain text for TTS from a full model reply (side chat only). */
+function codeLine() {
+  return require('./speech-lang').say(CODE_LINE, 'I left the code in the chat');
+}
+
 function sideChatSpeakLine(raw) {
-  if (mostlyCode(raw)) return CODE_LINE;
+  if (mostlyCode(raw)) return codeLine();
   const plain = cleanText(raw);
-  if (!plain) return CODE_LINE;
+  if (!plain) return codeLine();
   return truncateLine(firstSentence(plain));
 }
 

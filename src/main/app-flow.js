@@ -109,7 +109,7 @@ function createAppFlow({ apps, actions, line, log = () => {}, event = () => {}, 
   }
 
   function dryRun(text) {
-    if (!String(text || '').trim()) return 'Escribe algo como «abre Discord».';
+    if (!String(text || '').trim()) return require('./speech-lang').say('Escribe algo como «abre Discord».', 'Type something like "open Discord".');
     return describePlan(planAppCommand(parseAppCommand(text, apps())));
   }
 

@@ -25,7 +25,8 @@ const TAG_NAMES = [...new Set([...MOODS, ...Object.keys(ALIAS), ...ACTION_KINDS]
 
 // Told to her in the system prompt: the same closed list the parser accepts, built here so the
 // two can't drift. A skill that is off (config.skills) leaves its tags and notes out.
-function actionTagHelp(skills) {
+function actionTagHelp(skills, lang = 'es') {
+  if (lang === 'en') return actionTagHelpEn(skills);
   const on = (key) => skills?.[key] !== false;
   const tags = ['[sleep]', '[wake]', '[minimize]', '[lock]', '[mic:on]', '[mic:off]', '[forget]', '[clip]', '[quit]', '[open:<app>]'];
   if (on('music')) tags.push('[play:<canción>] o [play:hersong]', `[music:${MUSIC_VALUES.join('|')}]`);
@@ -66,6 +67,49 @@ function actionTagHelp(skills) {
   );
   return lines.join(' ');
 }
+
+function actionTagHelpEn(skills) {
+  const on = (key) => skills?.[key] !== false;
+  const tags = ['[sleep]', '[wake]', '[minimize]', '[lock]', '[mic:on]', '[mic:off]', '[forget]', '[clip]', '[quit]', '[open:<app>]'];
+  if (on('music')) tags.push('[play:<song>] or [play:hersong]', `[music:${MUSIC_VALUES.join('|')}]`);
+  if (on('pcActions')) {
+    tags.push(
+      `[volume:${VOLUME_WORDS.join('|')}|0-100]`,
+      `[settings:${SETTINGS_PAGES.join('|')}]`,
+      `[theme:${THEME_VALUES.join('|')}]`,
+      `[info:${INFO_KINDS.join('|')}]`,
+      '[snip] / [pc:snip] only if he explicitly asked to snip or capture (never because he asked you to look)',
+      `[window:<app>|${WINDOW_POSITIONS.join('|')}] (e.g. [window:Discord|left])`,
+      `[files:<${FILE_KINDS.join('|')}>|<words>] (e.g. [files:pdf|invoice]; it only opens the folder)`,
+    );
+  }
+  const lines = [
+    'Your only actions on the PC are hidden tags at the start of your reply (never mention them):',
+    `${tags.join(', ')}.`,
+  ];
+  if (on('reminders')) {
+    lines.push(
+      'For a reminder or an alarm use [remind:<ISO 8601 date and time in the local zone I gave you>|<short text>],',
+      'for example [remind:2026-11-08T07:00:00-06:00|drink water] (it rings at that time).',
+      'If it is an event ("tomorrow at 8 I have a meeting"), warn BEFORE with a third field in minutes:',
+      '[remind:2026-11-08T08:00:00-06:00|I have a meeting|60] (default 60 = 1 hour before; if he says "warn me 2 hours before", use 120).',
+      'When you confirm an event, repeat the event time AND the warning time. Relative times ("in half an hour",',
+      '"tomorrow at 8") are calculated from the local time above.',
+    );
+  }
+  if (on('pcActions')) {
+    lines.push(
+      'If battery, disk, RAM, or IP facts are already above, use them (do not invent numbers). [info:…] is optional.',
+      'In the visible reply write amounts, sizes, and IPs with digits (TTS reads them).',
+    );
+  }
+  lines.push(
+    'Only those tags run; anything else is normal text.',
+    'Never say you are playing, opening, closing, or doing something unless you included the matching tag: without the tag nothing happened. If you cannot emit it, do not promise it.',
+  );
+  return lines.join(' ');
+}
+
 const ACTION_TAG_HELP = actionTagHelp();
 function normalizeMood(name) {
   const key = String(name || '').toLowerCase();
@@ -253,7 +297,7 @@ function absorbToolCall(text) {
   return {
     raw: body,
     action,
-    text: action ? '' : TOOL_LEAK_LINE,
+    text: action ? '' : require('./speech-lang').say(TOOL_LEAK_LINE, "The model sent an action I didn't understand."),
     unknown: !action,
   };
 }

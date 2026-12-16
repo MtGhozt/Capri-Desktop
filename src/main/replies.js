@@ -112,34 +112,44 @@ function createReplies(deps) {
       logEvent(voiceLogPath(), `[capri] music ${parsed.action} ${result?.ok ? 'ok' : `failed: ${result?.error || '?'}`}`);
       if (!result?.ok) {
         const miss = parsed.action === 'query' && parsed.query
-          ? `No encontré «${parsed.query}».`
-          : (result?.error || 'No pude hacer eso con la música.');
+          ? say(`No encontré «${parsed.query}».`, `I couldn't find "${parsed.query}".`)
+          : (result?.error || say('No pude hacer eso con la música.', "I couldn't do that with the music."));
         showLine(miss, { chat, badge: 'MUSIC' });
         return { ok: false };
       }
       let line;
       if (parsed.action === 'open') {
-        line = `Abro ${result.player === 'spotify' ? 'Spotify' : result.player === 'youtube' ? 'YouTube Music' : 'Namida'}.`;
+        const who = result.player === 'spotify' ? 'Spotify' : result.player === 'youtube' ? 'YouTube Music' : 'Namida';
+        line = say(`Abro ${who}.`, `Opening ${who}.`);
       } else if (parsed.herSong) {
         line = pickLine('musicaSuCancion');
       } else if (result.searchOnly) {
-        line = result.player === 'youtube'
-          ? `Abrí la búsqueda de «${result.query}» en YouTube Music — dale play al primero, choom.`
-          : `Abrí la búsqueda de «${result.query}» en Spotify — dale play al primero, choom.`
-            + (result.notConnected ? ' Conectá Spotify en MÚSICA para que le dé play.' : '');
+        const where = result.player === 'youtube' ? 'YouTube Music' : 'Spotify';
+        const connect = result.notConnected
+          ? say(' Conectá Spotify en MÚSICA para que le dé play.', ' Connect Spotify under MUSIC so it can press play.')
+          : '';
+        line = say(
+          `Abrí la búsqueda de «${result.query}» en ${where} — dale play al primero, choom.${connect}`,
+          `I opened the search for "${result.query}" on ${where} — hit play on the first one, choom.${connect}`,
+        );
       } else if (result.opened) {
         line = result.artist
-          ? `Abrí «${result.track}» de ${result.artist} en Spotify — dale play.`
-          : `Abrí «${result.track}» en Spotify — dale play.`;
+          ? say(`Abrí «${result.track}» de ${result.artist} en Spotify — dale play.`, `I opened "${result.track}" by ${result.artist} on Spotify — hit play.`)
+          : say(`Abrí «${result.track}» en Spotify — dale play.`, `I opened "${result.track}" on Spotify — hit play.`);
       } else if (result.freeHint || result.via === 'media-keys') {
-        line = 'Spotify free no me deja el play por API, choom — te mandé la tecla de medios. Si sigue quieto, dale play tú.'
-          + (result.notConnected ? ' Conectá Spotify en MÚSICA para que le dé play.' : '');
+        const connect = result.notConnected
+          ? say(' Conectá Spotify en MÚSICA para que le dé play.', ' Connect Spotify under MUSIC so it can press play.')
+          : '';
+        line = say(
+          'Spotify free no me deja el play por API, choom — te mandé la tecla de medios. Si sigue quieto, dale play tú.',
+          "Spotify free won't let me press play through the API, choom — I sent the media key. If it stays quiet, hit play.",
+        ) + connect;
       } else if (parsed.action === 'query' && result.track) {
         line = result.artist
-          ? `Va, pongo «${result.track}» de ${result.artist}.`
-          : `Va, pongo «${result.track}».`;
+          ? say(`Va, pongo «${result.track}» de ${result.artist}.`, `Okay, playing "${result.track}" by ${result.artist}.`)
+          : say(`Va, pongo «${result.track}».`, `Okay, playing "${result.track}".`);
       } else if (result?.track) {
-        line = `Está sonando «${result.track}» de ${result.artist}.`;
+        line = say(`Está sonando «${result.track}» de ${result.artist}.`, `"${result.track}" by ${result.artist} is playing.`);
       } else {
         line = pickLine(MUSIC_LINE[parsed.action] || 'musicaPlay');
       }
@@ -150,7 +160,7 @@ function createReplies(deps) {
     } catch (err) {
       console.error('[capri] music command failed:', err.message);
       logEvent(voiceLogPath(), `[capri] music ${parsed.action} failed: ${err.message}`);
-      showLine('No pude controlar la música.', { chat, badge: 'MUSIC' });
+      showLine(say('No pude controlar la música.', "I couldn't control the music."), { chat, badge: 'MUSIC' });
       return { ok: false };
     }
   }
@@ -189,7 +199,7 @@ function createReplies(deps) {
         });
         if (!parsed) return;
         const result = await getMusic().command(parsed);
-        if (!result?.ok) showLine(result?.error || 'No pude poner esa música.', { chat: true, badge: 'MUSIC' });
+        if (!result?.ok) showLine(result?.error || say('No pude poner esa música.', "I couldn't play that music."), { chat: true, badge: 'MUSIC' });
         return;
       }
       if (kind === 'remind') {
@@ -215,7 +225,7 @@ function createReplies(deps) {
         const parsed = REPLY_MUSIC[value];
         if (!parsed) return;
         const result = await getMusic().command({ action: parsed });
-        if (!result?.ok) showLine(result?.error || 'No pude hacer eso con la música.', { chat: true, badge: 'MUSIC' });
+        if (!result?.ok) showLine(result?.error || say('No pude hacer eso con la música.', "I couldn't do that with the music."), { chat: true, badge: 'MUSIC' });
         return;
       }
       if (kind === 'volume' || kind === 'settings' || kind === 'theme' || kind === 'snip' || kind === 'window' || kind === 'files') {
@@ -282,17 +292,17 @@ function createReplies(deps) {
 
   // "¿qué sabés hacer?": the features that still exist, short and spoken, no model
   function goAbilitiesReply({ chat = true } = {}) {
-    const lines = abilitiesLines(config.load().skills);
+    const lines = abilitiesLines(config.load().skills, speechLang());
     const line = lines.length
-      ? `Puedo hacer esto: ${lines.join(' ')}`
-      : 'Todavía no tengo comandos cargados, choom.';
+      ? say(`Puedo hacer esto: ${lines.join(' ')}`, `I can do this: ${lines.join(' ')}`)
+      : say('Todavía no tengo comandos cargados, choom.', "I don't have any commands loaded yet, choom.");
     return { ok: true, line: announce(line, { chat, badge: 'CAPRI' }) };
   }
 
   // "buscame X en Google/Spotify": open the search page. No scraping, no reading results.
   async function goSearchReply(order, { chat = true } = {}) {
     if (!order.query) {
-      return { ok: true, line: announce('¿Qué querés buscar?', { chat, badge: 'BUSCAR' }) };
+      return { ok: true, line: announce(say('¿Qué querés buscar?', 'What do you want me to search?'), { chat, badge: 'BUSCAR' }) };
     }
     try {
       if (order.target === 'spotify') {
@@ -306,11 +316,11 @@ function createReplies(deps) {
         await shell.openExternal(searchUrl('google', order.query));
       }
     } catch {
-      showLine('No pude abrir la búsqueda.', { chat, badge: 'BUSCAR' });
+      showLine(say('No pude abrir la búsqueda.', "I couldn't open the search."), { chat, badge: 'BUSCAR' });
       return { ok: false };
     }
     const where = order.target === 'spotify' ? 'Spotify' : 'Google';
-    return { ok: true, line: announce(`Busco «${order.query}» en ${where}.`, { chat, badge: 'BUSCAR' }) };
+    return { ok: true, line: announce(say(`Busco «${order.query}» en ${where}.`, `Searching "${order.query}" on ${where}.`), { chat, badge: 'BUSCAR' }) };
   }
 
   function goMicReply(on, { chat = true } = {}) {
@@ -323,9 +333,15 @@ function createReplies(deps) {
 
   function clipFailLine(error) {
     if (!hasNvidiaGpu()) {
-      return `No pude disparar Xbox Game Bar (Win+Alt+G). Activá la grabación en segundo plano en Windows.${error ? ` (${error})` : ''}`;
+      return say(
+        `No pude disparar Xbox Game Bar (Win+Alt+G). Activá la grabación en segundo plano en Windows.${error ? ` (${error})` : ''}`,
+        `I couldn't trigger Xbox Game Bar (Win+Alt+G). Turn on background recording in Windows.${error ? ` (${error})` : ''}`,
+      );
     }
-    return `No pude disparar el atajo del clip. Revisá NVIDIA o el atajo en config.${error ? ` (${error})` : ''}`;
+    return say(
+      `No pude disparar el atajo del clip. Revisá NVIDIA o el atajo en config.${error ? ` (${error})` : ''}`,
+      `I couldn't trigger the clip shortcut. Check NVIDIA or the shortcut in settings.${error ? ` (${error})` : ''}`,
+    );
   }
 
   function goFixReply(order, { chat = true } = {}) {
@@ -360,6 +376,7 @@ function createReplies(deps) {
     return formatWhen(at, {
       timeZone: cfg.timeZone,
       timeFormat: normalizeTimeFormat(cfg.timeFormat),
+      lang: speechLang(),
     });
   }
 
@@ -369,7 +386,7 @@ function createReplies(deps) {
     const eventAt = Number(item?.eventAt);
     const noticeMin = Number(item?.noticeMin) || 0;
     if (Number.isFinite(eventAt) && noticeMin > 0 && eventAt !== fireAt) {
-      return `${reminderWhen(eventAt)} · aviso ${reminderWhen(fireAt)}`;
+      return `${reminderWhen(eventAt)} · ${say('aviso', 'notice')} ${reminderWhen(fireAt)}`;
     }
     return reminderWhen(Number.isFinite(eventAt) ? eventAt : fireAt);
   }
@@ -410,7 +427,7 @@ function createReplies(deps) {
     const eventAt = Number(order.eventAt) || Number(order.at);
     const resolved = noticeMin > 0 ? resolveFireAt(eventAt, noticeMin) : { at: Number(order.at), eventAt, noticeMin: 0 };
     if (!resolved || !Number.isFinite(resolved.at)) {
-      const line = 'No entendí a qué hora te lo recuerdo.';
+      const line = say('No entendí a qué hora te lo recuerdo.', "I didn't understand what time to remind you.");
       showLine(line, { chat, badge: 'RECORDATORIO' });
       return { ok: false, line };
     }
@@ -422,16 +439,22 @@ function createReplies(deps) {
       noticeMin: noticeMin > 0 ? noticeMin : undefined,
     });
     if (!created) {
-      const line = 'No entendí a qué hora te lo recuerdo.';
+      const line = say('No entendí a qué hora te lo recuerdo.', "I didn't understand what time to remind you.");
       showLine(line, { chat, badge: 'RECORDATORIO' });
       return { ok: false, line };
     }
     let line = fillLine(pickLine('recordatorioListo'), { when: reminderLabel(created) });
     if (noticeMin > 0) {
-      line = `Listo: el evento es ${reminderWhen(resolved.eventAt)}, te aviso ${durationText(noticeMin)} antes (${reminderWhen(created.at)}).`;
+      const whenEvent = reminderWhen(resolved.eventAt);
+      const whenFire = reminderWhen(created.at);
+      const ahead = durationText(noticeMin, speechLang());
+      line = say(
+        `Listo: el evento es ${whenEvent}, te aviso ${ahead} antes (${whenFire}).`,
+        `Done: the event is ${whenEvent}, I'll warn you ${ahead} before (${whenFire}).`,
+      );
     }
     if (created.fixed) {
-      line += ' Decime «agregalo a mi calendario» si lo querés en Google Calendar.';
+      line += say(' Decime «agregalo a mi calendario» si lo querés en Google Calendar.', ' Say "add it to my calendar" if you want it on Google Calendar.');
     }
     if (say) {
       const spoken = Boolean(speakLine(line));
@@ -446,10 +469,13 @@ function createReplies(deps) {
     if (order.action === 'create') return goReminderCreate(order, { chat });
     if (order.action === 'list') {
       const pending = getReminders()?.list() || [];
+      const bits = pending.map((item) => `${reminderLabel(item)}: ${item.text}`).join(' · ');
       const line = pending.length
-        ? `Tenés ${pending.length} recordatorio${pending.length === 1 ? '' : 's'}: ${pending
-          .map((item) => `${reminderLabel(item)}: ${item.text}`).join(' · ')}`
-        : 'No tenés recordatorios pendientes.';
+        ? say(
+          `Tenés ${pending.length} recordatorio${pending.length === 1 ? '' : 's'}: ${bits}`,
+          `You have ${pending.length} reminder${pending.length === 1 ? '' : 's'}: ${bits}`,
+        )
+        : say('No tenés recordatorios pendientes.', 'You have no pending reminders.');
       return { ok: true, line: announce(line, { chat, badge: 'RECORDATORIO' }) };
     }
     if (order.action === 'move') {
@@ -457,12 +483,13 @@ function createReplies(deps) {
       const hits = getReminders()?.matches?.(order.match, { timeZone: zone }) || [];
       if (!hits.length) {
         const line = order.match
-          ? `No encontré un recordatorio de «${order.match}».`
-          : 'No tenía recordatorios para mover.';
+          ? say(`No encontré un recordatorio de «${order.match}».`, `I couldn't find a reminder for "${order.match}".`)
+          : say('No tenía recordatorios para mover.', 'I had no reminders to move.');
         return { ok: true, line: announce(line, { chat, badge: 'RECORDATORIO' }) };
       }
       if (hits.length > 1) {
-        const line = `¿Cuál de estos? ${hits.map((item) => `${reminderLabel(item)}: ${item.text}`).join(' · ')}`;
+        const which = hits.map((item) => `${reminderLabel(item)}: ${item.text}`).join(' · ');
+        const line = say(`¿Cuál de estos? ${which}`, `Which of these? ${which}`);
         return { ok: true, line: announce(line, { chat, badge: 'RECORDATORIO' }) };
       }
       const hit = hits[0];
@@ -474,8 +501,8 @@ function createReplies(deps) {
       const done = applyReminderEventMove(hit, eventAt);
       refreshSettingsMenu();
       const line = done
-        ? `Listo, lo pasé a ${reminderLabel(done)}: ${done.text}.`
-        : 'No pude mover ese recordatorio.';
+        ? say(`Listo, lo pasé a ${reminderLabel(done)}: ${done.text}.`, `Done, I moved it to ${reminderLabel(done)}: ${done.text}.`)
+        : say('No pude mover ese recordatorio.', "I couldn't move that reminder.");
       return { ok: true, line: announce(line, { chat, badge: 'RECORDATORIO' }) };
     }
     if (order.action === 'calendar') {
@@ -485,11 +512,11 @@ function createReplies(deps) {
         : fixed;
       const hit = hits[hits.length - 1]; // list()/findMatches sort by time: the latest one
       if (!hit) {
-        const line = 'Para eso necesito un recordatorio con fecha y hora, no un timer.';
+        const line = say('Para eso necesito un recordatorio con fecha y hora, no un timer.', 'For that I need a reminder with a date and time, not a timer.');
         return { ok: true, line: announce(line, { chat, badge: 'CALENDARIO' }) };
       }
       shell.openExternal(calendarUrl(hit));
-      const line = `Listo, abrí Google Calendar con «${hit.text}».`;
+      const line = say(`Listo, abrí Google Calendar con «${hit.text}».`, `Done, I opened Google Calendar with "${hit.text}".`);
       return { ok: true, line: announce(line, { chat, badge: 'CALENDARIO' }) };
     }
     if (order.action === 'cancel') {
@@ -497,15 +524,16 @@ function createReplies(deps) {
         const count = getReminders()?.cancelAll() || 0;
         refreshSettingsMenu();
         const line = count
-          ? `Listo, cancelé ${count} recordatorio${count === 1 ? '' : 's'}.`
-          : 'No tenía recordatorios para cancelar.';
+          ? say(`Listo, cancelé ${count} recordatorio${count === 1 ? '' : 's'}.`, `Done, I cancelled ${count} reminder${count === 1 ? '' : 's'}.`)
+          : say('No tenía recordatorios para cancelar.', 'I had no reminders to cancel.');
         return { ok: true, line: announce(line, { chat, badge: 'RECORDATORIO' }) };
       }
       const hits = order.match
         ? (getReminders()?.matches?.(order.match, { timeZone: config.load().timeZone }) || [])
         : [];
       if (order.match && hits.length > 1) {
-        const line = `¿Cuál cancelo? ${hits.map((item) => `${reminderLabel(item)}: ${item.text}`).join(' · ')}`;
+        const which = hits.map((item) => `${reminderLabel(item)}: ${item.text}`).join(' · ');
+        const line = say(`¿Cuál cancelo? ${which}`, `Which one should I cancel? ${which}`);
         return { ok: true, line: announce(line, { chat, badge: 'RECORDATORIO' }) };
       }
       const done = hits.length === 1
@@ -513,10 +541,10 @@ function createReplies(deps) {
         : getReminders()?.cancelOne(order.match);
       refreshSettingsMenu();
       const line = done
-        ? `Listo, cancelé este recordatorio: ${done.text}.`
+        ? say(`Listo, cancelé este recordatorio: ${done.text}.`, `Done, I cancelled this reminder: ${done.text}.`)
         : order.match
-          ? `No encontré un recordatorio de «${order.match}».`
-          : 'No tenía recordatorios para cancelar.';
+          ? say(`No encontré un recordatorio de «${order.match}».`, `I couldn't find a reminder for "${order.match}".`)
+          : say('No tenía recordatorios para cancelar.', 'I had no reminders to cancel.');
       return { ok: true, line: announce(line, { chat, badge: 'RECORDATORIO' }) };
     }
     return null;

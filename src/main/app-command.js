@@ -252,14 +252,37 @@ const MODE = { graceful: 'con cuidado', force: 'a la fuerza', ask: 'preguntando 
 
 // Her menu's "Probar comando": what she would do, done nothing.
 function describePlan(plan) {
-  if (!plan) return 'No es una orden de apps: se lo paso al modelo.';
-  const who = (list) => joinNames(list.map((a) => (plan.action === 'open'
-    ? `${a.name} (${KIND[a.type] || a.type})`
-    : `${a.name} (${MODE[a.close] || a.close})`)));
-  if (plan.kind === 'notFound') return `Diría que no encuentro ${joinNames(plan.missing.map((m) => `«${m}»`))}.`;
-  if (plan.kind === 'ask') return `Preguntaría: «¿Quisiste decir ${joinNames(plan.suggest.map((a) => a.name))}?» y, si dices que sí, ${plan.action === 'open' ? 'abriría' : 'cerraría'} ${who(plan.apps)}.`;
-  const missing = plan.missing?.length ? ` No encontraría ${joinNames(plan.missing.map((m) => `«${m}»`))}.` : '';
-  return `${plan.action === 'open' ? 'Abriría' : 'Cerraría'} ${who(plan.apps)}.${missing}`;
+  const say = (es, en) => require('./speech-lang').say(es, en);
+  const en = require('./speech-lang').resolvedSpeechLang() === 'en';
+  const kindEn = { program: 'program', steam: 'Steam game', link: 'link' };
+  const modeEn = { graceful: 'gently', force: 'by force', ask: 'asking first' };
+  const join = (names) => {
+    const list = names.filter(Boolean);
+    if (list.length <= 1) return list[0] || '';
+    const conj = en ? 'and' : 'y';
+    return `${list.slice(0, -1).join(', ')} ${conj} ${list[list.length - 1]}`;
+  };
+  if (!plan) return say('No es una orden de apps: se lo paso al modelo.', "That isn't an app command: I'll pass it to the model.");
+  const who = (list) => join(list.map((a) => (plan.action === 'open'
+    ? `${a.name} (${en ? (kindEn[a.type] || a.type) : (KIND[a.type] || a.type)})`
+    : `${a.name} (${en ? (modeEn[a.close] || a.close) : (MODE[a.close] || a.close)})`)));
+  if (plan.kind === 'notFound') {
+    const missing = join(plan.missing.map((m) => `«${m}»`));
+    return say(`Diría que no encuentro ${missing}.`, `I'd say I can't find ${missing}.`);
+  }
+  if (plan.kind === 'ask') {
+    const suggest = join(plan.suggest.map((a) => a.name));
+    const verb = plan.action === 'open' ? say('abriría', 'open') : say('cerraría', 'close');
+    return say(
+      `Preguntaría: «¿Quisiste decir ${suggest}?» y, si dices que sí, ${verb} ${who(plan.apps)}.`,
+      `I'd ask: "Did you mean ${suggest}?" and if you say yes, I'd ${verb} ${who(plan.apps)}.`,
+    );
+  }
+  const missing = plan.missing?.length
+    ? say(` No encontraría ${join(plan.missing.map((m) => `«${m}»`))}.`, ` I wouldn't find ${join(plan.missing.map((m) => `«${m}»`))}.`)
+    : '';
+  const verb = plan.action === 'open' ? say('Abriría', "I'd open") : say('Cerraría', "I'd close");
+  return `${verb} ${who(plan.apps)}.${missing}`;
 }
 
 module.exports = {
