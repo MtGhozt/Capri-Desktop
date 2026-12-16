@@ -16,7 +16,7 @@ export function aboutPanel(menu, state, { build }) {
   icon.style.imageRendering = 'auto';
   head.append(icon);
   head.append(build('div', 'appmenu__brain-card-title', `${about.name} v${about.version}`));
-  head.append(build('div', 'appmenu__hint', `Autor: ${about.author}`));
+  head.append(build('div', 'appmenu__hint', `${pickUi(state?.lang).common.author}: ${about.author}`));
   wrap.append(head);
 
   const linkBtn = (item) => {

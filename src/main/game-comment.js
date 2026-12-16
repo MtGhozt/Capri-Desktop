@@ -5,8 +5,13 @@
 
 const GAME_COMMENT_MS = 8 * 60_000;
 
-const COMMENT_WARN =
-  'Bajo tu riesgo: algunos juegos con anti-cheat pueden no llevarse bien con overlays. Capri nunca controla el juego.';
+const { uiLabels } = require('./ui-labels');
+
+function commentWarn(lang) {
+  return uiLabels(lang === 'en' ? 'en' : 'es').gaming.commentWarn;
+}
+
+const COMMENT_WARN = commentWarn('es');
 
 /** @returns {'quiet'|'comment'|'off'} */
 function normalizeGamingMode(mode) {
@@ -47,6 +52,7 @@ function gameCommentKind({ shareScreen = false, context = null } = {}) {
 module.exports = {
   GAME_COMMENT_MS,
   COMMENT_WARN,
+  commentWarn,
   normalizeGamingMode,
   gameCommentVoiceReady,
   canGameComment,

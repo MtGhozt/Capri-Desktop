@@ -1,9 +1,12 @@
+import { fillUi } from '../ui-labels.js';
+
 export async function saveShare(menu, patch) {
   await menu.host.menuAction({ id: 'model-share', value: patch }).catch(() => {});
   await menu.refresh();
 }
 
-export function brainPanel(menu, model, { build }) {
+export function brainPanel(menu, model, { build, u }) {
+    const b = u.menu.cerebro;
     const wrap = build('div', 'appmenu__brain');
     wrap.dataset.setting = 'model';
     const providers = model.providers || [];
@@ -30,7 +33,7 @@ export function brainPanel(menu, model, { build }) {
     const pickRow = (ids, onPick, { recommend } = {}) => {
       const row = build('div', 'appmenu__brain-picks');
       for (const id of ids) {
-        const text = id === recommend ? `${labelOf(id)} · recomendado` : labelOf(id);
+        const text = id === recommend ? `${labelOf(id)}${b.recommended}` : labelOf(id);
         const btn = build('button', `appmenu__toggle-btn${activeIds.has(id) ? ' is-active' : ''}`, text);
         btn.type = 'button';
         if (activeIds.has(id)) btn.dataset.state = 'on';
@@ -52,9 +55,9 @@ export function brainPanel(menu, model, { build }) {
         const providers = model.providers || [];
         const labelOf = (id) => providers.find((p) => p.id === id)?.label || id;
         const cardGroups = [
-          ['Gratis', ['local', 'openrouter']],
-          ['Gratis con límite', ['gemini', 'groq']],
-          ['De pago', ['openai', 'anthropic', 'deepseek', 'mistral', 'nvidia', 'xai']],
+          [b.groups.free, ['local', 'openrouter']],
+          [b.groups.limited, ['gemini', 'groq']],
+          [b.groups.paid, ['openai', 'anthropic', 'deepseek', 'mistral', 'nvidia', 'xai']],
         ];
         const active = new Set(model.brains || []);
         const links = { ...(model.freeLinks || {}), ...(model.ownLinks || {}) };
@@ -75,8 +78,8 @@ export function brainPanel(menu, model, { build }) {
         };
         const move = (id, direction) => menu.host.menuAction({ id: 'model-reorder', value: { id, direction } }).then(() => menu.refresh());
         const priority = build('div', 'appmenu__brain-card');
-        priority.append(build('div', 'appmenu__brain-card-title', 'Prioridad'));
-        priority.append(build('div', 'appmenu__hint', 'Orden en que Capri prueba los cerebros'));
+        priority.append(build('div', 'appmenu__brain-card-title', b.priority));
+        priority.append(build('div', 'appmenu__hint', b.priorityHint));
         for (const [index, id] of (model.brainChain || []).entries()) {
           const row = build('div', 'appmenu__row appmenu__row--sub');
           row.append(build('span', 'appmenu__label', `${index + 1}. ${id.label}`));
@@ -102,23 +105,23 @@ export function brainPanel(menu, model, { build }) {
           const header = build('div', 'appmenu__brain-card-header');
           header.append(build('div', 'appmenu__brain-card-title', p.label));
           const toggle = build('button', `appmenu__toggle-btn${active.has(id) ? ' is-active' : ''}`,
-            active.has(id) ? 'Activo' : 'Apagado');
+            active.has(id) ? b.active : b.off);
           toggle.type = 'button';
           toggle.dataset.state = active.has(id) ? 'on' : 'off';
           toggle.disabled = needsKey && !hasKey;
-          if (toggle.disabled) toggle.title = 'Pegá una key primero';
+          if (toggle.disabled) toggle.title = b.needKey;
           toggle.setAttribute('aria-pressed', String(active.has(id)));
           toggle.addEventListener('click', (e) => { e.stopPropagation(); menu.act('model-provider', id); });
           header.append(toggle);
           card.append(header);
           const key = needsKey
-            ? field('Key', '', model.hasKeys?.[id] ? 'key guardada: pega otra para cambiarla' : 'Pega tu key', 'password')
+            ? field(b.key, '', model.hasKeys?.[id] ? b.keySavedPh : b.keyPastePh, 'password')
             : null;
-          const modelField = field('Modelo', models[id], p.model || 'nombre exacto del modelo');
+          const modelField = field(b.model, models[id], p.model || b.modelExactPh);
           const url = id === 'local' ? field('URL', model.baseUrls?.[id] || model.baseUrl, 'http://localhost:1235/v1') : null;
           const link = links[id];
           if (link?.url) {
-            const get = build('button', 'appmenu__toggle-btn', `Conseguir key · ${link.label}`);
+            const get = build('button', 'appmenu__toggle-btn', fillUi(b.getKey, { label: link.label }));
             get.type = 'button';
             get.addEventListener('click', (e) => { e.stopPropagation(); menu.host.menuAction({ id: 'open-url', value: link.url }); });
             card.append(get);
@@ -127,7 +130,7 @@ export function brainPanel(menu, model, { build }) {
           card.append(modelField.row);
           if (url) card.append(url.row);
           const actions = build('div', 'appmenu__fix-actions appmenu__card-actions');
-          const probe = build('button', 'appmenu__toggle-btn appmenu__fix-save is-active', 'Probar');
+          const probe = build('button', 'appmenu__toggle-btn appmenu__fix-save is-active', b.probe);
           probe.type = 'button';
           probe.addEventListener('click', async (e) => {
             e.stopPropagation();
@@ -140,13 +143,13 @@ export function brainPanel(menu, model, { build }) {
                 model: modelField.input.value.trim(),
                 baseUrl: url?.input.value.trim(),
               },
-            }).catch(() => ({ ok: false, message: 'No se pudo probar.' }));
-            menu.probeNotes = { ...(menu.probeNotes || {}), [id]: result?.message || 'Falló.' };
+            }).catch(() => ({ ok: false, message: b.probeFail }));
+            menu.probeNotes = { ...(menu.probeNotes || {}), [id]: result?.message || u.common.fail };
             await menu.refresh();
           });
           actions.append(probe);
           if (hasKey) {
-            const remove = build('button', 'appmenu__toggle-btn appmenu__danger', 'Quitar key');
+            const remove = build('button', 'appmenu__toggle-btn appmenu__danger', b.removeKey);
             remove.type = 'button';
             remove.addEventListener('click', async (e) => {
               e.stopPropagation();
@@ -156,32 +159,33 @@ export function brainPanel(menu, model, { build }) {
             actions.append(remove);
           }
           if (notes[id]) {
-            const message = notes[id].startsWith('Listo') ? `Listo, ${labelOf(id)} contesta.` : notes[id];
-            actions.append(build('span', `appmenu__hint appmenu__brain-status${notes[id].startsWith('Listo') ? ' is-ok' : ' is-bad'}`, message));
+            const message = notes[id].startsWith('Listo') || notes[id].startsWith('Done')
+              ? fillUi(b.probeOk, { name: labelOf(id) }) : notes[id];
+            actions.append(build('span', `appmenu__hint appmenu__brain-status${notes[id].startsWith('Listo') || notes[id].startsWith('Done') ? ' is-ok' : ' is-bad'}`, message));
           }
           card.append(actions);
           wrap.append(card);
           }
         }
         const agents = build('div', 'appmenu__brain-card');
-        agents.append(build('div', 'appmenu__brain-card-title', 'Agentes instalados'));
-        agents.append(build('div', 'appmenu__hint', 'Se instalan desde cualquier ventana de PowerShell.'));
+        agents.append(build('div', 'appmenu__brain-card-title', b.agentsTitle));
+        agents.append(build('div', 'appmenu__hint', b.agentsPwsh));
         for (const item of model.agentsInstalled || []) {
           const brainId = `agent-${item.id === 'cursor-agent' ? 'cursor' : item.id}`;
           const row = build('div', 'appmenu__agent-row');
           row.append(build('span', 'appmenu__agent-name', item.label));
           const toggle = build('button', `appmenu__toggle-btn${active.has(brainId) ? ' is-active' : ''}`,
-            item.installed ? (active.has(brainId) ? 'Activo' : 'Apagado') : 'No instalado');
+            item.installed ? (active.has(brainId) ? b.active : b.off) : b.notInstalled);
           toggle.type = 'button';
           toggle.dataset.state = item.installed && active.has(brainId) ? 'on' : 'off';
           toggle.addEventListener('click', (e) => {
             e.stopPropagation();
             if (!item.installed) {
-              menu.probeNotes = { ...(menu.probeNotes || {}), [brainId]: 'No encontrado, copiá el comando de al lado.' };
+              menu.probeNotes = { ...(menu.probeNotes || {}), [brainId]: b.notFoundCmd };
               menu.refresh();
               return;
             }
-            menu.agentNote = `${item.label} ${active.has(brainId) ? 'desactivado' : 'activado'}`;
+            menu.agentNote = fillUi(active.has(brainId) ? b.deactivated : b.activated, { name: item.label });
             menu.act('model-provider', brainId);
           });
           row.append(toggle);
@@ -190,24 +194,24 @@ export function brainPanel(menu, model, { build }) {
             const command = build('input', 'appmenu__input');
             command.value = item.installHow || '';
             command.readOnly = true;
-            command.title = 'Seleccioná y copiá el comando';
-            const copy = build('button', 'appmenu__toggle-btn', 'Copiar');
+            command.title = b.copyCmdTitle;
+            const copy = build('button', 'appmenu__toggle-btn', b.copy);
             copy.type = 'button';
             copy.addEventListener('click', async (e) => {
               e.stopPropagation();
               try {
                 await navigator.clipboard.writeText(command.value);
-                copy.textContent = 'Copiado';
+                copy.textContent = b.copied;
                 clearTimeout(copy.resetTimer);
-                copy.resetTimer = setTimeout(() => { copy.textContent = 'Copiar'; }, 1600);
+                copy.resetTimer = setTimeout(() => { copy.textContent = b.copy; }, 1600);
               } catch { /* no clipboard: the command is still on screen */ }
             });
             cmdWrap.append(command, copy);
             row.append(cmdWrap);
           }
           const hint = item.installed
-            ? (item.viaKnownPath ? item.note : 'Instalado · clic para activar/apagar')
-            : `No instalado · copiá el comando${item.id === 'cursor-agent' ? ' · El editor Cursor solo no alcanza.' : ''}`;
+            ? (item.viaKnownPath ? item.note : b.installedToggle)
+            : `${b.notInstalledCopy}${item.id === 'cursor-agent' ? b.cursorHint : ''}`;
           row.append(build('span', 'appmenu__hint appmenu__agent-hint',
             menu.agentNote?.startsWith(item.label)
               ? menu.agentNote
@@ -470,7 +474,8 @@ export function brainPanel(menu, model, { build }) {
 
 
 export function render(menu, state, ctx) {
-  const { section, toggle, body, build } = ctx;
+  const { section, toggle, body, build, u } = ctx;
+  const b = u.menu.cerebro;
   const model = state.model || {
     providers: [{ id: 'local', label: 'LM Studio' }], provider: 'local', model: '', local: true,
     groups: { free: ['gemini', 'nvidia'], local: ['local', 'ollama'], own: ['openai', 'deepseek', 'gemini', 'openrouter', 'groq', 'mistral'] },
@@ -478,39 +483,38 @@ export function render(menu, state, ctx) {
     hasKeys: {},
     baseUrl: 'http://localhost:1235/v1',
   };
-  section('CEREBRO', 'model', 'brain');
+  section(b.section, 'model', 'brain');
   if (menu.modelNote) {
     const welcome = build('div', 'appmenu__hint appmenu__brain-welcome', menu.modelNote);
     welcome.dataset.setting = 'model';
     body.append(welcome);
   }
-  body.append(brainPanel(menu, model, { build }));
-  toggle('Enviar mi pantalla cuando le pida mirar', {
+  body.append(brainPanel(menu, model, { build, u }));
+  const yn = [u.common.no, u.common.yes];
+  toggle(b.shareScreen, {
     setting: 'model',
     on: model.shareScreen,
-    labels: ['NO', 'SÍ'],
+    labels: yn,
     onChange: (on) => saveShare(menu, { shareScreen: on }),
   });
-  toggle('Mirar sola de vez en cuando', {
+  toggle(b.autoLook, {
     setting: 'model',
     on: model.autoLook,
-    labels: ['NO', 'SÍ'],
+    labels: yn,
     onChange: (on) => saveShare(menu, { autoLook: on, ...(on ? { shareScreen: true } : {}) }),
   });
-  toggle('Enviar lo que recuerda de mí', {
+  toggle(b.shareMemory, {
     setting: 'model',
     on: model.shareMemory,
-    labels: ['NO', 'SÍ'],
+    labels: yn,
     onChange: (on) => saveShare(menu, { shareMemory: on }),
   });
   const privacy = build(
     'div',
     'appmenu__hint',
     model.shareScreen
-      ? (model.vision
-        ? 'Con «mirá mi pantalla» te mando una foto JPEG (solo memoria) a este cerebro.'
-        : 'Este cerebro no ve imágenes; con Gemini sí. Activá el interruptor igual para cuando cambies.')
-      : 'Apagados, a la nube solo va lo que le escribes. En tu PC (LM Studio / Ollama) nada sale.',
+      ? (model.vision ? b.privacyOnVision : b.privacyOnNoVision)
+      : b.privacyOff,
   );
   privacy.dataset.setting = 'model';
   body.append(privacy);

@@ -97,7 +97,7 @@ assert eng._omni_blocked and server.is_disk_block_reason(eng._omni_blocked), eng
 assert not server.OMNI_BLOCK_FILE.is_file(), "disk block must not persist to block file"
 notices = [e for e in events if e.get("type") == "notice"]
 assert len(notices) == 1, notices
-assert "C:" in notices[0]["message"] and "~3 GB" in notices[0]["message"], notices
+assert "C:" in notices[0]["message"] and "3 GB" in notices[0]["message"], notices
 
 assert FakeOmni.loads == 1, "expected one failed OmniVoice load"
 eng.start_tts()

@@ -18,13 +18,13 @@ export function render(menu, state, ctx) {
   const a = u.menu.apariencia;
 
   section('APARIENCIA', 'bubble');
-  toggle(state.lang === 'en' ? 'App animations' : 'Animaciones de apps', {
+  toggle(a.appFx, {
     setting: 'bubble',
     on: cfg.appFx !== false,
     labels: [a.fxInactive, a.fxActive],
     onChange: (on) => menu.act('app-fx', on),
   });
-  toggle(state.lang === 'en' ? 'Message box FX' : 'Caja de mensaje', {
+  toggle(a.msgFx, {
     setting: 'bubble',
     on: cfg.scanlines !== false,
     labels: [a.fxFlat, a.fxFx],
@@ -43,7 +43,7 @@ export function render(menu, state, ctx) {
   ];
   const screenLabel = build('div', 'appmenu__row');
   screenLabel.dataset.setting = 'bubble';
-  screenLabel.append(labelNode(state.lang === 'en' ? 'Display' : 'Pantalla', 'screen'));
+  screenLabel.append(labelNode(a.display, 'screen'));
   body.append(screenLabel);
   const renderRow = build('div', 'appmenu__radio-group');
   renderRow.dataset.setting = 'bubble';

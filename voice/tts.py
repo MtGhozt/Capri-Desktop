@@ -21,6 +21,11 @@ from omnivoice_cache import (
     prepare_omnivoice_env,
 )
 from tts_lang import kokoro_voice, omnivoice_lang
+from user_notices import fallback_message as _user_fallback_message, notice as user_notice
+
+
+def fallback_message(err, lang=None):
+    return _user_fallback_message(err, lang, disk_fallback_message=disk_fallback_message)
 from tts_text import clean_for_tts, split_for_tts
 
 KOKORO_ONNX_URL = (
@@ -134,21 +139,6 @@ def read_ref_text(txt: Path) -> str:
         except UnicodeDecodeError:
             continue
     return raw.decode("utf-8", errors="replace")
-
-
-def fallback_message(err) -> str:
-    """One short Spanish line for a Kokoro fallback: VRAM, CUDA and load errors are not the same."""
-    text = str(err or "").lower()
-    disk_msg = disk_fallback_message(err)
-    if disk_msg:
-        return disk_msg
-    if "no module named 'torch'" in text or "no module named 'omnivoice'" in text:
-        return "Tu voz necesita OmniVoice; marcá OmniVoice en Ajustes › Oído y reinstalá la voz (requiere NVIDIA)."
-    if "not supported by torch" in text:
-        return "Esta versión de Torch no puede usar tu GPU para clonar voz; uso la voz normal."
-    if "vram" in text or "out of memory" in text or " oom" in text:
-        return "La GPU no tiene memoria libre suficiente para clonar voz; uso la voz normal."
-    return "No pude cargar tu clon de voz; uso la voz normal. El motivo está en el log."
 
 
 def verify_ref_transcript(txt: Path, log, label: str) -> str:
@@ -292,11 +282,12 @@ class OmniVoiceTTS(TTSEngine):
         steps: int = DEFAULT_TTS_STEPS,
         mood_refs: dict | None = None,
         instruct: str | None = None,
-        notice=None,
+        notice=None, language=None,
     ):
         self.models_dir = models_dir
         self.log = log
         self.notice = notice or (lambda _message: None)
+        self._lang = language
         self.wav = Path(wav) if wav else None
         self.txt = Path(txt) if txt else None
         self.instruct = design_instruct(instruct)
@@ -330,7 +321,7 @@ class OmniVoiceTTS(TTSEngine):
             transcript = verify_ref_transcript(self.txt, self.log, "ttsRef") if self.txt else ""
             if not transcript:
                 self.log(f"tts ref transcript missing path={self.txt}; falling back to voice-design")
-                self.notice("No pude usar tu voz clonada: falta la transcripción. Uso la voz normal.")
+                self.notice(user_notice("clone_transcript", self._lang))
                 use_clone = False
         if use_clone:
             for name, (mwav, mtxt) in list(self.mood_refs.items()):

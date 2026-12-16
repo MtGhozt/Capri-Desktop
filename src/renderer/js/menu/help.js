@@ -1,6 +1,7 @@
 // "?" help button, help panel, and floating submenu placement.
 
-import { HELP_STEPS, toggleHelp, splitHelpText } from '../help-steps.js';
+import { helpSteps, toggleHelp, splitHelpText } from '../help-steps.js';
+import { pickUi } from '../ui-labels.js';
 
 // Keep the "?" panel inside its host (.appmenu). Settings uses overflow:hidden on the
 // content pane — viewport-relative left flips used to park half the panel under the tabs.
@@ -57,7 +58,7 @@ export function helpButton(app, helpId) {
   btn.setAttribute('role', 'button');
   btn.tabIndex = 0;
   btn.dataset.help = helpId;
-  btn.title = 'Cómo se hace';
+  btn.title = pickUi(app.lastState?.lang).menu.helpUi.title;
   btn.setAttribute('aria-expanded', String(app.helpOpen === helpId));
   const openHelp = () => {
     app.helpOpen = toggleHelp(app.helpOpen, helpId);
@@ -81,7 +82,10 @@ export function helpButton(app, helpId) {
 // The numbered steps for one "?", beside the button that opened it.
 // http(s) in the copy open via menu open-url → shell.openExternal (never inside Capri).
 export function helpPanel(app, helpId, build) {
-  const help = HELP_STEPS[helpId];
+  const lang = app.lastState?.lang;
+  const H = helpSteps(lang);
+  const helpUi = pickUi(lang).menu.helpUi;
+  const help = H[helpId];
   if (!help) return null;
   const panel = build('div', 'appmenu__submenu appmenu__submenu--help');
   panel.dataset.help = helpId;
@@ -131,15 +135,15 @@ export function helpPanel(app, helpId, build) {
         });
       }
       cmd.append(code);
-      const copy = build('button', 'appmenu__toggle-btn', 'COPIAR');
+      const copy = build('button', 'appmenu__toggle-btn', helpUi.copy);
       copy.type = 'button';
       copy.addEventListener('click', async (e) => {
         e.stopPropagation();
         try {
           await navigator.clipboard.writeText(step.command);
-          copy.textContent = 'COPIADO';
+          copy.textContent = helpUi.copied;
           clearTimeout(copy.resetTimer);
-          copy.resetTimer = setTimeout(() => { copy.textContent = 'COPIAR'; }, 1600);
+          copy.resetTimer = setTimeout(() => { copy.textContent = helpUi.copy; }, 1600);
         } catch { /* no clipboard: the command is still on screen */ }
       });
       cmd.append(copy);

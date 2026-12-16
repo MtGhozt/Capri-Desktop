@@ -31,11 +31,18 @@ const UI = {
       chat: 'Abrir el chat',
       talk: 'Escuchar / detener',
     },
+    gaming: {
+      commentWarn:
+        'Bajo tu riesgo: algunos juegos con anti-cheat pueden no llevarse bien con overlays. Capri nunca controla el juego.',
+    },
     offers: {
       githubFail: 'No pude mirar GitHub ahora.',
       upToDate: 'Ya estás al día.',
       updateAsk: '¡Salió Capri v{version}! ¿Querés actualizar?',
       profileMatch: 'Ya estás en el perfil que te conviene.',
+      profileBubble: 'Tu PC rinde mejor con {body}. ¿Lo aplico?',
+      profileBody: 'voz {voice} y Whisper {whisper}',
+      profileLightFx: ' y animaciones ligeras',
     },
     update: {
       nonePending: 'No hay una actualización pendiente.',
@@ -112,11 +119,18 @@ const UI = {
       chat: 'Open chat',
       talk: 'Listen / stop',
     },
+    gaming: {
+      commentWarn:
+        'At your own risk: some anti-cheat games may not like overlays. Capri never controls the game.',
+    },
     offers: {
       githubFail: 'Could not check GitHub right now.',
       upToDate: 'You are up to date.',
       updateAsk: 'Capri v{version} is out! Update now?',
       profileMatch: 'You are already on the profile that fits your PC.',
+      profileBubble: 'Your PC runs better with {body}. Apply it?',
+      profileBody: '{voice} voice and Whisper {whisper}',
+      profileLightFx: ' and lighter animations',
     },
     update: {
       nonePending: 'No update is pending.',

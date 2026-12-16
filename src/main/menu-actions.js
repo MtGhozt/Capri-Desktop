@@ -19,7 +19,7 @@ const { isAllowedOpenUrl } = require('./about');
 const { installUpdate, status: updateStatus } = require('./update-install');
 const { detectAgents } = require('./agent-brain');
 const { parseRenderMode } = require('./render-mode');
-const { COMMENT_WARN, normalizeGamingMode } = require('./game-comment');
+const { commentWarn, normalizeGamingMode } = require('./game-comment');
 const { openClipsFolder } = require('./clips');
 const { cleanName } = require('./name-command');
 const { copyErrorPayload } = require('./diagnose');
@@ -275,7 +275,7 @@ function createMenuActions(deps) {
         gameMode?.update?.(lastWindows);
         // Mid-game switch: quiet hides now; comment stays visible (manual No molestar = quiet).
         if (gameMode?.active()) gameWindow?.visual(next);
-        if (warn) return { ok: true, warning: COMMENT_WARN };
+        if (warn) return { ok: true, warning: commentWarn(speechLang()) };
         return { ok: true };
       }
       case 'drone-mode': updateConfig({ gaming: { drone: Boolean(value) } }); break;

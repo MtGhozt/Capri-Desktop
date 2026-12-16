@@ -124,10 +124,10 @@ test('Guardar voz explains what is missing', async () => {
 
 test('the voice panel shows the two steps and the transcript field', () => {
   const source = require('./menu-source');
-  assert.match(source, /1\) Elegí tu audio \.wav/);
-  assert.match(source, /Qué dice el audio \(palabra por palabra\)/);
-  assert.match(source, /Cargar \.txt/);
-  assert.match(source, /Se guarda en:/);
+  assert.match(source, /p\.refStep1/);
+  assert.match(source, /v\.transcriptPh/);
+  assert.match(source, /p\.loadTxt/);
+  assert.match(source, /p\.savedIn/);
   assert.match(source, /voiceRefMissing/);
   assert.match(source, /menu\.voiceNotSaved/);
 });

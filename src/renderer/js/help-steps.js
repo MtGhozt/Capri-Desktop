@@ -23,7 +23,7 @@ export function splitHelpText(text) {
   return parts.length ? parts : [{ type: 'text', value: s }];
 }
 
-export const HELP_STEPS = {
+const HELP_ES = {
   spotify: {
     title: 'Spotify',
     section: 'music',
@@ -187,6 +187,177 @@ export const HELP_STEPS = {
     ],
   },
 };
+
+const HELP_EN = {
+  spotify: {
+    title: 'Spotify',
+    section: 'music',
+    steps: [
+      'Open https://developer.spotify.com/dashboard and sign in with the same Spotify account as on this PC.',
+      'Tap “Create app”, name it (e.g. Capri), and create the app.',
+      {
+        text: 'Under Redirect URIs add exactly this address (copy it):',
+        command: 'http://127.0.0.1:47835/callback',
+      },
+      'Copy the Client ID into Settings › Music / player › Spotify Client ID. Tap CONNECT and accept permissions.',
+      'Without Spotify Premium Capri only opens the app; with Premium it controls play, pause, next, and search.',
+    ],
+  },
+  namida: {
+    title: 'Namida',
+    section: 'music',
+    steps: [
+      'In Namida, add your music folders (Library / Folders) and wait until it finishes indexing.',
+      'In Capri: Settings › Music / player › Player = NAMIDA.',
+      'Under My apps make sure «Namida» is listed; if it is portable, add namida.exe manually.',
+      'Examples: «play music», «play <song>», «what is playing», «pause music», «next».',
+    ],
+  },
+  hearing: {
+    title: 'Install voice',
+    section: 'hearing',
+    note: 'Audio is processed on your PC. You do not need PowerShell by hand.',
+    steps: [
+      {
+        text: 'Install Python 3.11 (Windows 64-bit installer). In the installer check “Add python.exe to PATH” before Install Now:',
+        command: 'https://www.python.org/downloads/release/python-3119/',
+      },
+      'In Capri: Settings › Hearing & voice › «Install voice». You will see the progress bar; «Show details» shows the install log.',
+      'With an NVIDIA GPU, OmniVoice is installed. Without NVIDIA, «OmniVoice (best with NVIDIA GPU)» stays optional (without it: STT / Kokoro only).',
+      'If a runtime is missing: tap «Install VC++ x64» or «Download Python 3.11» per the notice.',
+      {
+        text: 'If it fails, the log is here. Paste the tail in Discord #bugs (https://discord.gg/wmVfYdjpdA):',
+        command: '%APPDATA%\\capri-desktop\\logs\\voice.log',
+      },
+    ],
+  },
+  talk: {
+    title: 'How to talk to her',
+    section: 'hearing',
+    steps: [
+      'Say «Hey Capri» then your command (with voice installed and the mic ACTIVE).',
+      'Or use «Push-to-talk key» in Settings › Hearing & voice (default Ctrl+Alt+V): hold or tap depending on how you set it.',
+      'To type: Ctrl+Alt+T opens chat.',
+      '«Pause before cut-off» (SHORT · 0.8 s / NORMAL · 1.4 s / LONG · 2.2 s) sets how much silence ends the phrase after «Hey Capri».',
+      '«Crop the screen», «put Discord on the left», or «find the PDF of…» / «where is the photo of…» (opens the folder, not the file).',
+    ],
+  },
+  wake: {
+    title: '“Hey Capri” will not start / does not understand you',
+    section: 'hearing',
+    note: 'If the log says “DLL load failed” or “Could not find module … .dll”, Microsoft Visual C++ is missing.',
+    steps: [
+      'Close Capri.',
+      {
+        text: 'Install Microsoft Visual C++ Redistributable (x64), or from Settings › Hearing & voice tap «Install VC++ x64»:',
+        command: 'https://aka.ms/vs/17/release/vc_redist.x64.exe',
+      },
+      'Restart your PC, open Capri, and try «Hey Capri» or push-to-talk.',
+      {
+        text: 'If it still fails, paste the tail of this log in Discord #bugs (https://discord.gg/wmVfYdjpdA):',
+        command: '%APPDATA%\\capri-desktop\\logs\\voice.log',
+      },
+    ],
+  },
+  voice: {
+    title: 'Voice replies',
+    section: 'hearing',
+    note: 'OmniVoice (default voice) needs an NVIDIA GPU. Without your own clone, no third-party audio is downloaded.',
+    steps: [
+      'Install voice via Settings › Hearing & voice › «Install voice» (see the «?» on Install voice).',
+      'In Settings › Hearing & voice › Reply choose VOICE (speak), BLIPS (beeps while typing), or SILENCE (text only).',
+      'The first OmniVoice load may show «loading voice…» for one or two minutes; then she speaks.',
+      'For your clone: «Use my own voice…», pick a 5–15 s .wav and write in «What the audio says» word for word (or «Load .txt»); «Save voice» enables only with audio and text. Saved under «Voice folder» → ref/my_ref.wav and its .txt.',
+      {
+        text: 'If it does not load: check the log and report in Discord #bugs:',
+        command: '%APPDATA%\\capri-desktop\\logs\\voice.log',
+      },
+    ],
+  },
+  gaming: {
+    title: 'Do not disturb',
+    section: 'behavior',
+    note: 'In games: «Do not disturb» (quiet, no mouse grab) or «Comment sometimes» (short voice, still no clicks). Capri never controls the game.',
+    steps: [
+      '«Silence in this app»: stays quiet in this app even when not fullscreen.',
+      '«Never silence»: stays active in this app even when fullscreen.',
+      '«Remove from list»: goes back to automatic detection.',
+      'Manual Do not disturb (off) wins over both until you turn it back on.',
+    ],
+  },
+  brain: {
+    title: 'Brain',
+    section: 'model',
+    note: 'Keys are stored encrypted on your PC (not in git or logs).',
+    steps: [
+      'In Settings › Brain the groups are «Free» (LM Studio, OpenRouter), «Free with limits» (Gemini, Groq), and «Paid» (OpenAI, Anthropic, DeepSeek, Mistral, NVIDIA, Grok/xAI).',
+      'On each card: paste the Key if needed (or URL/Model for LM Studio), tap «Test», and if it says Done, switch to «Active».',
+      'Without a key a cloud provider stays «Off» (cannot activate). «Remove key» deletes the saved one.',
+      'Below, «Installed agents» (if shown): enable the Claude / Cursor / OpenCode / Codex / Gemini CLI on your PATH; Capri does not store those keys.',
+      {
+        text: 'If there is no reply, check Priority / Active and the log:',
+        command: '%APPDATA%\\capri-desktop\\logs\\voice.log',
+      },
+    ],
+  },
+  agents: {
+    title: 'Agents',
+    section: 'agents',
+    steps: [
+      'In Settings › Agents each agent shows INSTALL or REMOVE (hooks in its config).',
+      'After INSTALL, restart that agent. Codex asks you to trust hooks with /hooks.',
+      'Capri notifies when a session starts, while the agent works, if it asks permission («… is asking permission!»), and when it finishes.',
+      'REMOVE takes Capri hooks out of that agent.',
+    ],
+  },
+  apps: {
+    title: 'My apps',
+    section: 'apps',
+    steps: [
+      'Settings › My apps › «My apps» opens the list of programs and links Capri can open or close.',
+      '«Find a program…» picks an .exe or shortcut on this PC.',
+      '«Add folder or file» adds a folder (Downloads, Documents, Desktop) or any file: opens as «open Downloads».',
+      '«Add link» saves a URL (e.g. a site) with the name you give it.',
+      'In «Test command» type something like «open Discord»: it says what it would do, without doing it.',
+    ],
+  },
+  screen: {
+    title: 'Display',
+    section: 'bubble',
+    steps: [
+      'In Settings › Appearance › Display choose how Capri draws herself.',
+      '«Automatic (recommended)»: normal Windows graphics settings.',
+      '«OpenGL (experimental)»: if Capri goes invisible or transparent, switch back to Automatic.',
+      '«No GPU (slow)» is last resort (asks CONFIRM); draws on CPU.',
+    ],
+  },
+  clip: {
+    title: 'Save clip',
+    section: 'behavior',
+    note: 'NVIDIA uses ShadowPlay (Alt+F10). Without NVIDIA, Win+Alt+G (Xbox Game Bar; background recording).',
+    steps: [
+      'With NVIDIA: Alt+F10 (or Instant Replay hotkey) saves the recent clip.',
+      'Enable Instant Replay in the NVIDIA app if it is not already.',
+      'Without NVIDIA: Win+Alt+G asks Xbox Game Bar for «record last 30 s»; Windows background recording must be on.',
+    ],
+  },
+  memory: {
+    title: 'Memory & persona',
+    section: 'memory',
+    steps: [
+      '«Forget conversation» clears the current chat thread (does not touch memory.md).',
+      '«Persona» opens persona.md: Capri’s tone and character.',
+      '«Memory» opens memory.md: fixed notes about you that go in the prompt.',
+      '«Reload persona» re-reads those files without restarting Capri.',
+    ],
+  },
+};
+
+export function helpSteps(lang) {
+  return lang === 'en' ? HELP_EN : HELP_ES;
+}
+
+export const HELP_STEPS = HELP_ES;
 
 // Only one help panel at a time: opening another closes the previous one.
 export function toggleHelp(open, id) {

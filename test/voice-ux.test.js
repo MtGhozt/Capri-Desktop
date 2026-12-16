@@ -38,10 +38,10 @@ test('the download message reaches the voice bar, cached loads keep saying Carga
 
 test('setup details are readable, selectable and copyable', () => {
   const menu = require('./menu-source');
-  assert.match(menu, /'Copiar detalles'/);
+  assert.match(menu, /p\.copyDetails/);
   assert.match(menu, /navigator\.clipboard\.writeText\(install\.lines\.join\('\\n'\)\)/);
-  assert.match(menu, /copy\.textContent = 'Copiado'/);
-  assert.match(menu, /copy\.textContent = 'Copiar detalles'; \}, 1600\)/);
+  assert.match(menu, /copy\.textContent = c\.copied/);
+  assert.match(menu, /copy\.textContent = p\.copyDetails; \}, 1600\)/);
   assert.match(menu, /clearTimeout\(copy\.resetTimer\)/);
 
   const css = read('src', 'renderer', 'styles', 'capri.css');

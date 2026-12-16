@@ -83,7 +83,7 @@ const loadingBody = document.createElement('div');
 loadingBody.className = 'appmenu__body';
 const loading = document.createElement('div');
 loading.className = 'appmenu__hint';
-loading.textContent = pickUi('es').common.loading;
+  loading.textContent = pickUi(menu.lastState?.lang || 'es').common.loading;
 loadingBody.append(loading);
 loadingPlate.append(loadingBody);
 menuEl.append(loadingPlate);
@@ -147,5 +147,5 @@ Promise.all([
   }
 }).catch((err) => {
   console.error('[capri] settings load failed', err);
-  loading.textContent = 'No pude cargar los ajustes.';
+  loading.textContent = pickUi(menu.lastState?.lang || 'es').common.settingsLoadFail;
 });

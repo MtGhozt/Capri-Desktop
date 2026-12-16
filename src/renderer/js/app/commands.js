@@ -1,6 +1,7 @@
 // host.onCommand dispatch and her app FX helpers (Paso 4E).
 
 import { fmt, reducedMotion } from '../util.js';
+import { pickUi } from '../ui-labels.js';
 import { createChatSeat } from '../chat-seat.js';
 
 export function wireCommands({
@@ -212,6 +213,7 @@ export function wireCommands({
         panel.say({ kind: 'info', badge: cmd.badge, line: cmd.text, hold: cmd.hold ?? 4600 });
         break;
       case 'update-ask': { // GitHub release newer than package.json
+        const P = pickUi(config.lang).menu.panel;
         const prevAction = panel.onAction;
         panel.say({
           kind: 'info',
@@ -219,10 +221,10 @@ export function wireCommands({
           line: cmd.text,
           hold: null,
           actions: [
-            { id: 'update-yes', label: 'Actualizar ahora', primary: true },
-            { id: 'update-page', label: 'Abrir página' },
-            { id: 'update-later', label: 'Más tarde' },
-            { id: 'update-skip', label: 'Saltar esta versión' },
+            { id: 'update-yes', label: P.updateNow, primary: true },
+            { id: 'update-page', label: P.updatePage },
+            { id: 'update-later', label: P.updateLater },
+            { id: 'update-skip', label: P.updateSkip },
           ],
         });
         panel.onAction = (id) => {
@@ -238,6 +240,7 @@ export function wireCommands({
         break;
       }
       case 'profile-ask': { // auto profile from PC hardware (Aplicar / Ahora no)
+        const P = pickUi(config.lang).menu.panel;
         const prevAction = panel.onAction;
         panel.say({
           kind: 'info',
@@ -245,8 +248,8 @@ export function wireCommands({
           line: cmd.text,
           hold: null,
           actions: [
-            { id: 'profile-apply', label: 'Aplicar', primary: true },
-            { id: 'profile-later', label: 'Ahora no' },
+            { id: 'profile-apply', label: P.profileApply, primary: true },
+            { id: 'profile-later', label: P.profileLater },
           ],
         });
         panel.onAction = (id) => {
@@ -264,6 +267,8 @@ export function wireCommands({
         break;
       }
       case 'quit-ask': { // Salir / "ciérrate": Sí / No before she actually quits
+        const P = pickUi(config.lang).menu.panel;
+        const c = pickUi(config.lang).common;
         // Solid window: no click-through / hover passthrough until confirm closes (+~300 ms).
         holdQuitConfirm(true);
         const prevAction = panel.onAction;
@@ -273,8 +278,8 @@ export function wireCommands({
           line: cmd.text,
           hold: null,
           actions: [
-            { id: 'quit-yes', label: 'Sí', primary: true },
-            { id: 'quit-no', label: 'No' },
+            { id: 'quit-yes', label: P.quitYes || c.yes, primary: true },
+            { id: 'quit-no', label: P.quitNo || c.no },
           ],
         });
         // Diagnose cover-ups after enter clip-path clears (Capri canvas / leftover is-entering).

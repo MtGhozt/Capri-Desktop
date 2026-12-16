@@ -70,6 +70,7 @@ test('recommendProfile: low RAM/cores → smaller Whisper + light animations', (
   assert.match(bubbleLine(rec), /Kokoro/);
   assert.match(bubbleLine(rec), /Whisper base/);
   assert.match(bubbleLine(rec), /animaciones ligeras/);
+  assert.match(bubbleLine(rec, 'en'), /lighter animations/i);
 });
 
 test('no bubble when config already matches', () => {

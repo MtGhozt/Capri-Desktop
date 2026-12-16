@@ -1,3 +1,5 @@
+import { pickUi } from '../ui-labels.js';
+
 export const REPLY_OPTIONS = [
   { id: 'voice', label: 'VOZ' },
   { id: 'blips', label: 'BLIPS' },
@@ -15,19 +17,53 @@ export const THEME_OPTIONS = [
   { id: 'capri', label: 'CAPRI' },
 ];
 
-export const TIME_ZONE_OPTIONS = [
-  { id: '', label: 'Automático (Windows)' },
-  { id: 'Europe/Madrid', label: 'España' },
-  { id: 'America/Mexico_City', label: 'México' },
-  { id: 'America/Argentina/Buenos_Aires', label: 'Argentina' },
-  { id: 'America/Bogota', label: 'Colombia' },
-  { id: 'America/Santiago', label: 'Chile' },
-  { id: 'America/Lima', label: 'Perú' },
-  { id: 'America/Costa_Rica', label: 'Costa Rica' },
-  { id: 'America/Caracas', label: 'Venezuela' },
-  { id: 'America/Montevideo', label: 'Uruguay' },
-  { id: 'America/New_York', label: 'Estados Unidos (Este)' },
+const TIME_ZONE_IDS = [
+  '',
+  'Europe/Madrid',
+  'America/Mexico_City',
+  'America/Argentina/Buenos_Aires',
+  'America/Bogota',
+  'America/Santiago',
+  'America/Lima',
+  'America/Costa_Rica',
+  'America/Caracas',
+  'America/Montevideo',
+  'America/New_York',
 ];
+
+const TZ_REGION = {
+  'Europe/Madrid': 'ES',
+  'America/Mexico_City': 'MX',
+  'America/Argentina/Buenos_Aires': 'AR',
+  'America/Bogota': 'CO',
+  'America/Santiago': 'CL',
+  'America/Lima': 'PE',
+  'America/Costa_Rica': 'CR',
+  'America/Caracas': 'VE',
+  'America/Montevideo': 'UY',
+  'America/New_York': 'US',
+};
+
+export function timeZoneOptions(lang = 'es') {
+  const loc = lang === 'en' ? 'en' : 'es';
+  const auto = pickUi(lang).common.tzAuto;
+  let regions;
+  try {
+    regions = new Intl.DisplayNames([loc], { type: 'region' });
+  } catch {
+    regions = null;
+  }
+  const usEast = loc === 'en' ? 'United States (Eastern)' : 'Estados Unidos (Este)';
+  return TIME_ZONE_IDS.map((id) => {
+    if (!id) return { id: '', label: auto };
+    if (id === 'America/New_York') return { id, label: usEast };
+    const cc = TZ_REGION[id];
+    const label = regions?.of(cc) || cc || id;
+    return { id, label };
+  });
+}
+
+export const TIME_ZONE_OPTIONS = timeZoneOptions('es');
 
 export function validTimeZone(zone) {
   const value = String(zone || '').trim();

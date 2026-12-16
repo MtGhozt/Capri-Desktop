@@ -103,7 +103,7 @@ function createOffers(deps) {
       return { ok: true, skipped: 'no-offer' };
     }
     pendingProfile = { rec, hw };
-    sendCommand('profile-ask', { text: bubbleLine(rec) });
+    sendCommand('profile-ask', { text: bubbleLine(rec, speechLang()) });
     return { ok: true, offered: true };
   }
 

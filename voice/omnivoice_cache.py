@@ -63,11 +63,13 @@ def disk_block_drive(reason: str) -> str:
     return match.group(1).upper() if match else "C:"
 
 
-def nospace_user_message(drive: str) -> str:
+def nospace_user_message(drive: str, lang=None) -> str:
+    from user_notices import notice
+
     letter = str(drive or "C:").strip().upper()
     if not letter.endswith(":"):
         letter = f"{letter}:"
-    return f"Necesitás ~3 GB libres en {letter}: para la voz clonada. Mientras tanto uso la voz normal."
+    return notice("nospace", lang, drive=letter, need=3)
 
 
 def disk_block_tag(drive: str) -> str:
@@ -110,12 +112,12 @@ def omni_hub_dir(models_dir) -> Path:
     return choose_managed_hf_hub_cache(models_dir)
 
 
-def disk_fallback_message(err) -> str | None:
+def disk_fallback_message(err, lang=None) -> str | None:
     raw = str(err or "")
     if not is_disk_block_reason(raw) and not is_nospace_error(err):
         return None
     drive = disk_block_drive(raw) if is_disk_block_reason(raw) else drive_letter(os.environ.get("HF_HOME") or "C:")
-    return nospace_user_message(drive)
+    return nospace_user_message(drive, lang)
 
 
 def raise_if_disk_failure(err, hf_home) -> None:
@@ -367,7 +369,8 @@ def _wants_retry(engine, err, *, user_hf: bool, can_retry: bool) -> bool:
     where = classify_corrupt_path(path, engine.models_dir)
     if where == "venv":
         engine.log(f"omnivoice venv file corrupt path={path}")
-        engine.notice("Tu instalación de voz está dañada. Usá Reinstalar voz.")
+        from user_notices import notice
+        engine.notice(notice("damaged_install", getattr(engine, "_lang", None)))
         from tts import OmniVoiceUnavailable
         raise OmniVoiceUnavailable(f"omnivoice venv file corrupt path={path}") from err
     if where == "hf" and not user_hf and can_retry:

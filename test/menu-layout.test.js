@@ -114,19 +114,19 @@ test('render selector explains and marks the active mode', () => {
 
 test('brain UI uses provider cards, priority controls, and per-card probe status', () => {
   const source = require('./menu-source');
-  assert.match(source, /Orden en que Capri prueba los cerebros/);
+  assert.match(source, /b\.priorityHint/);
   assert.match(source, /model-reorder/);
-  assert.match(source, /Listo, \$\{labelOf\(id\)\} contesta/);
+  assert.match(source, /fillUi\(b\.probeOk/);
 });
 
 test('brain cards expose pricing groups and stable action states', () => {
   const source = require('./menu-source');
-  assert.match(source, /Gratis con límite/);
-  assert.match(source, /\['Gratis con límite', \['gemini', 'groq'\]\]/);
-  assert.match(source, /\['De pago', \['openai', 'anthropic', 'deepseek', 'mistral', 'nvidia', 'xai'\]\]/);
-  assert.match(source, /De pago/);
-  assert.match(source, /appmenu__fix-save is-active.*Probar/);
-  assert.match(source, /appmenu__danger.*Quitar key/);
+  assert.match(source, /b\.groups\.limited/);
+  assert.match(source, /\[b\.groups\.limited, \['gemini', 'groq'\]\]/);
+  assert.match(source, /\[b\.groups\.paid, \['openai', 'anthropic', 'deepseek', 'mistral', 'nvidia', 'xai'\]\]/);
+  assert.match(source, /b\.groups\.paid/);
+  assert.match(source, /appmenu__fix-save is-active.*b\.probe/);
+  assert.match(source, /appmenu__danger.*b\.removeKey/);
   assert.match(source, /appmenu__card-actions/);
 });
 
@@ -149,27 +149,27 @@ test('agent install rows keep the command inside the panel and expose Copiar', (
   const source = require('./menu-source');
   const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'styles', 'capri.css'), 'utf8');
   assert.match(source, /appmenu__agent-cmd/);
-  assert.match(source, /build\('button', 'appmenu__toggle-btn', 'Copiar'\)/);
+  assert.match(source, /build\('button', 'appmenu__toggle-btn', b\.copy\)/);
   assert.match(source, /navigator\.clipboard\.writeText\(command\.value\)/);
-  assert.match(source, /copy\.textContent = 'Copiado'/);
+  assert.match(source, /copy\.textContent = b\.copied/);
   assert.match(css, /\.appmenu__body\s*\{[^}]*overflow-x:\s*hidden;/s);
   assert.match(css, /\.appmenu__agent-row \.appmenu__input\s*\{[^}]*min-width:\s*0;/s);
 });
 
 test('copy buttons say Copiado only for a moment, then Copiar again', () => {
   const source = require('./menu-source');
-  assert.match(source, /copy\.textContent = 'Copiado';[\s\S]*?copy\.textContent = 'Copiar'/);
-  assert.match(source, /copy\.textContent = 'COPIADO';[\s\S]*?copy\.textContent = 'COPIAR'/);
-  assert.match(source, /copy\.resetTimer = setTimeout\(\(\) => \{ copy\.textContent = 'Copiar'; \}, 1600\)/);
-  assert.match(source, /copy\.resetTimer = setTimeout\(\(\) => \{ copy\.textContent = 'COPIAR'; \}, 1600\)/);
+  assert.match(source, /copy\.textContent = b\.copied;[\s\S]*?copy\.textContent = b\.copy/);
+  assert.match(source, /copy\.textContent = helpUi\.copied;[\s\S]*?copy\.textContent = helpUi\.copy/);
+  assert.match(source, /copy\.resetTimer = setTimeout\(\(\) => \{ copy\.textContent = b\.copy; \}, 1600\)/);
+  assert.match(source, /copy\.resetTimer = setTimeout\(\(\) => \{ copy\.textContent = helpUi\.copy; \}, 1600\)/);
 });
 
 test('agent rows show a name, state, and actionable hint', () => {
   const source = require('./menu-source');
   assert.match(source, /build\('span', 'appmenu__agent-name', item\.label\)/);
-  assert.match(source, /Instalado · clic para activar\/apagar/);
-  assert.match(source, /No instalado · copiá el comando/);
-  assert.match(source, /activado/);
+  assert.match(source, /b\.installedToggle/);
+  assert.match(source, /b\.notInstalledCopy/);
+  assert.match(source, /b\.activated/);
 });
 
 test('startup logs window, renderer, intro, and opacity state', () => {
@@ -192,9 +192,9 @@ test('dev startup does not force the broken OpenGL angle backend', () => {
 
 test('brain settings render keeps old-format configs visible', () => {
   const source = require('./menu-source');
-  assert.match(source, /body\.append\(brainPanel\(menu, model, \{ build \}\)\)/);
+  assert.match(source, /body\.append\(brainPanel\(menu, model, \{ build, u \}\)\)/);
   assert.match(source, /const model = state\.model \|\| \{/);
-  assert.match(source, /menu\.renderFail/);
+  assert.match(source, /pickUi\(state\.lang\)\.menu\.renderFail/);
 });
 
 test('renderer forwards console and window errors to the main log', () => {

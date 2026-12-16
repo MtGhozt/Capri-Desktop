@@ -1,4 +1,4 @@
-import { TIME_ZONE_OPTIONS, validTimeZone, resolvedTimeZone } from './widgets.js';
+import { timeZoneOptions, validTimeZone, resolvedTimeZone } from './widgets.js';
 import { textInput } from './widgets.js';
 
 export function render(menu, state, ctx) {
@@ -40,7 +40,7 @@ export function render(menu, state, ctx) {
   const nameRow = build('div', 'appmenu__row appmenu__name-row');
   nameRow.dataset.setting = 'behavior';
   nameRow.append(build('span', 'appmenu__label', m.userName));
-  const nameInput = textInput(menu, build, cfg.userName || '', 'cómo te llamo', 24);
+  const nameInput = textInput(menu, build, cfg.userName || '', u.menu.vozPanel.namePh, 24);
   nameInput.addEventListener('change', () => menu.act('user-name', nameInput.value.trim()));
   nameRow.append(nameInput);
   body.append(nameRow);
@@ -48,7 +48,7 @@ export function render(menu, state, ctx) {
   const hour12 = String(cfg.timeFormat || '24h') === '12h';
   selector(m.tz, {
     setting: 'behavior',
-    options: TIME_ZONE_OPTIONS,
+    options: timeZoneOptions(state.lang),
     current: validTimeZone(cfg.timeZone),
     onChange: (id) => menu.act('time-zone', id),
   });
@@ -61,7 +61,7 @@ export function render(menu, state, ctx) {
     current: hour12 ? '12h' : '24h',
     onChange: (id) => menu.act('time-format', id),
   });
-  const zoneNow = build('div', 'appmenu__hint', `${new Intl.DateTimeFormat('es', {
+  const zoneNow = build('div', 'appmenu__hint', `${new Intl.DateTimeFormat(state.lang === 'en' ? 'en' : 'es', {
     timeZone: zone, weekday: 'long', day: 'numeric', month: 'long',
     hour: '2-digit', minute: '2-digit', hour12,
   }).format(new Date())} · ${zone}`);

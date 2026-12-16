@@ -127,11 +127,13 @@ function applyPatch(rec) {
   };
 }
 
-function bubbleLine(rec) {
+function bubbleLine(rec, lang = 'es') {
+  const { uiLabels, uiFill } = require('./ui-labels');
+  const L = uiLabels(lang === 'en' ? 'en' : 'es').offers;
   const voice = rec.voice === 'omnivoice-cuda' ? 'OmniVoice' : 'Kokoro';
-  let body = `voz ${voice} y Whisper ${rec.whisper}`;
-  if (rec.lightAnimations) body += ' y animaciones ligeras';
-  return `Tu PC rinde mejor con ${body}. ¿Lo aplico?`;
+  let body = uiFill(L.profileBody, { voice, whisper: rec.whisper });
+  if (rec.lightAnimations) body += L.profileLightFx;
+  return uiFill(L.profileBubble, { body });
 }
 
 function shouldOfferBubble({

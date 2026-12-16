@@ -1,21 +1,24 @@
-export function render(menu, state, ctx) {
-  const { section, action, body, build } = ctx;
+import { fillUi } from '../ui-labels.js';
 
-  section('AGENTES', 'agents', 'agents');
+export function render(menu, state, ctx) {
+  const { section, action, body, build, u } = ctx;
+  const a = u.menu.agentes;
+
+  section(a.section, 'agents', 'agents');
   const agents = state.agents || [];
   for (const agent of agents) {
-    const stateLabel = !agent.found ? 'NO ENCONTRADO' : agent.installed ? 'INSTALADO' : 'NO INSTALADO';
+    const stateLabel = !agent.found ? a.notFound : agent.installed ? a.installed : a.notInstalled;
     action(agent.name, {
       setting: 'agents',
-      value: agent.installed ? 'QUITAR' : 'INSTALAR',
+      value: agent.installed ? a.remove : a.install,
       onClick: async () => {
         const res = await menu.host.menuAction({
           id: agent.installed ? 'agent-remove' : 'agent-install',
           value: agent.id,
-        }).catch(() => ({ ok: false, message: 'No se pudo.' }));
+        }).catch(() => ({ ok: false, message: a.fail }));
         menu.agentNote = res?.ok
-          ? (agent.installed ? `${agent.name}: hooks quitados.` : `${agent.name}: hooks instalados. Reiniciá el agente.`)
-          : res?.message || `No se pudo con ${agent.name}.`;
+          ? (agent.installed ? fillUi(a.hooksRemoved, { name: agent.name }) : fillUi(a.hooksInstalled, { name: agent.name }))
+          : res?.message || fillUi(a.failAgent, { name: agent.name });
         await menu.refresh();
       },
     });
@@ -24,7 +27,7 @@ export function render(menu, state, ctx) {
     body.append(file);
   }
   if (!agents.length) {
-    const empty = build('div', 'appmenu__hint', 'No encontré agentes compatibles en esta PC.');
+    const empty = build('div', 'appmenu__hint', a.empty);
     empty.dataset.setting = 'agents';
     body.append(empty);
   }
@@ -33,7 +36,7 @@ export function render(menu, state, ctx) {
     note.dataset.setting = 'agents';
     body.append(note);
   }
-  const agentsHint = build('div', 'appmenu__hint', 'Codex pide confiar en los hooks con /hooks. Los demás los cargan al reiniciar.');
+  const agentsHint = build('div', 'appmenu__hint', a.hint);
   agentsHint.dataset.setting = 'agents';
   body.append(agentsHint);
 }

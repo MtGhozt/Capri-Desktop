@@ -74,7 +74,7 @@ class DiskSpaceTests(unittest.TestCase):
         drive = Path(tempfile.gettempdir()).drive or "C:"
         msg = tts.fallback_message(f"omnivoice disk:{drive}")
         self.assertIn(drive.upper(), msg)
-        self.assertIn("~3 GB", msg)
+        self.assertIn("3 GB", msg)
 
     def test_managed_hub_prefers_capri_when_complete(self):
         with tempfile.TemporaryDirectory() as tmp:

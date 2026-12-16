@@ -9,10 +9,9 @@ import threading
 import urllib.request
 from pathlib import Path
 
-KOKORO_DOWNLOAD_MSG = (
-    "No pude bajar la voz: tu antivirus o proxy está bloqueando la conexión segura. "
-    "Probá desactivar el escaneo HTTPS del antivirus un momento y tocá Reintentar en Ajustes › Voz."
-)
+from user_notices import notice as _user_notice
+
+KOKORO_DOWNLOAD_MSG = _user_notice("kokoro_download", "es")
 
 _truststore_install_scheduled = False
 

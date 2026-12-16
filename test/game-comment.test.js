@@ -9,6 +9,7 @@ const path = require('node:path');
 const {
   GAME_COMMENT_MS,
   COMMENT_WARN,
+  commentWarn,
   normalizeGamingMode,
   gameCommentVoiceReady,
   canGameComment,
@@ -120,8 +121,10 @@ test('screen-based kind only when shareScreen is on; otherwise generic', () => {
 test('first comment pick shows the anti-cheat warning once', () => {
   assert.match(COMMENT_WARN, /anti-cheat/i);
   assert.match(COMMENT_WARN, /nunca controla/i);
+  assert.match(commentWarn('en'), /never controls the game/i);
   assert.match(main, /commentWarned/);
-  assert.match(main, /warning: COMMENT_WARN/);
+  const actions = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'menu-actions.js'), 'utf8');
+  assert.match(actions, /warning: commentWarn\(speechLang\(\)\)/);
   assert.match(menu, /result\?\.warning/);
   assert.match(menu, /gamePlayNote/);
   assert.match(menu, /m\.gaming/);

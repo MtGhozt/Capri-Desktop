@@ -23,6 +23,11 @@ test('renderer ui-labels es and en share the same keys', async () => {
   assert.deepEqual(leafKeys(UI.en).sort(), leafKeys(UI.es).sort());
 });
 
+test('help-steps es and en share the same ids', async () => {
+  const { helpSteps } = await import('../src/renderer/js/help-steps.js');
+  assert.deepEqual(Object.keys(helpSteps('es')).sort(), Object.keys(helpSteps('en')).sort());
+});
+
 test('0.5.0 whats-new notes exist in both languages', () => {
   const { notesFor } = require('../src/main/whats-new');
   const es = notesFor('0.5.0', undefined, 'es');

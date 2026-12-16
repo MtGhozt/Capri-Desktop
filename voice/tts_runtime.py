@@ -1,6 +1,4 @@
-"""Engine TTS runtime mixin (speak queue, OmniVoice load, Kokoro fallback)."""
 from __future__ import annotations
-
 import threading
 import time
 from pathlib import Path
@@ -9,8 +7,8 @@ from queue import Empty, Queue
 import numpy as np
 import sounddevice as sd
 
+from user_notices import notice as _user_notice
 S = None  # bound to server/__main__ by S.py after import
-
 
 class TtsRuntimeMixin:
     def _vram_budget(self) -> tuple[int, int, bool]:
@@ -415,7 +413,7 @@ class TtsRuntimeMixin:
                 self._tts = eng
             eng = self._tts
         if failed:
-            self.broadcast({"type": "notice", "message": S.KOKORO_DOWNLOAD_MSG})
+            self.broadcast({"type": "notice", "message": _user_notice("kokoro_download", self.cfg.get("language"))})
             self._announce_tts("kokoro", "error")
         return eng
 
@@ -484,7 +482,7 @@ class TtsRuntimeMixin:
             self._ensure_kokoro()
             if not self._omni_notice_shown:
                 self._omni_notice_shown = True
-                self.broadcast({"type": "notice", "message": S.fallback_message(self._omni_blocked)})
+                self.broadcast({"type": "notice", "message": S.fallback_message(self._omni_blocked, self.cfg.get("language"))})
             if self._tts_state != ("kokoro", "fallback"):
                 S.log(f"tts engine=kokoro reason=omnivoice-blocked:{self._omni_blocked} vram_free={S.free_vram_mib()} vram_usable=n/a")
                 self._announce_tts("kokoro", "fallback")
@@ -566,6 +564,7 @@ class TtsRuntimeMixin:
                 mood_refs=mood_refs,
                 instruct=self.cfg.get("ttsDesign"),
                 notice=lambda msg: self.broadcast({"type": "notice", "message": msg}),
+                language=self.cfg.get("language"),
             )
             downloading = False
             try:
@@ -590,7 +589,7 @@ class TtsRuntimeMixin:
                         self._write_omni_block(self._omni_blocked)
                     if not self._omni_notice_shown:
                         self._omni_notice_shown = True
-                        self.broadcast({"type": "notice", "message": S.fallback_message(err)})
+                        self.broadcast({"type": "notice", "message": S.fallback_message(err, self.cfg.get("language"))})
                 with self._tts_lock:
                     if gen != self._omni_gen:
                         return
@@ -639,8 +638,7 @@ class TtsRuntimeMixin:
                 return
             S.log(f"tts engine=omnivoice reason=ready vram_free={S.free_vram_mib()} vram_usable={usable}")
             S.log_rss("omnivoice-load", S.log)
-            if had_notice:
-                self.broadcast({"type": "notice", "message": "Ya cargó tu voz."})
+            if had_notice: self.broadcast({"type": "notice", "message": _user_notice("voice_loaded", self.cfg.get("language"))})
             self._announce_tts("omnivoice", "ready")
             self._warn_low_vram()
         finally:

@@ -2,7 +2,7 @@
 // toggles as OFF|ON blocks, selectors as ◀ value ▶, and microtext on the rails.
 
 import { clamp } from './util.js';
-import { HELP_STEPS } from './help-steps.js';
+import { helpSteps } from './help-steps.js';
 import {
   build as widgetBuild,
   createRowHelpers,
@@ -438,7 +438,7 @@ export class AppMenu {
     keys.append(escape, build('span', 'appmenu__keys-meta', 'CAPRICORN'));
 
     if (this.view === 'apps') {
-      renderAppsView(this, state, { body, build, kbd, section, action, selector });
+      renderAppsView(this, state, { body, build, kbd, section, action, selector, u });
       plate.append(rail, body, keys);
       this.filterSettingsBody(body);
       this.el.replaceChildren(plate);
@@ -470,7 +470,7 @@ export class AppMenu {
     this.el.replaceChildren(plate);
     this.restoreSettingsScroll(prevScroll);
     if (this.helpOpen) {
-      const visible = !this.settingsMode || HELP_STEPS[this.helpOpen]?.section === this.settingsSection;
+      const visible = !this.settingsMode || helpSteps(state.lang)[this.helpOpen]?.section === this.settingsSection;
       const panel = visible ? this.helpPanel(this.helpOpen, build) : null;
       if (panel) {
         this.el.append(panel);
@@ -534,7 +534,7 @@ export class AppMenu {
   }
 
   async saveShortcut(id, keys) {
-    return saveShortcutKeys(this, id, keys);
+    return saveShortcutKeys(this, id, keys, pickUi(this.lastState?.lang));
   }
 
 
