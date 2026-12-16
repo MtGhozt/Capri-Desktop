@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.5.0 — English
+
+### Idioma
+
+- **Español o inglés de punta a punta:** en Ajustes › Comportamiento elegís Automático (locale de Windows), Español o English; menús, burbuja, chat al lado, avisos y estados del message box siguen el idioma resuelto.
+- **Capri en carácter:** pools de líneas en español e inglés; el prompt del modelo, clima y fechas usan el mismo idioma.
+- **Voz:** órdenes directas en inglés (mismas acciones que en español); Whisper y TTS respetan `es`/`en` (Kokoro voz en-us / OmniVoice en inglés cuando corresponde).
+- **Novedades:** «¿Qué hay de nuevo?» y la burbuja de actualización leen las notas de la release en tu idioma (versiones anteriores siguen en español).
+- **Docs:** README (bloque en inglés), esta entrada y entradas clave de [`docs/SOPORTE.md`](docs/SOPORTE.md) en inglés.
+
 ## 0.4.3 — 2026-12-08
 
 ### Voz

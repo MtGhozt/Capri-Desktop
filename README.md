@@ -2,6 +2,8 @@
 
 Compañera de escritorio con el personaje **Capri** (*Cyberpunk: Edgerunners 2*): overlay siempre encima, chat, música, apps y (opcional) micrófono. Fan project basado en [mochiiwuff/capri-desktop](https://github.com/mochiiwuff/capri-desktop).
 
+**English:** [short overview](#capri-english-short) (UI, commands, and voice in **es** or **en** from **0.5.0** in this repo; published installer still **0.4.3** until the next release).
+
 **Gratis para siempre.** No se vende. Donaciones (si las hubiera) no desbloquean nada.
 
 ## ☕ Apoyá a Capri
@@ -169,12 +171,12 @@ Si algo no arranca, mirá [`docs/SOPORTE.md`](docs/SOPORTE.md) (síntoma → cau
 
 # Capri (English, short)
 
-Desktop companion overlay as **Capri** (*Cyberpunk: Edgerunners 2*), based on [mochiiwuff/capri-desktop](https://github.com/mochiiwuff/capri-desktop). **v0.4.3** published (disk check before OmniVoice, HF cache reuse, WASAPI native mic rate). Prior **v0.4.2:** side chat, multi-monitor drag, OmniVoice null-byte repair. Download the latest installer from [Releases](https://github.com/MtGhozt/Capri-Desktop/releases); SmartScreen → *More info* → *Run anyway*. Windows 10/11 64-bit only.
+Desktop companion overlay as **Capri** (*Cyberpunk: Edgerunners 2*), based on [mochiiwuff/capri-desktop](https://github.com/mochiiwuff/capri-desktop). **v0.4.3** is the latest published build (disk check before OmniVoice, HF cache reuse, WASAPI native mic rate). **0.5.0** in this repo adds **Spanish or English** end to end. Download the installer from [Releases](https://github.com/MtGhozt/Capri-Desktop/releases); SmartScreen → *More info* → *Run anyway*. Windows 10/11 64-bit only.
 
-**Brain:** LM Studio / Ollama locally, or free NVIDIA/Gemini keys, or OpenRouter, Groq, OpenAI, Mistral, DeepSeek in **Settings → Cerebro**. Keys stay on your PC (`safeStorage`).
+**Language (0.5.0+):** **Settings → Behavior → Language** — Automatic (Windows locale), Español, or English. Menus, bubble, side chat, notices, weather/dates, LLM system prompt, voice command phrases, Whisper, and TTS (Kokoro `en-us` / OmniVoice when English is active) follow the resolved language.
 
-**Voice (optional):** not in the public installer. Without the local `voice/` sidecar she uses **typing blips** (default) or silence. With a sidecar: wake (“Hey Capri” / “Capri”), **Ctrl+Alt+V**, Whisper STT on CPU; sentence-by-sentence TTS with low-VRAM fallback to Kokoro; cloned Capri reference audio is **not** shipped — without it you get blips / Kokoro, not her clone. Mood refs live under `voice/ref/` when you set that up yourself.
+**Brain:** LM Studio / Ollama locally, or Gemini/Groq free tiers, OpenRouter, OpenAI, Anthropic, DeepSeek, Mistral, xAI in **Settings → Brain**. Keys stay on your PC (`safeStorage`).
 
-**Can do:** text chat, optional voice (OmniVoice/Kokoro), one-click update (SHA-256), offline PC quick actions (cleanup/`winget` ask first), Sentir la PC, per-skill toggles, idle unload for Whisper/LM Studio, Ctrl+F + mic test in Settings, timers/reminders (+ Calendar link), quick searches, look-at-screen with consent, agent hooks, Mis apps, music (Namida/Spotify/YouTube Music), game mode (Do Not Disturb vs Comment), Diagnose, tray **Destrabar clics**, PC power with confirm.
+**Voice (optional):** not bundled in the public installer. Without the `voice/` sidecar: **typing blips** (default) or silence. With a sidecar: wake (“Hey Capri”), **Ctrl+Alt+V**, Whisper STT; sentence TTS with VRAM fallback to Kokoro. Cloned Capri reference audio is not shipped — set up `voice/ref/` yourself for OmniVoice clone mode.
 
-**Quit stuck:** tray **Destrabar clics**, **Ctrl+Alt+Shift+Q**, or tray **Salir** twice. Logs: `%APPDATA%\capri-desktop\logs\` (or **Settings → About → Open log**; **Diagnose → Copy report** / bubble **Copiar error** for Discord). Fan project — not affiliated with CD PROJEKT RED. See [CREDITS.md](CREDITS.md) / [LICENSE](LICENSE).
+**Support:** [`docs/SOPORTE.md`](docs/SOPORTE.md) (Spanish + English entries). **Stuck overlay:** tray **Unlock clicks**, **Ctrl+Alt+Shift+Q**, or tray **Quit** twice. Logs: `%APPDATA%\capri-desktop\logs\` — **Settings → About → Open log** / **Diagnose → Copy report**; bubble **Copy error** for Discord **#bugs**. Fan project — not affiliated with CD PROJEKT RED. [CREDITS.md](CREDITS.md) / [LICENSE](LICENSE).
