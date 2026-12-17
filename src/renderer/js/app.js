@@ -63,7 +63,6 @@ async function boot() {
     document.fonts.load('600 14px "Rajdhani"'),
     document.fonts.load('700 14px "Rajdhani"'),
   ]);
-  bubble.setLang(config.lang);
 
   const fx = new FxLayer(document.getElementById('fx'), {
     cutins: Object.fromEntries(CUTINS.map((name, i) => [name, cutins[i]])),
@@ -89,6 +88,7 @@ async function boot() {
   const machine = new Machine('ONLINE');
   machine.dev = Boolean(config.dev);
   const bubble = new Bubble({ el: document.getElementById('bubble'), machine });
+  bubble.setLang(config.lang);
   bubble.setFx(config.fx?.scanlines !== false);
   bubble.setLogLimit(config.ui?.logLines ?? 4);
   // Same about.version as Acerca de (menu:get → app.getVersion())
