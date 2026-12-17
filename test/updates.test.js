@@ -126,12 +126,12 @@ test('installUpdate: verified file is spawned detached then app quits; failure n
   upd.setAvailable({ version: '0.4.0', url: GH, installerUrl: GH + NAME, sumsUrl: GH + 'SHA256SUMS.txt', filename: NAME });
   const calls = [];
   const app = { getPath: () => os.tmpdir(), quit: () => calls.push('quit') };
-  const spawn = (exe, a, o) => { calls.push(['spawn', exe, o.detached]); return { unref: () => {} }; };
+  const spawn = (exe, a, o) => { calls.push(['spawn', exe, a, o.detached]); return { unref: () => {} }; };
   const bad = await upd.installUpdate({ app, spawn, download: async () => { throw new Error('boom'); } });
   assert.equal(bad.ok, false);
   assert.match(bad.message, /boom/);
   assert.deepEqual(calls, []);
   const ok = await upd.installUpdate({ app, spawn, download: async () => 'C:\\t\\x.exe' });
   assert.equal(ok.ok, true);
-  assert.deepEqual(calls, [['spawn', 'C:\\t\\x.exe', true], 'quit']);
+  assert.deepEqual(calls, [['spawn', 'C:\\t\\x.exe', ['/S'], true], 'quit']);
 });

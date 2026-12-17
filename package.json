@@ -79,10 +79,19 @@
       "icon": "assets/icons/capri.ico"
     },
     "nsis": {
-      "oneClick": true,
+      "oneClick": false,
       "perMachine": false,
-      "runAfterFinish": true,
+      "allowToChangeInstallationDirectory": true,
+      "multiLanguageInstaller": true,
+      "installerLanguages": ["en_US", "es_ES"],
+      "license": "LICENSE",
+      "installerIcon": "assets/icons/capri.ico",
+      "uninstallerIcon": "assets/icons/capri.ico",
+      "installerSidebar": "build/installerSidebar.bmp",
+      "uninstallerSidebar": "build/installerSidebar.bmp",
       "createDesktopShortcut": true,
+      "runAfterFinish": true,
+      "deleteAppDataOnUninstall": false,
       "shortcutName": "Capri",
       "artifactName": "Capri-Setup-${version}.${ext}"
     }

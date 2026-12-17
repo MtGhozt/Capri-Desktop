@@ -52,7 +52,8 @@ async function installUpdate({
       },
     });
     say(L.openingInstaller);
-    const child = spawn(exe, [], { detached: true, stdio: 'ignore' });
+    // Assisted NSIS opens a wizard unless /S; in-app updates stay silent.
+    const child = spawn(exe, ['/S'], { detached: true, stdio: 'ignore' });
     child.once?.('error', (err) => {
       state.busy = false;
       say(uiFill(L.openFail, { detail: err.message }), true);
