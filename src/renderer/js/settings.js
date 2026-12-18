@@ -19,6 +19,9 @@ root.append(nav, content);
 
 const menu = new AppMenu({ el: menuEl, host: window.host, folded: () => false });
 menu.settingsMode = true;
+// Every render (menu actions, refresh pushes, search) goes through applyState so the
+// window chrome (lang/theme/tabs/title) always matches the state being painted.
+const renderMenu = menu.render.bind(menu);
 // Main asks this before idle-destroying the hidden Ajustes window (pending voice / shortcut /
 // any typed-in field, e.g. Cerebro API key, model, URL).
 const hasDirtyFields = trackDirtyFields(menuEl);
@@ -126,8 +129,9 @@ function applyState(state) {
     nav.querySelector('.is-active')?.classList.remove('is-active');
     tabButtons.find((t) => t.id === 'model')?.button.classList.add('is-active');
   }
-  menu.render(state); // replaces the Cargando… plate
+  renderMenu(state); // replaces the Cargando… plate
 }
+menu.render = applyState;
 
 console.time('settings:load');
 // Fast paint (light): skip PATH agent scans / apps / found. Then full getMenu fills Oído devices.

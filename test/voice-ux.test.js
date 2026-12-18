@@ -33,7 +33,7 @@ test('the download message reaches the voice bar, cached loads keep saying Carga
 
   const bubble = read('src', 'renderer', 'js', 'bubble.js');
   assert.match(bubble, /setVoiceLoading\(on, progress = null, label = null\)/);
-  assert.match(bubble, /label\s*\n?\s*\|\| \(hasProgress \? `Cargando voz/);
+  assert.match(bubble, /pickUi\(this\.lang\)\.bubble\.voiceLoading/);
 });
 
 test('setup details are readable, selectable and copyable', () => {

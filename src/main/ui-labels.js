@@ -7,6 +7,23 @@ const UI = {
   es: {
     vcMessage: 'Falta Microsoft Visual C++ Redistributable (x64). Instalalo, reiniciá la PC y abrí Capri de nuevo.',
     voiceInstalled: 'Voz instalada',
+    about: {
+      guide: 'Guía', reportBug: 'Reportar un bug', changelog: 'Registro de cambios', license: 'Licencia',
+      checkUpdates: 'Buscar actualizaciones', diagnose: 'Diagnóstico', openLog: 'Abrir log', shareLogs: 'Compartir registros',
+    },
+    voice: {
+      defaultVoice: 'Voz por defecto', yourVoice: 'Tu voz ({file})', savedReady: 'Tu voz (archivo) lista.',
+      needTranscript: 'Escribí la transcripción exacta del audio.',
+      needFolder: 'Instalá o elegí la carpeta de voz primero.',
+      needWav: 'Elegí un archivo .wav corto (unos 5–15 s).',
+      folderTitle: 'Carpeta de voz', chooseVoiceHint: ' Elegí VOZ en Respuesta para que te hable.',
+      voiceIn: 'Voz en {name}.{says}', installerNotReady: 'Instalador de voz no listo.',
+      installFail: 'Error al instalar la voz.', voiceUnusable: 'La voz no quedó usable.',
+      refPickTitle: 'Tu voz (.wav o transcripción .txt)', refAudioFilter: 'Audio o transcripción',
+      refMissingWav: 'No encontré el .wav con el mismo nombre.',
+      refTextTitle: 'Transcripción del audio (.txt)', refTextFilter: 'Transcripción',
+      defaultMessage: 'Voz por defecto.',
+    },
     micTest: {
       'no-voice': 'La voz no está activa: abrí Ajustes › Oído y voz y revisá que haya voz instalada.',
       'mic-off': 'El micrófono está apagado: activalo y probá de nuevo.',
@@ -95,6 +112,23 @@ const UI = {
   en: {
     vcMessage: 'Microsoft Visual C++ Redistributable (x64) is missing. Install it, restart your PC, and open Capri again.',
     voiceInstalled: 'Voice installed',
+    about: {
+      guide: 'Guide', reportBug: 'Report a bug', changelog: 'Changelog', license: 'License',
+      checkUpdates: 'Check for updates', diagnose: 'Diagnostics', openLog: 'Open log', shareLogs: 'Share logs',
+    },
+    voice: {
+      defaultVoice: 'Default voice', yourVoice: 'Your voice ({file})', savedReady: 'Your voice (file) is ready.',
+      needTranscript: 'Type the exact transcript of the audio.',
+      needFolder: 'Install or pick the voice folder first.',
+      needWav: 'Pick a short .wav file (about 5–15 s).',
+      folderTitle: 'Voice folder', chooseVoiceHint: ' Choose VOICE in Reply so she can speak.',
+      voiceIn: 'Voice in {name}.{says}', installerNotReady: 'Voice installer is not ready.',
+      installFail: 'Error installing voice.', voiceUnusable: 'Voice did not end up usable.',
+      refPickTitle: 'Your voice (.wav or .txt transcript)', refAudioFilter: 'Audio or transcript',
+      refMissingWav: 'I could not find the matching .wav.',
+      refTextTitle: 'Audio transcript (.txt)', refTextFilter: 'Transcript',
+      defaultMessage: 'Default voice.',
+    },
     micTest: {
       'no-voice': 'Voice is not active: open Settings › Hearing & voice and check that a voice is installed.',
       'mic-off': 'The microphone is off: turn it on and try again.',

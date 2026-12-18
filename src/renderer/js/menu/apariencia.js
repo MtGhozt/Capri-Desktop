@@ -17,7 +17,7 @@ export function render(menu, state, ctx) {
   const { section, toggle, selector, labelNode, action, body, build, u } = ctx;
   const a = u.menu.apariencia;
 
-  section('APARIENCIA', 'bubble');
+  section(a.section, 'bubble');
   toggle(a.appFx, {
     setting: 'bubble',
     on: cfg.appFx !== false,
@@ -62,9 +62,9 @@ export function render(menu, state, ctx) {
   }
   body.append(renderRow);
   if (menu.confirmSoftware) {
-    action('SIN GPU', {
+    action(a.noGpu, {
       setting: 'bubble',
-      value: 'CONFIRMAR',
+      value: u.common.confirm,
       danger: true,
       onClick: () => {
         menu.confirmSoftware = false;

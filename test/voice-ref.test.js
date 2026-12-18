@@ -135,6 +135,6 @@ test('the voice panel shows the two steps and the transcript field', () => {
 test('voice loading only shows a percentage for real non-zero progress', () => {
   const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'js', 'bubble.js'), 'utf8');
   assert.match(source, /Number\.isFinite\(pct\) && pct > 0/);
-  assert.match(source, /Cargando voz/);
+  assert.match(source, /bubble\.voiceLoading/);
   assert.match(source, /is-indeterminate/);
 });

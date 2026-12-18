@@ -1,5 +1,5 @@
 import { voiceRefMissing } from '../util.js';
-import { REPLY_OPTIONS } from './widgets.js';
+import { replyOptions } from './widgets.js';
 import { fillUi } from '../ui-labels.js';
 
 export function fixPanel(menu, hearing, build, u) {
@@ -175,7 +175,7 @@ export function render(menu, state, ctx) {
         help: 'wake',
       });
       selector(p.reply, {
-        options: REPLY_OPTIONS,
+        options: replyOptions(u),
         current: String(cfg.replyMode || 'blips'),
         onChange: (id) => menu.act('reply-mode', id),
         help: 'voice',

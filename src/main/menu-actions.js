@@ -390,7 +390,8 @@ function createMenuActions(deps) {
         shell.openPath(config.filePath());
         break;
       case 'startup':
-        app.setLoginItemSettings({ ...loginItemOptions(), openAtLogin: Boolean(value) });
+        // Dev runs share the app id with the installed build: never rewrite its startup entry.
+        if (app.isPackaged) app.setLoginItemSettings({ ...loginItemOptions(), openAtLogin: Boolean(value) });
         rebuildTray();
         break;
       case 'hooks-install': runHooks('install'); break;

@@ -2,6 +2,8 @@
 
 // Links and copy for Ajustes › Acerca de.
 
+const { uiLabels } = require('./ui-labels');
+
 const KOFI_URL = 'https://ko-fi.com/mtghozt';
 
 const LINKS = {
@@ -51,7 +53,8 @@ function formatVersionLabel(version) {
   return v ? `v${v}` : '';
 }
 
-function aboutInfo({ version } = {}) {
+function aboutInfo({ version, lang } = {}) {
+  const a = uiLabels(lang).about;
   return {
     name: 'Capri',
     version: String(version || ''),
@@ -62,18 +65,18 @@ function aboutInfo({ version } = {}) {
       LINKS.tiktok ? { id: 'tiktok', label: 'TikTok', url: LINKS.tiktok } : null,
     ].filter(Boolean),
     dev: [
-      { id: 'readme', label: 'Guía', url: LINKS.readme },
+      { id: 'readme', label: a.guide, url: LINKS.readme },
       { id: 'github', label: 'GitHub', url: LINKS.github },
-      { id: 'issues', label: 'Reportar un bug', url: LINKS.issues },
-      { id: 'changelog', label: 'Registro de cambios', url: LINKS.changelog },
+      { id: 'issues', label: a.reportBug, url: LINKS.issues },
+      { id: 'changelog', label: a.changelog, url: LINKS.changelog },
     ],
     donate: KOFI_URL ? [{ id: 'kofi', label: 'Ko-fi', url: KOFI_URL }] : [],
     other: [
-      { id: 'license', label: 'Licencia', url: LINKS.license },
-      { id: 'check-updates', label: 'Buscar actualizaciones', action: 'check-updates' },
-      { id: 'diagnose', label: 'Diagnóstico', action: 'diagnose' },
-      { id: 'open-log', label: 'Abrir log', action: 'open-log' },
-      { id: 'share-logs', label: 'Compartir registros', action: 'share-logs' },
+      { id: 'license', label: a.license, url: LINKS.license },
+      { id: 'check-updates', label: a.checkUpdates, action: 'check-updates' },
+      { id: 'diagnose', label: a.diagnose, action: 'diagnose' },
+      { id: 'open-log', label: a.openLog, action: 'open-log' },
+      { id: 'share-logs', label: a.shareLogs, action: 'share-logs' },
     ],
     links: LINKS,
   };

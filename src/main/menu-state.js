@@ -97,7 +97,7 @@ function createMenuState(deps) {
           ttsRef: cfg.voice?.ttsRef || null,
           status: voiceStatus(cfg, { lang }),
           tts: state.lastTts,
-          source: activeVoiceLabel(cfg.voice),
+          source: activeVoiceLabel(cfg.voice, lang),
         },
         locked: Boolean(cfg.position?.locked),
         userName: String(cfg.userName || ''),
@@ -203,7 +203,7 @@ function createMenuState(deps) {
           ),
         };
       })(),
-      about: aboutInfo({ version: app.getVersion() }),
+      about: aboutInfo({ version: app.getVersion(), lang }),
       updates: {
         enabled: cfg.updates?.enabled !== false,
         skippedVersion: String(cfg.updates?.skippedVersion || ''),

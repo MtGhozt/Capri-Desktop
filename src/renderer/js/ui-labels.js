@@ -27,6 +27,10 @@ const PACK = {
         ONLINE: 'EN ESPERA', LISTENING: 'ESCUCHANDO', THINKING: 'PENSANDO', TALKING: 'HABLANDO',
         DORMANT: 'DORMIDA', BOOTING: 'EN ESPERA', OFFLINE: 'EN ESPERA',
       },
+      tags: {
+        oido: 'OÍDO', despierta: 'DESPIERTA', pregunta: 'PREGUNTA',
+        cerrado: 'CERRADO', abierto: 'ABIERTO', sistema: 'SISTEMA',
+      },
     },
     chat: {
       placeholder: 'Escribe un mensaje...', messageAria: 'Mensaje', sendAria: 'Enviar',
@@ -37,6 +41,8 @@ const PACK = {
       railApps: 'CAPRI.SYS // APPS', localLink: 'LOCAL LINK', escClose: 'CERRAR',
       renderFail: 'No se pudo dibujar esta sección: {detail}',
       voiceNotSaved: 'No se guardó la voz.', cityNotFound: 'No encontré esa ciudad',
+      reply: { voice: 'VOZ', blips: 'BLIPS', silent: 'SILENCIO' },
+      close: { graceful: 'CON CUIDADO', ask: 'PREGUNTAR', force: 'FORZAR' },
       quick: {
         mic: 'Micrófono', audioDevice: 'Dispositivo de audio', replyMode: 'Modo de respuesta',
         provider: 'Proveedor', fixLast: 'Corregir lo último', fixBadge: 'OÍDO',
@@ -55,6 +61,7 @@ const PACK = {
       musica: {
         section: 'MÚSICA', player: 'Reproductor', spotifyPh: 'Client ID de Spotify',
         connect: 'CONECTAR', disconnect: 'DESCONECTAR', connected: 'CONECTADO', disconnected: 'SIN CONEXIÓN',
+        none: 'NINGUNO',
       },
       recordatorios: {
         section: 'RECORDATORIOS', empty: 'No hay recordatorios pendientes.', editTime: 'Editar hora',
@@ -80,6 +87,7 @@ const PACK = {
         ],
       },
       apariencia: {
+        section: 'APARIENCIA', noGpu: 'SIN GPU',
         appFx: 'Animaciones de apps', msgFx: 'Caja de mensaje', display: 'Pantalla',
         fxInactive: 'INACTIVO', fxActive: 'ACTIVO', fxFlat: 'PLANA', fxFx: 'FX',
         renderAuto: 'Automático (recomendado)', renderAutoHint: 'Usa la configuración gráfica normal de Windows.',
@@ -102,7 +110,11 @@ const PACK = {
         captureFail: 'No se pudo registrar: elige otra combinación.',
       },
       about: {
-        diag: 'Diagnóstico', releasePage: 'Abrir página del release',
+        section: 'ACERCA DE', community: 'Comunidad', dev: 'Desarrollo', donate: 'Donar', other: 'Otros',
+        diag: 'Diagnóstico', releasePage: 'Abrir página del release', copyReport: 'Copiar reporte',
+        updates: 'Actualizaciones', checkOpenYes: 'Buscar al abrir: SÍ', checkOpenNo: 'Buscar al abrir: NO',
+        updating: 'Actualizando…', updateNow: 'Actualizar ahora (v{version})',
+        diagFail: 'No se pudo revisar.', copyFail: 'No se pudo copiar.', updateFail: 'No pude actualizar.',
         updHint: 'Como máximo una vez cada 24 h. Si hay release nuevo, te pregunta; Actualizar ahora descarga, verifica el SHA-256 y abre el instalador.',
       },
       apps: {
@@ -122,7 +134,8 @@ const PACK = {
         aliasPh: 'otros nombres, separados por comas', closeExplorer: 'Al cerrar: solo sus ventanas. Windows sigue igual.',
         closeNone: 'Sin proceso: esta no la puedo cerrar.', nameField: 'Nombre', urlField: 'URL',
         namePh: 'Twitch', urlPh: 'https://www.twitch.tv', addBtn: 'AÑADIR',
-        closeLabel: 'Al cerrar',
+        closeLabel: 'Al cerrar', deleteBtn: 'BORRAR', linkBadge: 'ENLACE', startCount: 'INICIO',
+        whatProcess: 'proceso: {value}', whatDir: 'lo que corra en: {value}', whatWindow: 'la ventana «{value}»',
       },
       cerebro: {
         section: 'CEREBRO', recommended: ' · recomendado',
@@ -211,6 +224,10 @@ const PACK = {
         ONLINE: 'STANDBY', LISTENING: 'LISTENING', THINKING: 'THINKING', TALKING: 'SPEAKING',
         DORMANT: 'ASLEEP', BOOTING: 'STANDBY', OFFLINE: 'STANDBY',
       },
+      tags: {
+        oido: 'HEARD', despierta: 'WAKE', pregunta: 'QUESTION',
+        cerrado: 'CLOSED', abierto: 'OPENED', sistema: 'SYSTEM',
+      },
     },
     chat: {
       placeholder: 'Write a message...', messageAria: 'Message', sendAria: 'Send',
@@ -221,6 +238,8 @@ const PACK = {
       railApps: 'CAPRI.SYS // APPS', localLink: 'LOCAL LINK', escClose: 'CLOSE',
       renderFail: 'Could not render this section: {detail}',
       voiceNotSaved: 'Voice was not saved.', cityNotFound: 'I could not find that city',
+      reply: { voice: 'VOICE', blips: 'BLIPS', silent: 'SILENT' },
+      close: { graceful: 'CAREFUL', ask: 'ASK', force: 'FORCE' },
       quick: {
         mic: 'Microphone', audioDevice: 'Audio input', replyMode: 'Reply mode',
         provider: 'Provider', fixLast: 'Fix last heard', fixBadge: 'HEARING',
@@ -238,6 +257,7 @@ const PACK = {
       musica: {
         section: 'MUSIC', player: 'Player', spotifyPh: 'Spotify Client ID',
         connect: 'CONNECT', disconnect: 'DISCONNECT', connected: 'CONNECTED', disconnected: 'NOT CONNECTED',
+        none: 'NONE',
       },
       recordatorios: {
         section: 'REMINDERS', empty: 'No pending reminders.', editTime: 'Edit time',
@@ -263,6 +283,7 @@ const PACK = {
         ],
       },
       apariencia: {
+        section: 'APPEARANCE', noGpu: 'NO GPU',
         appFx: 'App animations', msgFx: 'Message box FX', display: 'Display',
         fxInactive: 'OFF', fxActive: 'ON', fxFlat: 'FLAT', fxFx: 'FX',
         renderAuto: 'Automatic (recommended)', renderAutoHint: 'Uses Windows normal graphics settings.',
@@ -285,7 +306,11 @@ const PACK = {
         captureFail: 'Could not register: pick another combo.',
       },
       about: {
-        diag: 'Diagnostics', releasePage: 'Open release page',
+        section: 'ABOUT', community: 'Community', dev: 'Development', donate: 'Donate', other: 'Other',
+        diag: 'Diagnostics', releasePage: 'Open release page', copyReport: 'Copy report',
+        updates: 'Updates', checkOpenYes: 'Check on open: YES', checkOpenNo: 'Check on open: NO',
+        updating: 'Updating…', updateNow: 'Update now (v{version})',
+        diagFail: 'Could not check.', copyFail: 'Could not copy.', updateFail: 'Could not update.',
         updHint: 'At most once every 24 h. If a release is new, she asks; Update now downloads, verifies SHA-256, and opens the installer.',
       },
       apps: {
@@ -305,7 +330,8 @@ const PACK = {
         aliasPh: 'other names, comma-separated', closeExplorer: 'On close: only its windows. Windows stays as is.',
         closeNone: 'No process: I cannot close this one.', nameField: 'Name', urlField: 'URL',
         namePh: 'Twitch', urlPh: 'https://www.twitch.tv', addBtn: 'ADD',
-        closeLabel: 'On close',
+        closeLabel: 'On close', deleteBtn: 'DELETE', linkBadge: 'LINK', startCount: 'START',
+        whatProcess: 'process: {value}', whatDir: 'anything in: {value}', whatWindow: 'window "{value}"',
       },
       cerebro: {
         section: 'BRAIN', recommended: ' · recommended',

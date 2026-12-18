@@ -5,13 +5,17 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { uiLabels, uiFill } = require('./ui-labels');
 
 const DEFAULT_TTS_DESIGN = 'voz femenina joven, juguetona, español latino, clara';
 const CUSTOM_REF_REL = path.join('ref', 'my_ref.wav');
 
-function activeVoiceLabel(voice) {
+function activeVoiceLabel(voice, lang = 'es') {
+  const v = uiLabels(lang).voice;
   const ref = String(voice?.ttsRef || '').trim();
-  return ref ? `Tu voz (${String(voice?.ttsSourceName || path.basename(ref))})` : 'Voz por defecto';
+  return ref
+    ? uiFill(v.yourVoice, { file: String(voice?.ttsSourceName || path.basename(ref)) })
+    : v.defaultVoice;
 }
 
 function usesCloneRef(voice) {
@@ -34,23 +38,25 @@ function saveCustomRef({
   wavPath,
   transcript,
   transcriptPath,
+  lang = 'es',
   copyFileSync = fs.copyFileSync,
   writeFileSync = fs.writeFileSync,
   mkdirSync = fs.mkdirSync,
   existsSync = fs.existsSync,
 } = {}) {
+  const v = uiLabels(lang).voice;
   const wav = String(wavPath || '').trim();
   const sidecar = wav.replace(/\.wav$/i, '.txt');
   const textFile = transcriptPath || (existsSync(sidecar) ? sidecar : '');
   const text = String(transcript || (textFile && fs.readFileSync(textFile, 'utf8')) || '').trim();
-  if (!text) return { ok: false, message: 'Escribí la transcripción exacta del audio.' };
+  if (!text) return { ok: false, message: v.needTranscript };
   const dir = path.resolve(String(voiceDir || '').trim());
   if (!dir || !existsSync(dir)) {
-    return { ok: false, message: 'Instalá o elegí la carpeta de voz primero.' };
+    return { ok: false, message: v.needFolder };
   }
   const src = path.resolve(wav);
   if (!src || !existsSync(src) || !/\.wav$/i.test(src)) {
-    return { ok: false, message: 'Elegí un archivo .wav corto (unos 5–15 s).' };
+    return { ok: false, message: v.needWav };
   }
   const refDir = path.join(dir, 'ref');
   mkdirSync(refDir, { recursive: true });
@@ -62,7 +68,7 @@ function saveCustomRef({
     ok: true,
     ttsRef: CUSTOM_REF_REL.replace(/\\/g, '/'),
     sourceName: path.basename(src),
-    message: 'Tu voz (archivo) lista.',
+    message: v.savedReady,
   };
 }
 

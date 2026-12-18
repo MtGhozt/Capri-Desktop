@@ -1,4 +1,4 @@
-import { CLOSE_OPTIONS } from './widgets.js';
+import { closeOptions } from './widgets.js';
 import { textInput } from './widgets.js';
 import { fillUi } from '../ui-labels.js';
 
@@ -57,7 +57,7 @@ export function renderView(menu, state, ctx) {
       },
     });
     action(a.addLink, {
-      value: 'LINK',
+      value: a.linkBadge,
       chevron: 'link',
       onClick: () => {
         menu.linkForm = !menu.linkForm;
@@ -114,7 +114,7 @@ export function foundView(menu, state, ctx) {
         const res = await menu.host.menuAction({ id: 'apps-rescan' }).catch(() => ({ ok: false, message: u.common.fail }));
         menu.scanning = false;
         const c = res?.counts;
-        menu.foundNote = res?.ok && c ? `STEAM ${c.steam} · EPIC ${c.epic} · GOG ${c.gog} · INICIO ${c.start}` : res?.message || '';
+        menu.foundNote = res?.ok && c ? `STEAM ${c.steam} · EPIC ${c.epic} · GOG ${c.gog} · ${a.startCount} ${c.start}` : res?.message || '';
         await menu.refresh();
       },
     });
@@ -203,7 +203,7 @@ export function appEditor(menu, app, ctx) {
       // the selector helper appends to the menu body: build it into this panel instead
       const holder = build('div');
       selector(a.closeLabel, {
-        options: CLOSE_OPTIONS,
+        options: closeOptions(u),
         current: close,
         onChange: (id) => {
           close = id;
@@ -211,14 +211,14 @@ export function appEditor(menu, app, ctx) {
         },
       }, holder);
       panel.append(...holder.childNodes);
-      const what = app.processes.length ? `proceso: ${app.processes.join(', ')}`
-        : app.dir ? `lo que corra en: ${app.dir}` : `la ventana «${app.title}»`;
+      const what = app.processes.length ? fillUi(a.whatProcess, { value: app.processes.join(', ') })
+        : app.dir ? fillUi(a.whatDir, { value: app.dir }) : fillUi(a.whatWindow, { value: app.title });
       panel.append(build('div', 'appmenu__hint', what));
     } else {
       panel.append(build('div', 'appmenu__hint', a.closeNone));
     }
     const actions = build('div', 'appmenu__fix-actions');
-    const del = build('button', 'appmenu__toggle-btn appmenu__app-delete', menu.appDelete === app.name ? c.confirm : 'BORRAR');
+    const del = build('button', 'appmenu__toggle-btn appmenu__app-delete', menu.appDelete === app.name ? c.confirm : a.deleteBtn);
     del.type = 'button';
     if (menu.appDelete === app.name) del.classList.add('is-danger');
     del.addEventListener('click', async (e) => {

@@ -242,7 +242,7 @@ test('settings tabs have isolated sections and behavior uses nested config', () 
   assert.match(source, /cfg\.comments\?\.\[[^\]]+\]/);
   assert.match(source, /toggle\(m\.greetings/);
   assert.doesNotMatch(source, /Modo compacto|compact-mode/);
-  const behavior = source.match(/section\(m\.behaviorSection, 'behavior'\)([\s\S]*?)section\('APARIENCIA'/);
+  const behavior = source.match(/section\(m\.behaviorSection, 'behavior'\)([\s\S]*?)section\(a\.section/);
   assert.ok(behavior, 'behavior section must end before Apariencia');
   assert.doesNotMatch(behavior[1], /Tema|Atajos|Pantalla|Animaciones|Arrastrar/);
   assert.match(behavior[1], /m\.startup/);

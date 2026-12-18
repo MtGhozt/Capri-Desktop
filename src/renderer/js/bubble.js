@@ -1,7 +1,7 @@
 import { reducedMotion, sleep } from './util.js';
 import { EventLog, DEFAULT_LOG_LIMIT } from './event-log.js';
 import { messageBadge } from './message-status.js';
-import { applyOverlayDomUi } from './ui-labels.js';
+import { applyOverlayDomUi, pickUi } from './ui-labels.js';
 import { boxAbove, clampBox } from './box-place.js';
 import { redactSecrets } from './redact-keys.js';
 
@@ -11,7 +11,6 @@ const TYPE_MS = 18;
 const VOICE_STALE_MS = 90_000;
 const REPLY_STALE_MS = 180_000;
 const OFFLINE = ["Link's dead, choom. Fire up LM Studio before you ping me.", "No brain on the wire. LM Studio's offline — don't leave me hanging.", "Net's quiet. Spin the local stack and try me again."];
-const TAG = { oido: 'OÍDO', despierta: 'DESPIERTA', pregunta: 'PREGUNTA', cerrado: 'CERRADO', abierto: 'ABIERTO', sistema: 'SISTEMA' };
 
 export class Bubble {
   constructor({ el, machine }) {
@@ -50,6 +49,7 @@ export class Bubble {
     this.holdVoice = false;
     this.replyMode = 'voice';
     this.voiceLoading = false;
+    this.lang = 'es';
     this.onBlip = null;
     this.voicePlaying = false;
     this.voiceTimer = 0;
@@ -80,7 +80,12 @@ export class Bubble {
     this.verEl.hidden = !text;
   }
 
-  setLang(lang) { applyOverlayDomUi(lang); this.paint(); }
+  setLang(lang) {
+    this.lang = lang === 'en' ? 'en' : 'es';
+    applyOverlayDomUi(this.lang);
+    this.renderLog();
+    this.paint();
+  }
 
   bindDrag() {
     for (const grab of this.grabEls) {
@@ -295,7 +300,7 @@ export class Bubble {
   }
 
   note(kind, text = '') {
-    if (!TAG[kind]) return;
+    if (!pickUi(this.lang).bubble.tags[kind]) return;
     this.events.push(kind, redactSecrets(text));
     this.renderLog();
   }
@@ -303,12 +308,13 @@ export class Bubble {
   renderLog() {
     if (!this.logEl) return;
     this.logEl.replaceChildren();
+    const tags = pickUi(this.lang).bubble.tags;
     for (const row of this.events.lines) {
       const li = document.createElement('li');
       li.className = `bubble__row is-${row.kind}`;
       const tag = document.createElement('span');
       tag.className = 'bubble__tag';
-      tag.textContent = TAG[row.kind] || row.kind.toUpperCase();
+      tag.textContent = tags[row.kind] || row.kind.toUpperCase();
       const body = document.createElement('span');
       body.textContent = row.text ? ` ${row.text}` : '';
       li.append(tag, body);
@@ -332,8 +338,9 @@ export class Bubble {
     this.voiceEl.hidden = !this.voiceLoading;
     this.voiceEl.classList.toggle('is-indeterminate', this.voiceLoading && !hasProgress);
     if (this.voiceLabel) {
+      const loading = pickUi(this.lang).bubble.voiceLoading;
       this.voiceLabel.textContent = label
-        || (hasProgress ? `Cargando voz ${Math.round(pct)}%` : 'Cargando voz');
+        || (hasProgress ? `${loading} ${Math.round(pct)}%` : loading);
     }
     if (this.voiceBar) this.voiceBar.style.width = hasProgress ? `${Math.min(100, pct)}%` : '';
   }

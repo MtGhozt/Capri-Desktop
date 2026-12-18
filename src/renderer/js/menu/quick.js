@@ -1,6 +1,6 @@
 // Overlay quick menu (compact plate + one floating submenu).
 
-import { REPLY_OPTIONS, THEME_OPTIONS } from './widgets.js';
+import { replyOptions, THEME_OPTIONS } from './widgets.js';
 import { pickUi, fillUi } from '../ui-labels.js';
 
 export function renderQuick(app, state) {
@@ -37,8 +37,9 @@ export function renderQuick(app, state) {
   row(q.mic, cfg.mic ? u.common.on : u.common.muted, 'mic', () => app.act('mic', !cfg.mic));
   row(q.audioDevice, state.micDevices?.find((d) => String(d.id) === String(cfg.micDevice))?.name || u.common.default, 'mic-device',
     (anchor) => openSubmenu('mic-device', [{ id: null, label: u.common.default }, ...(state.micDevices || []).map((d) => ({ id: d.id, label: d.name }))], cfg.micDevice, 'mic-device', anchor));
-  row(q.replyMode, REPLY_OPTIONS.find((o) => o.id === cfg.replyMode)?.label || 'VOZ', 'reply-mode',
-    (anchor) => openSubmenu('reply-mode', REPLY_OPTIONS, cfg.replyMode, 'reply-mode', anchor));
+  const replyOpts = replyOptions(u);
+  row(q.replyMode, replyOpts.find((o) => o.id === cfg.replyMode)?.label || u.menu.reply.voice, 'reply-mode',
+    (anchor) => openSubmenu('reply-mode', replyOpts, cfg.replyMode, 'reply-mode', anchor));
   const chain = model.brainChain || [];
   const activeLabel = chain[0]?.label
     || model.providers?.find((o) => o.id === model.provider)?.label
@@ -92,7 +93,9 @@ export function renderQuick(app, state) {
   if (app.quickOpen && !app.helpOpen) {
     const menu = build('div', 'appmenu__submenu');
     const title = build('div', 'appmenu__submenu-title', app.quickOptions.id === 'game-list' ? q.dndMenu
-      : app.quickOptions.id === 'model-provider' ? q.priority : app.quickOptions.id.toUpperCase());
+      : app.quickOptions.id === 'model-provider' ? q.priority
+        : { 'mic-device': q.audioDevice, 'reply-mode': q.replyMode, behavior: q.behavior, theme: q.theme }[app.quickOptions.id]
+          || app.quickOptions.id.toUpperCase());
     if (app.quickOptions.id === 'game-list') title.append(app.helpButton('gaming'));
     menu.append(title);
     const providerPriority = app.quickOptions.id === 'model-provider';
@@ -135,7 +138,7 @@ export function renderQuick(app, state) {
                 options: [
                   ...chain.map((brain, i) => ({
                     id: brain.id,
-                    label: `${i + 1}. ${brain.label}${i === 0 ? ' · activo' : ''}`,
+                    label: `${i + 1}. ${brain.label}${i === 0 ? u.common.activeDot : ''}`,
                     reorder: true,
                   })),
                   { id: '__more__', label: u.common.moreProviders },
@@ -154,7 +157,7 @@ export function renderQuick(app, state) {
               options: [
                 ...confirmed.map((brain, i) => ({
                   id: brain.id,
-                  label: `${i + 1}. ${brain.label}${i === 0 ? ' · activo' : ''}`,
+                  label: `${i + 1}. ${brain.label}${i === 0 ? u.common.activeDot : ''}`,
                   reorder: true,
                 })),
                 { id: '__more__', label: u.common.moreProviders },

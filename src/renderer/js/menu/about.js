@@ -1,4 +1,4 @@
-import { pickUi } from '../ui-labels.js';
+import { fillUi, pickUi } from '../ui-labels.js';
 
 export function aboutPanel(menu, state, { build }) {
   const wrap = build('div', 'appmenu__brain');
@@ -51,7 +51,7 @@ export function aboutPanel(menu, state, { build }) {
       if (item.action === 'diagnose') {
         const res = await menu.host.menuAction({ id: 'diagnose' }).catch(() => null);
         menu.diag = res?.ok ? { lines: res.lines || [], text: res.text || '' } : null;
-        menu.probeNote = res?.ok ? '' : 'No se pudo revisar.';
+        menu.probeNote = res?.ok ? '' : ab.diagFail;
         await menu.refresh();
       }
     });
@@ -68,23 +68,23 @@ export function aboutPanel(menu, state, { build }) {
     wrap.append(card);
   };
 
-  block('Comunidad', about.community);
-  block('Desarrollo', about.dev);
-  block('Donar', about.donate);
-  block('Otros', about.other);
+  block(ab.community, about.community);
+  block(ab.dev, about.dev);
+  block(ab.donate, about.donate);
+  block(ab.other, about.other);
 
   if (menu.diag) {
     const card = build('div', 'appmenu__brain-card');
     card.append(build('div', 'appmenu__brain-card-title', ab.diag));
     for (const line of menu.diag.lines) card.append(build('div', 'appmenu__hint', line));
-    const copy = build('button', 'appmenu__toggle-btn', 'Copiar reporte');
+    const copy = build('button', 'appmenu__toggle-btn', ab.copyReport);
     copy.type = 'button';
     copy.addEventListener('mousedown', (e) => e.preventDefault());
     copy.addEventListener('click', async (e) => {
       e.preventDefault();
       e.stopPropagation();
       const res = await menu.host.menuAction({ id: 'diagnose-copy' }).catch(() => null);
-      menu.probeNote = res?.message || 'No se pudo copiar.';
+      menu.probeNote = res?.message || ab.copyFail;
       await menu.refresh();
     });
     card.append(copy);
@@ -92,9 +92,9 @@ export function aboutPanel(menu, state, { build }) {
   }
 
   const upd = build('div', 'appmenu__brain-card');
-  upd.append(build('div', 'appmenu__brain-card-title', 'Actualizaciones'));
+  upd.append(build('div', 'appmenu__brain-card-title', ab.updates));
   const toggle = build('button', `appmenu__toggle-btn${updates.enabled !== false ? ' is-active' : ''}`,
-    updates.enabled !== false ? 'Buscar al abrir: SÍ' : 'Buscar al abrir: NO');
+    updates.enabled !== false ? ab.checkOpenYes : ab.checkOpenNo);
   toggle.type = 'button';
   if (updates.enabled !== false) toggle.dataset.state = 'on';
   toggle.addEventListener('click', async (e) => {
@@ -105,7 +105,7 @@ export function aboutPanel(menu, state, { build }) {
   upd.append(toggle);
   if (updates.available) {
     const v = updates.available;
-    const now = build('button', 'appmenu__toggle-btn is-active', updates.busy ? 'Actualizando…' : `Actualizar ahora (v${v.version})`);
+    const now = build('button', 'appmenu__toggle-btn is-active', updates.busy ? ab.updating : fillUi(ab.updateNow, { version: v.version }));
     now.type = 'button';
     now.dataset.state = 'on';
     now.disabled = Boolean(updates.busy);
@@ -118,7 +118,7 @@ export function aboutPanel(menu, state, { build }) {
       }, 500);
       const res = await menu.host.menuAction({ id: 'update-install' }).catch(() => null);
       clearInterval(timer);
-      menu.probeNote = res?.message || 'No pude actualizar.';
+      menu.probeNote = res?.message || ab.updateFail;
       await menu.refresh();
     });
     upd.append(now);
@@ -141,6 +141,6 @@ export function aboutPanel(menu, state, { build }) {
 
 export function render(menu, state, ctx) {
   const { section, body, build } = ctx;
-  section('ACERCA DE', 'about');
+  section(pickUi(state?.lang).menu.about.section, 'about');
   body.append(aboutPanel(menu, state, { build }));
 }

@@ -5,14 +5,15 @@
 
 const path = require('node:path');
 const fs = require('node:fs');
-const { dialog } = require('electron');
+const { app, dialog } = require('electron');
 
 const config = require('./config');
+const { resolveLang, systemLanguages } = require('./lang');
 const state = require('./state');
 const { reviveMigratedTts } = require('./config');
 const { checkVoiceDir, resolveVoiceDir } = require('./voice');
 const { PYTHON_URL } = require('./voice-install');
-const { uiLabels } = require('./ui-labels');
+const { uiLabels, uiFill } = require('./ui-labels');
 const { saveCustomRef, transcriptFor } = require('./voice-ref');
 const { voiceStatus: ttsStatus } = require('./voice-config');
 
@@ -26,6 +27,9 @@ function createVoiceWiring(deps) {
     getVoiceInstall,
   } = deps;
 
+  const uiLang = () => resolveLang(config.load().lang, systemLanguages(app));
+  const voiceLabels = () => uiLabels(uiLang()).voice;
+
   function resolveVoiceModelsRoot(cfg = config.load()) {
     const raw = cfg?.voice?.dir;
     if (raw != null && String(raw).trim()) return path.resolve(String(raw).trim());
@@ -35,8 +39,9 @@ function createVoiceWiring(deps) {
   // Ajustes › AUDIO: her voice folder chosen with a dialog instead of hand-editing config.json.
   // A folder that cannot run (no server.py / no .venv) is refused and the config is left alone.
   async function pickVoiceDir() {
+    const v = voiceLabels();
     const res = await dialog.showOpenDialog(getOverlay(), {
-      title: 'Carpeta de voz',
+      title: v.folderTitle,
       properties: ['openDirectory'],
     });
     const chosen = !res.canceled && res.filePaths?.[0];
@@ -45,14 +50,15 @@ function createVoiceWiring(deps) {
     if (!check.ok) return check;
     await getVoice()?.stop(); // applyConfig below brings it back up on the new folder
     updateConfig({ voice: { dir: check.dir, ...reviveMigratedTts(config.load().voice) } });
-    const says = String(config.load().voice?.replyMode || 'blips') === 'voice' ? '' : ' Elegí VOZ en Respuesta para que te hable.';
-    return { ok: true, message: `Voz en ${path.basename(check.dir)}.${says}` };
+    const says = String(config.load().voice?.replyMode || 'blips') === 'voice' ? '' : v.chooseVoiceHint;
+    return { ok: true, message: uiFill(v.voiceIn, { name: path.basename(check.dir), says }) };
   }
 
   // Ajustes › AUDIO › Instalar voz: sources → %LOCALAPPDATA%\capri-desktop\voice, then setup.ps1.
   async function runVoiceInstall(value = {}) {
+    const v = uiLabels(uiLang());
     const voiceInstall = getVoiceInstall();
-    if (!voiceInstall) return { ok: false, message: 'Instalador de voz no listo.' };
+    if (!voiceInstall) return { ok: false, message: v.voice.installerNotReady };
     const result = await voiceInstall.start({
       omniVoice: value?.omniVoice == null ? undefined : Boolean(value.omniVoice),
     });
@@ -60,13 +66,13 @@ function createVoiceWiring(deps) {
       return {
         ok: false,
         needPython: Boolean(result.needPython),
-        message: result.error || 'Error al instalar la voz.',
+        message: result.error || v.voice.installFail,
         pythonUrl: PYTHON_URL,
       };
     }
     const dir = result.dir || voiceInstall.dir();
     const check = checkVoiceDir(dir);
-    if (!check.ok) return { ok: false, message: check.message || 'La voz no quedó usable.' };
+    if (!check.ok) return { ok: false, message: check.message || v.voice.voiceUnusable };
     await getVoice()?.stop();
     state.ttsLoading = true;
     state.lastTts = { engine: 'omnivoice', state: 'loading' };
@@ -81,29 +87,28 @@ function createVoiceWiring(deps) {
     return {
       ok: true,
       needVc: Boolean(result.needVc),
-      message: result.needVc
-        ? uiLabels(config.load().lang === 'en' ? 'en' : 'es').vcMessage
-        : uiLabels(config.load().lang === 'en' ? 'en' : 'es').voiceInstalled,
+      message: result.needVc ? v.vcMessage : v.voiceInstalled,
       dir: check.dir,
     };
   }
 
   // Ajustes › AUDIO › Usar mi propia voz: pick a short .wav (transcript typed in the panel).
   async function pickVoiceRefWav() {
+    const v = voiceLabels();
     const settingsWindow = getSettingsWindow();
     const overlay = getOverlay();
     const parent = (settingsWindow && !settingsWindow.isDestroyed()) ? settingsWindow : overlay;
     const res = await dialog.showOpenDialog(parent, {
-      title: 'Tu voz (.wav o transcripción .txt)',
+      title: v.refPickTitle,
       properties: ['openFile', 'multiSelections'],
-      filters: [{ name: 'Audio o transcripción', extensions: ['wav', 'txt'] }],
+      filters: [{ name: v.refAudioFilter, extensions: ['wav', 'txt'] }],
     });
     const files = !res.canceled ? (res.filePaths || []) : [];
     const file = files.find((item) => /\.wav$/i.test(item)) || files.find((item) => /\.txt$/i.test(item));
     if (!file) return { ok: false, message: '' };
     if (/\.txt$/i.test(file)) {
       const wav = file.replace(/\.txt$/i, '.wav');
-      if (!fs.existsSync(wav)) return { ok: false, message: 'No encontré el .wav con el mismo nombre.' };
+      if (!fs.existsSync(wav)) return { ok: false, message: v.refMissingWav };
       return { ok: true, path: wav, transcriptPath: file, transcript: transcriptFor(wav, file) };
     }
     const selectedTxt = files.find((item) => /\.txt$/i.test(item)
@@ -115,13 +120,14 @@ function createVoiceWiring(deps) {
 
   // Ajustes › AUDIO › Cargar .txt: only the transcript, never the audio.
   async function pickVoiceRefText() {
+    const v = voiceLabels();
     const settingsWindow = getSettingsWindow();
     const overlay = getOverlay();
     const parent = (settingsWindow && !settingsWindow.isDestroyed()) ? settingsWindow : overlay;
     const res = await dialog.showOpenDialog(parent, {
-      title: 'Transcripción del audio (.txt)',
+      title: v.refTextTitle,
       properties: ['openFile'],
-      filters: [{ name: 'Transcripción', extensions: ['txt'] }],
+      filters: [{ name: v.refTextFilter, extensions: ['txt'] }],
     });
     const file = !res.canceled && res.filePaths?.[0];
     if (!file) return { ok: false, message: '' };
@@ -136,6 +142,7 @@ function createVoiceWiring(deps) {
       wavPath: value?.path || value?.wav,
       transcript: value?.transcript ?? value?.text,
       transcriptPath: value?.transcriptPath,
+      lang: uiLang(),
     });
     if (!saved.ok) return saved;
     await getVoice()?.stop();
@@ -152,7 +159,7 @@ function createVoiceWiring(deps) {
     getVoice()?.start({ force: true });
     return {
       ok: true,
-      message: saved.message || 'Tu voz (archivo) lista.',
+      message: saved.message || voiceLabels().savedReady,
       ttsRef: saved.ttsRef,
       sourceName: saved.sourceName,
     };
@@ -162,7 +169,7 @@ function createVoiceWiring(deps) {
     getVoice()?.stop();
     updateConfig({ voice: { ttsRef: null } });
     getVoice()?.start({ force: true });
-    return { ok: true, message: 'Voz por defecto.' };
+    return { ok: true, message: voiceLabels().defaultMessage };
   }
 
   // Whether a spoken line is wanted. Loading TTS does not gate it: the sidecar holds the reply

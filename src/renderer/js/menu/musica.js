@@ -9,7 +9,7 @@ export function render(menu, state, ctx) {
       { id: 'namida', label: 'NAMIDA' },
       { id: 'spotify', label: 'SPOTIFY' },
       { id: 'youtube', label: 'YOUTUBE MUSIC' },
-      { id: 'none', label: 'NINGUNO' },
+      { id: 'none', label: m.none },
     ],
     current: cfg.musicPlayer || 'namida',
     onChange: (id) => menu.act('music-player', id),

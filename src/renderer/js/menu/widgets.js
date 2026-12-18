@@ -1,16 +1,22 @@
 import { pickUi } from '../ui-labels.js';
 
-export const REPLY_OPTIONS = [
-  { id: 'voice', label: 'VOZ' },
-  { id: 'blips', label: 'BLIPS' },
-  { id: 'silent', label: 'SILENCIO' },
-];
+export function replyOptions(u) {
+  const r = u?.menu?.reply || pickUi('es').menu.reply;
+  return [
+    { id: 'voice', label: r.voice },
+    { id: 'blips', label: r.blips },
+    { id: 'silent', label: r.silent },
+  ];
+}
 
-export const CLOSE_OPTIONS = [
-  { id: 'graceful', label: 'CON CUIDADO' },
-  { id: 'ask', label: 'PREGUNTAR' },
-  { id: 'force', label: 'FORZAR' },
-];
+export function closeOptions(u) {
+  const c = u?.menu?.close || pickUi('es').menu.close;
+  return [
+    { id: 'graceful', label: c.graceful },
+    { id: 'ask', label: c.ask },
+    { id: 'force', label: c.force },
+  ];
+}
 
 export const THEME_OPTIONS = [
   { id: 'cyberpunk', label: 'CYBERPUNK' },

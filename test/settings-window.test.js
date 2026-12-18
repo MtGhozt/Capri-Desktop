@@ -151,7 +151,8 @@ test('settings shows Cargando… then light getMenu, then full (Oído does not s
   assert.match(src, /appmenu__hint/);
   assert.match(src, /getMenu\(\{ folded: false, light: true \}\)/);
   assert.match(src, /getMenu\(\{ folded: false, light: false \}\)/);
-  assert.match(src, /menu\.render\(state\)/);
+  assert.match(src, /renderMenu\(state\)/);
+  assert.match(src, /menu\.render = applyState/);
   assert.match(src, /capriSettingsHasUnsaved/);
   const main = require('./main-source');
   assert.match(main, /setImmediate\(\(\) => \{ try \{ getVoice\(\)\?\.listDevices\(\)/);
