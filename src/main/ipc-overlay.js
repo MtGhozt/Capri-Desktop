@@ -49,8 +49,10 @@ function registerOverlayIpc(ipcMain, deps) {
       rebuildTray();
     });
     ipcMain.handle('overlay:cursor', () => {
+      const o = getOverlay();
+      if (!o || o.isDestroyed()) return { x: 0, y: 0, inside: false };
       const p = screen.getCursorScreenPoint();
-      const b = getOverlay().getBounds();
+      const b = o.getBounds();
       return { x: p.x - b.x, y: p.y - b.y, inside: p.x >= b.x && p.y >= b.y && p.x < b.x + b.width && p.y < b.y + b.height };
     });
 

@@ -54,8 +54,8 @@ async function boot() {
     loadImage('../../assets/capri/capri-full.png'),
     Promise.all(GRAB_FRAMES.map((name) => loadImage(`../../assets/capri/intro-${name}.webp`).catch(() => null)))
       .then((cels) => (cels[0] ? Object.fromEntries(GRAB_FRAMES.map((name, i) => [name, cels[i]])) : null)),
-    Promise.all(POSE_FILES.map((name) => loadImage(`../../assets/capri/poses/${name}`).then((img) => [name, img]))),
-    ...CUTINS.map((name) => loadImage(`../../assets/capri/cutin-${name}.png`)),
+    Promise.all(POSE_FILES.map((name) => loadImage(`../../assets/capri/poses/${name}`).then((img) => [name, img]).catch(() => [name, null]))),
+    ...CUTINS.map((name) => loadImage(`../../assets/capri/cutin-${name}.png`).catch(() => null)),
     document.fonts.load('600 16px "Chakra Petch"'),
     document.fonts.load('400 11px "JetBrains Mono"'),
     // menu uses Rajdhani with font-display:block — preload or the plate paints empty until the face loads

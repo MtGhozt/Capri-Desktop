@@ -169,7 +169,7 @@ const overlayWin = createOverlayWindow({
 const {
   serveProtocol, targetDisplay, overlayArea, fitOverlay, rearmOverlay, recoverAfterUnlock,
   resyncOverlay, raiseOverlay, createOverlay, setClickThrough, takeEscape, systemEscape,
-  sendCommand, openChat, closeChat, menuKeyboardOn, toggleChat, toggleVisible, playDemo,
+  sendCommand, sendToOverlay, openChat, closeChat, menuKeyboardOn, toggleChat, toggleVisible, playDemo,
   demoWindow, resetOverlayInput, winTrace, overlayHwnd,
   takeKeyboard, dropKeyboard, raiseAlwaysOnTop,
 } = overlayWin;
@@ -335,8 +335,8 @@ function announce(line, opts) {
 
 function showLine(line, { chat = false, badge = 'CAPRI', hold } = {}) {
   if (chat) {
-    overlay?.webContents.send('chat:token', line);
-    overlay?.webContents.send('chat:done', { text: line });
+    sendToOverlay('chat:token', line);
+    sendToOverlay('chat:done', { text: line });
   } else {
     sendCommand('line', { badge, text: line, ...(hold ? { hold } : {}) });
   }
@@ -666,12 +666,12 @@ const { captureFilePath, snapScreenForLook, armAutoLook } = screenCapture;
 
 function sayWithoutLlm(text) {
   const line = String(text || '').trim();
-  if (!line || !overlay) return;
+  if (!line || !overlay || overlay.isDestroyed()) return;
   openChat('say');
   const speakId = startSpeakTurn();
   if (!speakId) speakQueue?.stop();
-  overlay.webContents.send('chat:token', line);
-  overlay.webContents.send('chat:done', { text: line });
+  sendToOverlay('chat:token', line);
+  sendToOverlay('chat:done', { text: line });
   if (speakId) {
     speakQueue?.feed(line);
     speakQueue?.flush(speakId);
@@ -688,7 +688,7 @@ function updateConfig(patch) {
   config.save(patch);
   if ('rest' in patch) fitOverlay(); // the taskbar in her window or not
   const cfg = rendererConfig();
-  overlay?.webContents.send('capri:config', cfg);
+  sendToOverlay('capri:config', cfg);
   voice?.applyConfig();
   if ('comments' in patch) comments?.refresh();
   rebuildTray(); // debounced: settings click bursts rebuild once
@@ -1101,7 +1101,7 @@ function main() {
     });
     lms = createLms({
       loadConfig: () => config.load(),
-      onStatus: (state) => overlay?.webContents.send('llm:boot', { state }),
+      onStatus: (state) => sendToOverlay('llm:boot', { state }),
       log: (line) => logEvent(voiceLogPath(), `[capri] ${line}`),
     });
     lms.start();
@@ -1338,7 +1338,7 @@ function main() {
         comments?.observe(cfg.llm?.shareScreen === true
           ? windowContext(data, { apps: gameApps })
           : null);
-        overlay?.webContents.send('windows:update', data);
+        sendToOverlay('windows:update', data);
       },
     });
     createBridge({
@@ -1346,7 +1346,7 @@ function main() {
       onEvent: (evt) => {
         // a game owns the screen: she stays folded and quiet until it is over
         if (gameMode?.active()) return;
-        overlay?.webContents.send('claude:event', evt);
+        sendToOverlay('claude:event', evt);
       },
       log: appLog,
       onDebug: DEV ? debugHandler : null,

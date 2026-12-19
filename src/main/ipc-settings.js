@@ -53,7 +53,9 @@ function registerSettingsIpc(ipcMain, deps) {
     // her guide: where her tray icon is (it lives in the taskbar, off the overlay, hence overlay
     // coordinates past its edge), and the corner by the clock in case Windows hid it behind the ^
     ipcMain.handle('guide:tray', () => {
-      const o = getOverlay().getBounds();
+      const ov = getOverlay();
+      if (!ov || ov.isDestroyed()) return { icon: null, corner: { x: 0, y: 0, w: 140, h: 40 } };
+      const o = ov.getBounds();
       const d = targetDisplay().bounds;
       const b = getTray()?.getBounds();
       const icon = b && b.width > 0 ? { x: b.x - o.x, y: b.y - o.y, w: b.width, h: b.height } : null;
@@ -89,11 +91,14 @@ function registerSettingsIpc(ipcMain, deps) {
     ipcMain.handle('settings:open', (_e, tab = null) => openSettingsTab(tab || null));
     // artist handoff stills → %USERPROFILE%\Desktop\capri-art-kit\shots\
     ipcMain.handle('art:capture', async (_e, payload = {}) => {
-      if (!getOverlay() || getOverlay().isDestroyed()) return { ok: false, error: 'no overlay' };
+      const ov = getOverlay();
+      if (!ov || ov.isDestroyed()) return { ok: false, error: 'no overlay' };
+      const wc = ov.webContents;
+      if (!wc || wc.isDestroyed()) return { ok: false, error: 'no overlay' };
       const dir = path.join(process.env.USERPROFILE || app.getPath('home'), 'Desktop', 'capri-art-kit', 'shots');
       fs.mkdirSync(dir, { recursive: true });
       const name = String(payload.name || 'frame').replace(/[^\w.-]+/g, '_');
-      const image = await getOverlay().webContents.capturePage();
+      const image = await wc.capturePage();
       const file = path.join(dir, `${name}.png`);
       fs.writeFileSync(file, image.toPNG());
       return { ok: true, file };

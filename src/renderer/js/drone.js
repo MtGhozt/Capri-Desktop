@@ -6,6 +6,7 @@ const COLORS = {
 export function createDrone(canvas, { reducedMotion = false } = {}) {
   const ctx = canvas.getContext('2d');
   let lastFrame = -1;
+  let hideTimer = null;
   let pointer = { x: 0, y: 0 };
   let colors = COLORS.cyberpunk;
 
@@ -62,14 +63,22 @@ export function createDrone(canvas, { reducedMotion = false } = {}) {
     draw,
     update: draw,
     show() {
+      if (hideTimer) {
+        clearTimeout(hideTimer);
+        hideTimer = null;
+      }
       canvas.hidden = false;
       canvas.classList?.remove('is-glitch-out');
       canvas.classList?.add('is-glitch-in');
     },
     hide() {
+      if (hideTimer) clearTimeout(hideTimer);
       canvas.classList?.remove('is-glitch-in');
       canvas.classList?.add('is-glitch-out');
-      setTimeout(() => { canvas.hidden = true; }, 180);
+      hideTimer = setTimeout(() => {
+        canvas.hidden = true;
+        hideTimer = null;
+      }, 180);
     },
     setTheme(theme) { colors = COLORS[theme] || COLORS.cyberpunk; lastFrame = -1; },
     hit(x, y) {

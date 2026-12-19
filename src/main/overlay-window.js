@@ -64,6 +64,17 @@ function createOverlayWindow(deps) {
     winTrace.call(op, reason);
     try { return run(); } catch { /* window gone */ }
   };
+  const overlayWc = () => {
+    const o = getOverlay();
+    if (!o || o.isDestroyed?.()) return null;
+    const wc = o.webContents;
+    return wc && !wc.isDestroyed?.() ? wc : null;
+  };
+  function sendToOverlay(channel, payload) {
+    const wc = overlayWc();
+    if (!wc) return;
+    try { wc.send(channel, payload); } catch { /* gone */ }
+  }
 
   // capri://app/...        -> files of this repo
   // capri://usersounds/... -> the user's own sound overrides
@@ -98,14 +109,14 @@ function createOverlayWindow(deps) {
 
   function fitOverlay() {
     const overlay = getOverlay();
-    if (!overlay) return;
+    if (!overlay || overlay.isDestroyed()) return;
     const { area, gap } = overlayArea();
     overlay.setBounds(area);
-    overlay.webContents.send('overlay:resize', { width: area.width, height: area.height, gap });
+    sendToOverlay('overlay:resize', { width: area.width, height: area.height, gap });
   }
 
   function sendCommand(name, payload = {}) {
-    getOverlay()?.webContents.send('capri:command', { name, ...payload });
+    sendToOverlay('capri:command', { name, ...payload });
   }
 
   function setClickThrough(on, reason = 'state') {
@@ -210,7 +221,7 @@ function createOverlayWindow(deps) {
 
   function openChat(source = 'overlay') {
     const overlay = getOverlay();
-    if (!overlay) return;
+    if (!overlay || overlay.isDestroyed()) return;
     if (gameQuiet.active()) return; // no show()/focus() and no chat while a game is on
     if (!chatVisible.get()) previousForeground = captureForeground();
     chatVisible.set(true, source);
@@ -243,7 +254,7 @@ function createOverlayWindow(deps) {
   // Her menu's text fields (Corregir lo último): the keyboard while they're open, given back after.
   function menuKeyboardOn(on) {
     const overlay = getOverlay();
-    if (!overlay) return;
+    if (!overlay || overlay.isDestroyed()) return;
     if (on && gameQuiet.active()) return; // never pull the window up over a game
     if (on) {
       if (!menuKeyboard && !chatVisible.get()) previousForeground = captureForeground();
@@ -375,7 +386,7 @@ function createOverlayWindow(deps) {
       getMenuGuard()?.enforce('startup-ready');
       logEvent(voiceLogPath(), `[capri] startup ready-to-show visible=${overlay.isVisible()} opacity=${overlay.getOpacity()}`);
       if (!getMenuGuardTimer()) setMenuGuardTimer(setInterval(() => getMenuGuard().tick(), 2000));
-      for (const payload of getVoiceQueue()) overlay.webContents.send('voice:event', payload);
+      for (const payload of getVoiceQueue()) sendToOverlay('voice:event', payload);
       setVoiceQueue([]);
     });
     overlay.webContents.on('render-process-gone', (_e, details) => {
@@ -396,7 +407,7 @@ function createOverlayWindow(deps) {
       getMenuGuard()?.enforce('startup-loaded');
       logEvent(voiceLogPath(), `[capri] startup did-finish-load visible=${overlay.isVisible()} opacity=${overlay.getOpacity()}`);
       getRendererRecover().reset();
-      for (const payload of getVoiceQueue()) overlay.webContents.send('voice:event', payload);
+      for (const payload of getVoiceQueue()) sendToOverlay('voice:event', payload);
       setVoiceQueue([]);
     });
     // another window came to the front (a click, Alt+Tab, the taskbar): her menu goes away
@@ -427,7 +438,7 @@ function createOverlayWindow(deps) {
       if (i >= demoSteps.length) return;
       const [delay, evt] = demoSteps[i++];
       demoTimer = setTimeout(() => {
-        getOverlay()?.webContents.send('claude:event', evt);
+        sendToOverlay('claude:event', evt);
         next();
       }, delay);
     };
@@ -523,6 +534,7 @@ function createOverlayWindow(deps) {
     takeEscape,
     systemEscape,
     sendCommand,
+    sendToOverlay,
     overlayHwnd,
     openChat,
     closeChat,

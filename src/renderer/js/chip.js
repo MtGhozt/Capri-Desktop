@@ -27,6 +27,7 @@ class Small {
     this.x = 0;
     this.y = 0;
     this.loop = this.loop.bind(this);
+    this.rafId = 0;
   }
 
   moveTo(x, y) {
@@ -51,18 +52,22 @@ class Small {
     this.visible = true;
     this.canvas.hidden = false;
     this.shownAt = performance.now();
-    requestAnimationFrame(this.loop);
+    this.rafId = requestAnimationFrame(this.loop);
   }
 
   hide() {
     this.visible = false;
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
+    }
     this.canvas.hidden = true;
     this.pointer = null;
   }
 
   loop(now) {
     if (!this.visible) return;
-    requestAnimationFrame(this.loop);
+    this.rafId = requestAnimationFrame(this.loop);
     if (now - this.last < STEP - 1) return;
     this.last = now;
     const dpr = window.devicePixelRatio || 1;

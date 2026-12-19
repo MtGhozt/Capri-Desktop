@@ -199,7 +199,7 @@ test('weather fallback still works when the LLM path would throw', async () => {
   const chatSend = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'turn.js'), 'utf8');
   assert.match(chatSend, /weatherFallbackLine/);
   assert.match(chatSend, /mayWeatherFallback/);
-  assert.match(chatSend, /if \(!mayWeatherFallback\) getOverlay\(\)\?\.webContents\.send\('chat:error'/);
+  assert.match(chatSend, /if \(!mayWeatherFallback\) sendOverlay\('chat:error'/);
   assert.doesNotMatch(chatSend, /weather\.answerDirect\(/);
 });
 

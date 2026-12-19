@@ -39,6 +39,14 @@ const { say: speak } = require('./speech-lang');
 
 function createTurn(deps) {
   bindChatRelay(deps.getOverlay);
+  const getOverlay = deps.getOverlay;
+  function sendOverlay(channel, payload) {
+    const o = getOverlay();
+    if (!o || o.isDestroyed?.()) return;
+    const wc = o.webContents;
+    if (!wc || wc.isDestroyed?.()) return;
+    try { wc.send(channel, payload); } catch { /* gone */ }
+  }
 
   const {
     turns,
@@ -74,7 +82,6 @@ function createTurn(deps) {
     getSpeakQueue,
     getLlm,
     getLms,
-    getOverlay,
   } = deps;
 
   // Offline PC quick actions; cleanup and winget only run after her question gets a yes.
@@ -217,7 +224,7 @@ function createTurn(deps) {
             if (weatherLine) {
               return endDirect({ ok: true, line: announce(weatherLine, { chat: true, badge: 'CLIMA' }) });
             }
-            getOverlay().webContents.send('chat:error', { kind: 'offline', text: speak('No pude despertar LM Studio. Revisa que esté instalado y vuelve a intentarlo.', "I couldn't wake LM Studio. Check that it's installed and try again.") });
+            sendOverlay('chat:error', { kind: 'offline', text: speak('No pude despertar LM Studio. Revisa que esté instalado y vuelve a intentarlo.', "I couldn't wake LM Studio. Check that it's installed and try again.") });
             return endDirect({ ok: false });
           }
         }
@@ -243,13 +250,13 @@ function createTurn(deps) {
             onMood: (name) => getSpeakQueue()?.setMood?.(name),
             onToken: (piece) => {
               said += typeof piece === 'string' ? piece : piece?.text || '';
-              getOverlay()?.webContents.send('chat:token', piece);
+              sendOverlay('chat:token', piece);
               if (speakId && !fromSideChat) getSpeakQueue()?.feed(piece);
             },
             onDone: (payload) => {
               // the text first: on a weak GPU the voice can take many seconds, and the bubble is not
               // allowed to look ignored while the audio is generated.
-              getOverlay()?.webContents.send('chat:done', payload);
+              sendOverlay('chat:done', payload);
               if (fromSideChat && !payload?.toolLeak) {
                 const short = sideChatSpeakLine(payload?.text || said);
                 const id = startSpeakTurn();
@@ -298,7 +305,7 @@ function createTurn(deps) {
               turns.settleAudio(turn);
               followUp.reply('', {});
               // Weather/holiday: suppress chat:error; fallback line is shown below instead.
-              if (!mayWeatherFallback) getOverlay()?.webContents.send('chat:error', payload);
+              if (!mayWeatherFallback) sendOverlay('chat:error', payload);
             },
           });
         } finally {
@@ -319,7 +326,7 @@ function createTurn(deps) {
             return finishLlm({ ok: true, line: announce(weatherLine, { chat: true, badge: 'CLIMA' }) });
           }
           if (mayWeatherFallback) {
-            getOverlay()?.webContents.send('chat:error', { kind: 'offline', text: speak("No pude consultar el clima ahora.", "I couldn't check the weather right now.") });
+            sendOverlay('chat:error', { kind: 'offline', text: speak("No pude consultar el clima ahora.", "I couldn't check the weather right now.") });
           }
         }
         return finishLlm({ ok: true });

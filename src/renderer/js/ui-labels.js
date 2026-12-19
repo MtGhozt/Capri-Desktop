@@ -31,6 +31,11 @@ const PACK = {
         oido: 'OÍDO', despierta: 'DESPIERTA', pregunta: 'PREGUNTA',
         cerrado: 'CERRADO', abierto: 'ABIERTO', sistema: 'SISTEMA',
       },
+      offlineLines: [
+        'El enlace murió, choom. Enciende LM Studio antes de hablarme.',
+        'No hay cerebro en el cable. LM Studio está offline — no me dejes colgando.',
+        'La red está callada. Prende el stack local e inténtalo otra vez.',
+      ],
     },
     chat: {
       placeholder: 'Escribe un mensaje...', messageAria: 'Mensaje', sendAria: 'Enviar',
@@ -228,6 +233,11 @@ const PACK = {
         oido: 'HEARD', despierta: 'WAKE', pregunta: 'QUESTION',
         cerrado: 'CLOSED', abierto: 'OPENED', sistema: 'SYSTEM',
       },
+      offlineLines: [
+        "Link's dead, choom. Fire up LM Studio before you ping me.",
+        "No brain on the wire. LM Studio's offline — don't leave me hanging.",
+        "Net's quiet. Spin the local stack and try me again.",
+      ],
     },
     chat: {
       placeholder: 'Write a message...', messageAria: 'Message', sendAria: 'Send',

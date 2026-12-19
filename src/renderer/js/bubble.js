@@ -10,8 +10,6 @@ const DECODE_STEP_MS = 28;
 const TYPE_MS = 18;
 const VOICE_STALE_MS = 90_000;
 const REPLY_STALE_MS = 180_000;
-const OFFLINE = ["Link's dead, choom. Fire up LM Studio before you ping me.", "No brain on the wire. LM Studio's offline — don't leave me hanging.", "Net's quiet. Spin the local stack and try me again."];
-
 export class Bubble {
   constructor({ el, machine }) {
     this.el = el;
@@ -386,7 +384,8 @@ export class Bubble {
   fail(text) {
     this.stopThink();
     this.busy = false;
-    const line = redactSecrets(String(text || '').trim() || OFFLINE[Math.floor(Math.random() * OFFLINE.length)]);
+    const pool = pickUi(this.lang).bubble.offlineLines;
+    const line = redactSecrets(String(text || '').trim() || pool[Math.floor(Math.random() * pool.length)]);
     this.replyText = line;
     this.note('sistema', line);
     this.typeToward(line, { finish: true });

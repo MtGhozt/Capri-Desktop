@@ -190,7 +190,7 @@ function createVoice({ root, loadConfig, onEvent, markNoticeShown, missingVc = m
   }
 
   function connect() {
-    if (stopped || connecting || (ws && ws.readyState === 1)) return;
+    if (stopped || connecting || (ws && (ws.readyState === 0 || ws.readyState === 1))) return;
     connecting = true;
     const sock = new WebSocket(`ws://127.0.0.1:${PORT}`);
     ws = sock;
