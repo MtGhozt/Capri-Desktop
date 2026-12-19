@@ -97,7 +97,7 @@ export class DormantWidget {
     this.starAlpha = 1;
     this.el.classList.remove('is-line');
     this.el.hidden = false;
-    this.place();
+    this.setView(this.view.w, this.view.h);
     this.born = performance.now();
     this.lastBoil = this.born;
     this.nextGlitch = this.born + 400;
@@ -136,8 +136,11 @@ export class DormantWidget {
 
   setView(w, h) {
     this.view = { w, h };
-    this.x = clamp(this.x, 8, Math.max(8, w - this.el.offsetWidth - 8));
-    this.y = clamp(this.y, 8, Math.max(8, h - this.el.offsetHeight - 8));
+    // [hidden] reports 0; CSS star is 104, the capsule with its label is a bit larger
+    const ew = this.el.offsetWidth || 140;
+    const eh = this.el.offsetHeight || 132;
+    this.x = clamp(this.x, 8, Math.max(8, w - ew - 8));
+    this.y = clamp(this.y, 8, Math.max(8, h - eh - 8));
     this.place();
   }
 
@@ -150,7 +153,7 @@ export class DormantWidget {
       this.x = Math.max(8, w - 140);
       this.y = Math.max(8, h - 150);
     }
-    this.place();
+    this.setView(w, h);
   }
 
   contains(x, y, pad = 0) {
@@ -379,8 +382,8 @@ export class DormantWidget {
       const dy = e.clientY - start.y;
       if (Math.hypot(dx, dy) > 4) this.dragged = true;
       if (!this.dragged) return;
-      const w = this.el.offsetWidth;
-      const h = this.el.offsetHeight;
+      const w = this.el.offsetWidth || 140;
+      const h = this.el.offsetHeight || 132;
       this.x = clamp(start.ox + dx, 8, this.view.w - w - 8);
       this.y = clamp(start.oy + dy, 8, this.view.h - h - 8);
       this.place();

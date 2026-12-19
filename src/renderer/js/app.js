@@ -106,7 +106,7 @@ async function boot() {
   const drone = createDrone(document.getElementById('drone'));
   drone.setTheme(config.ui?.theme);
   const vhs = document.getElementById('vhs');
-  dormant.loadPos(config.idle?.widget, innerWidth, innerHeight);
+  dormant.loadPos(config.idle?.widget, innerWidth, innerHeight - floorGap);
 
   const capri = new Capri({
     root: document.getElementById('capri'),
@@ -322,13 +322,13 @@ async function boot() {
     floorGap = gap;
     fx.resize(width, height);
     chip.place(width, height - gap);
-    dormant.setView(width, height);
+    dormant.setView(width, height - gap);
     capri.setView(width, height, height - gap);
   });
   window.addEventListener('resize', () => {
     fx.resize(innerWidth, innerHeight);
     chip.place(innerWidth, innerHeight - floorGap);
-    dormant.setView(innerWidth, innerHeight);
+    dormant.setView(innerWidth, innerHeight - floorGap);
     capri.setView(innerWidth, innerHeight, innerHeight - floorGap);
   });
 
@@ -365,7 +365,7 @@ async function boot() {
   // entrance: she grabs the screen, says hi, then dives down to her spot
   // (put away last time: she starts in her biochip; fx.intro false: skip the grab)
   logStartup(`startup intro start rootOpacity=${getComputedStyle(capri.root).opacity} rootClass=${capri.root.className} alpha=${capri.p.alpha}`);
-  await capri.intro(entrance());
+  if (config.visible === false) capri.stowNow(); else await capri.intro(entrance());
   bumpIdle();
   const hello = async () => {
     const greet = await host.greet();

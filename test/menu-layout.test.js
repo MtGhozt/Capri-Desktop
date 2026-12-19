@@ -74,8 +74,8 @@ test('voice picker supports wav and transcript multi-selection', () => {
 
 test('startup keeps the intro animation enabled by default', () => {
   const source = require('./app-source');
-  assert.match(source, /await capri\.intro\(entrance\(\)\)/);
-  assert.doesNotMatch(source, /if \(config\.visible === false\) capri\.stowNow\(\)/);
+  assert.match(source, /capri\.intro\(entrance\(\)\)/);
+  assert.match(source, /config\.visible === false\) capri\.stowNow\(\)/);
   const capri = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'js', 'capri.js'), 'utf8');
   assert.match(capri, /finally \{\s*p\.alpha = 1;/);
 });

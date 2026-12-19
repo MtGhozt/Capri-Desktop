@@ -4,7 +4,8 @@ export const BOX_MARGIN = 14;
 
 export function clampBox(pos, view, size, margin = BOX_MARGIN) {
   const maxLeft = Math.max(margin, view.w - size.w - margin);
-  const maxTop = Math.max(margin, view.h - size.h - margin);
+  const floor = view.floor ?? view.h;
+  const maxTop = Math.max(margin, floor - size.h - margin);
   return {
     left: Math.round(Math.min(Math.max(pos.left, margin), maxLeft)),
     top: Math.round(Math.min(Math.max(pos.top, margin), maxTop)),

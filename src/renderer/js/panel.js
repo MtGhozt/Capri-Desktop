@@ -318,7 +318,8 @@ export class Panel {
         top = y + 40;
         below = true;
       }
-      if (this.view.h) top = clamp(top, margin, this.view.h - ph - margin); // a tall one (an answer) stays on screen
+      const floor = this.view.floor ?? this.view.h;
+      if (floor) top = clamp(top, margin, floor - ph - margin); // a tall one (an answer) stays on screen
       this.el.style.transform = `translate3d(${Math.round(left)}px, ${Math.round(top)}px, 0)`;
       this.el.style.setProperty('--tail-x', `${clamp(x - left, 24, pw - 24)}px`);
       this.el.dataset.below = below ? 'true' : 'false';
