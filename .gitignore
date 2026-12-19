@@ -45,3 +45,10 @@ config.json
 *.swp
 
 !voice/models/hey_capri.onnx
+
+# local agent tool folders
+.agents/
+.claude/
+.junie/skills/
+.kiro/
+skills-lock.json

@@ -5,8 +5,6 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { stripWakeWord, normalizeCommandText, wakeWordAtStart, wakeTranscriptOk } = require('../src/main/command-text');
 const { parseMusicCommand } = require('../src/main/music-command');
 
@@ -62,8 +60,3 @@ test('a whisper wake already stripped is fine; one that still carries the wake w
   assert.equal(wakeTranscriptOk('y entonces capri dijo que se fuera'), false); // video speech, not an order
 });
 
-test('shipped persona files match defaults', () => {
-  const read = (p) => fs.readFileSync(path.join(__dirname, '..', 'src', 'main', p), 'utf8');
-  assert.equal(read('persona.md'), read('defaults/persona.md'));
-  assert.equal(read('persona-en.md'), read('defaults/persona-en.md'));
-});

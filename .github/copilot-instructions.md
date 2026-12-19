@@ -1,5 +1,7 @@
 # Reglas para Copilot (Capri-Desktop)
 
+Stack, gate, TDD y commits: `AGENTS.md`.
+
 ## Git: prohibido
 - NUNCA ejecutes `git pull`, `git fetch upstream`, `git rebase`, `git merge`, `git reset`, `git clean`, `git stash pop/drop` ni `git checkout` de otra rama.
 - El remoto `upstream` (mochiiwuff/capri-desktop) es solo referencia. Nunca lo integres.
@@ -12,5 +14,4 @@
 
 ## Archivos
 - No borres ni muevas AGENTS.md, docs/roadmap.md ni nada en `voice/` (venv, modelos y audio de referencia no van a git).
-- Seguí el plan de AGENTS.md y docs/roadmap.md.
-- Antes de terminar, corré `pnpm test`.
+- Seguí el plan de docs/roadmap.md.

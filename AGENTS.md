@@ -1,6 +1,6 @@
 # AGENTS.md — Capri Desktop
 
-Capri, desktop companion (Project Capricorn / Edgerunners). Personal project of Matias; public releases at `MtGhozt/Capri-Desktop` (current: v0.4.3).
+Capri, desktop companion (Project Capricorn / Edgerunners). Personal project of Matias; public releases at `MtGhozt/Capri-Desktop` (current version: see `package.json`).
 
 ## Stack & scope
 - Electron + JS (CommonJS main, ESM renderer). **Windows-only.** Package manager: **pnpm**.
@@ -20,7 +20,7 @@ Capri, desktop companion (Project Capricorn / Edgerunners). Personal project of 
 - Keep the Gemini default model at `gemini-flash-lite-latest`.
 - No game character control, input injection, or memory reading.
 - Never read browser/app secrets (cookies, tokens, password stores).
-- UTF-8 without BOM for every file.
+- UTF-8 without BOM for every file; see `docs/harness/LESSONS.md` for PowerShell pitfalls.
 - Never claim Electron UI/voice/audio works unless verified; otherwise say "not verified by eye/ear".
 - Local commits only (Conventional Commits, English). Never push, never rewrite history.
 - Servers bind to `127.0.0.1` only. No telemetry.
@@ -31,7 +31,7 @@ Capri, desktop companion (Project Capricorn / Edgerunners). Personal project of 
 - No extra unrequested tests. Reports ≤10 lines.
 
 ## Gate (every code commit)
-`pnpm test` green (includes architecture, size-ratchet, intent-collision tests).
+`pnpm test` green before every code commit; guard tests — see `docs/harness/TESTING.md`.
 
 ## TDD loop
 - **Bug:** write a failing `node:test` first, watch it fail, fix with the smallest change, run `pnpm test`.

@@ -6,19 +6,7 @@ Varias ideas de velocidad, PC y juego vienen de **Capri 1.0.3** (referencia; sol
 
 ## Hecho
 
-Resumen de lo cerrado (el detalle está en el historial de git y en el CHANGELOG):
-
-- **Fase 3 — Voz y overlay:** OmniVoice con voz clonada y Kokoro de respaldo, blips, wake "Hey Capri", menú por secciones estilo CP2077, temas CYBERPUNK / CAPRI, clips NVIDIA (Alt+F10), liberar VRAM en reposo, descanso en la barra de tareas e "Iniciar con Windows".
-- **Fase 4 — Acciones en la PC:** corrector de lo que oye mal, conversación sin wake word, motor de apps ("abre / cierra X", "abre X y Y"), escaneo de Steam/Epic/GOG/Inicio, animaciones al abrir y cerrar, música con Namida y Spotify, energía con confirmación, modo dron, caja `CAPRI.SYS // MENSAJE`, caricias y saludos.
-- **Fase 5 — Cerebro fácil:** tarjetas de Cerebro (gratis con key, en tu PC, tu propia key), "Probar", keys solo locales y README reescrito para empezar sin código.
-- **Fase 6 — Hecho:** hooks de agentes (Claude Code, Codex, Antigravity, Cursor y OpenCode), "Usar mi agente instalado", ver la pantalla a pedido con consentimiento, detección de juegos con No molestar y proveedores con key.
-- **Fixes 0.2.x — Hecho:** 0.2.2 (aviso de VC++ faltante, barra "Cargando voz", "Modo juego" → "No molestar" + ayuda "?", OpenGL experimental, etiquetas de Mis apps); 0.2.4 (Diagnóstico en Acerca de con "Copiar detalles de error" y "Abrir log"); 0.2.5 (varios comandos en una frase, CLIs fuera del PATH, Spotify con más frases y reintentos, voz que cae a Kokoro en GPUs débiles y contexto sin charla vieja); 0.2.6 (hora local elegible, timers y recordatorios persistentes con aviso en burbuja y voz, primera descarga de voz explicada); **0.2.7 publicada** (`v0.2.7`: Gemini vuelve a `gemini-flash-lite-latest` y corrige configs guardadas, el modelo dice qué proveedor/modelo lo hace funcionar, CUDA forward-compatible para clonar voz, voz personalizada en 2 pasos claros, aviso hablado de recordatorios más firme si falla el TTS).
-- **0.2.8 — Hecho:** clima y feriados por ciudad (Open-Meteo + Nager.Date); recordatorios editables con aviso antes y formato 12h/24h; limpieza de Ajustes; clip sin NVIDIA (Xbox Game Bar / Win+Alt+G); "mirá mi pantalla" por el monitor de la ventana activa; fixes de instalación de voz y lock de voz clonada.
-- **0.3.1 — Hecho:** agregar recordatorios con fecha a Google Calendar sin login ni API (botón en Ajustes y comando por chat/voz con el enlace `action=TEMPLATE`); «¿qué sabés hacer?» / «ayuda» responde local con un resumen de sus comandos; búsquedas rápidas por voz en Google y Spotify (solo abren la búsqueda); Ajustes cierra y a los 60 s libera la RAM del renderer. Login real con OAuth queda como idea.
-- **0.4.0 — Hecho:** actualización con un clic (SHA-256), acciones rápidas sin modelo, Sentir la PC (dispositivos, cargador, CPU, batería), interruptores por habilidad, Whisper y modelo local de LM Studio en reposo, Ctrl+F y «Probar micrófono» en Ajustes. Detalle en el CHANGELOG.
-- **0.4.1 — Hecho:** descarga de voz con truststore (antivirus/proxy) + error/Reintentar sin colgarse en «descargando»; OmniVoice sin triton en Windows; menos RAM en reposo (torch/Kokoro/Whisper); README/SOPORTE al día con 0.4.0.
-
-Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía corta por opción y leer el estado del juego.
+Versiones publicadas y trabajo cerrado: [`CHANGELOG.md`](CHANGELOG.md) y el historial de git. Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía corta por opción y leer el estado del juego.
 
 ## Siguiente
 
