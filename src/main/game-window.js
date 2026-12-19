@@ -141,9 +141,9 @@ function createGameWindow(deps) {
     gameHidHer = false;
   }
 
-  // Focus lost during exit grace: clicks/chat back; VRAM unload stays until leave().
+  // Focus lost during exit grace: hover hit-testing owns clicks again; VRAM unload stays until leave().
   function gameUnlock() {
-    setClickThrough(false, 'game-focus-lost');
+    // Click-through stays on: forcing it off swallowed desktop clicks for seconds after Alt-Tab.
   }
 
   function gameRelock() {

@@ -153,7 +153,14 @@ test('comment mode + game → visible and click-through, not folded', () => {
   // Quiet gates still block focus / hover / bubbles — only while the game owns foreground.
   assert.match(main, /createGameQuiet\(\{ isActive: \(\) => Boolean\(gameMode\?\.locking\?\.\(\)\) \}\)/);
   assert.match(main, /onUnlock:\s*\(\)\s*=>\s*gameWindow\.unlock\(\)/);
-  assert.match(main, /setClickThrough\(false,\s*'game-focus-lost'\)/);
+  // Alt-Tab unlock must not make the overlay solid: hover hit-testing owns clicks again.
+  const unlock = main.slice(
+    main.indexOf('function gameUnlock'),
+    main.indexOf('function gameRelock'),
+  );
+  assert.ok(unlock.length > 0, 'gameUnlock exists');
+  assert.doesNotMatch(unlock, /setClickThrough\(\s*false/);
+  assert.doesNotMatch(main, /setClickThrough\(false,\s*'game-focus-lost'\)/);
   assert.match(main, /gameMode\?\.locking\?\.\(\)\s*&&\s*normalizeGamingMode/);
 });
 

@@ -55,7 +55,7 @@ export function wirePointer({
   const onChip = () => Boolean(chip.visible && mouse && chip.contains(mouse.x, mouse.y, 0));
   const refreshHit = () => {
     if (quitConfirm) return setInteractive(true);
-    if (folding || capri.dragging || bubble.dragging || appMenu.visible) return setInteractive(true);
+    if (capri.dragging || bubble.dragging || appMenu.visible) return setInteractive(true);
     if (!mouse) return setInteractive(false);
     const r = panel.rect();
     const onPanel = r && mouse.x >= r.left && mouse.x <= r.right && mouse.y >= r.top && mouse.y <= r.bottom;

@@ -105,6 +105,14 @@ test('hover while she is asleep under a fullscreen window keeps click-through', 
   assert.match(main, /if \(reason !== 'hover-on' && reason !== 'hover-off'\) lastInteractive = null/);
 });
 
+test('folding does not force the overlay interactive across the desktop', () => {
+  const from = app.indexOf('const refreshHit');
+  assert.ok(from > 0, 'refreshHit exists');
+  const body = app.slice(from, app.indexOf('let wakeTimer', from));
+  assert.doesNotMatch(body, /if \(folding \|\|/);
+  assert.match(body, /if \(capri\.dragging \|\| bubble\.dragging \|\| appMenu\.visible\) return setInteractive\(true\)/);
+});
+
 test('the hover re-send and the pointer poll never go faster than a second', () => {
   const resync = app.match(/host\.setInteractive\(interactive\);\s*\}, (\d+)\)/);
   assert.ok(resync, 'the periodic re-send exists');
