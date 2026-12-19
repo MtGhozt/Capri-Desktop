@@ -8,11 +8,13 @@ const { normalizeCommandText } = require('./command-text');
 const NOTES = {
   '0.5.0': {
     es: [
+      'El instalador de Windows es un asistente bilingüe (español e inglés), con carpeta elegible y acceso directo al escritorio.',
       'Elegí español o inglés en Ajustes › Comportamiento: menús, burbuja, chat al lado y avisos van en tu idioma.',
       'Las líneas que dice Capri por voz siguen en carácter en ambos idiomas; el clima, fechas y Whisper usan el mismo idioma.',
       '«¿Qué hay de nuevo?» y la burbuja de actualización leen las notas en tu idioma (versiones viejas siguen en español).',
     ],
     en: [
+      'The Windows installer is an assisted bilingual wizard (Spanish and English), with a choosable folder and desktop shortcut.',
       'Pick Spanish or English in Settings › Behavior: menus, bubble, side chat, and notices follow your language.',
       'Capri’s spoken command lines stay in character in both languages; weather, dates, and Whisper use the same language.',
       '“What’s new?” and the update bubble read release notes in your language (older versions stay Spanish-only).',

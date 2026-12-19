@@ -1,9 +1,10 @@
 # Changelog
 
-## 0.5.0 — English
+## 0.5.0 — 2026-12-18
 
 ### Idioma
 
+- **Instalador asistido bilingüe:** el setup de Windows abre un asistente (no one-click) en español o inglés según el idioma del sistema.
 - **Español o inglés de punta a punta:** en Ajustes › Comportamiento elegís Automático (locale de Windows), Español o English; menús, burbuja, chat al lado, avisos y estados del message box siguen el idioma resuelto.
 - **Capri en carácter:** pools de líneas en español e inglés; el prompt del modelo, clima y fechas usan el mismo idioma.
 - **Voz:** órdenes directas en inglés (mismas acciones que en español); Whisper y TTS respetan `es`/`en` (Kokoro voz en-us / OmniVoice en inglés cuando corresponde).
