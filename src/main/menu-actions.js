@@ -281,7 +281,6 @@ function createMenuActions(deps) {
         if (warn) return { ok: true, warning: commentWarn(speechLang()) };
         return { ok: true };
       }
-      case 'drone-mode': updateConfig({ gaming: { drone: Boolean(value) } }); break;
       case 'game-list':
       case 'game-allow':
       case 'game-ignore':

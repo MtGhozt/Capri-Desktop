@@ -31,8 +31,8 @@ let stopLeftoverVoice;
 function setup(t, cfg) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-voice-'));
   const dir = path.join(home, 'voice');
-  fs.mkdirSync(path.join(dir, '.venv', 'bin'), { recursive: true });
-  fs.writeFileSync(path.join(dir, '.venv', 'bin', 'python'), '');
+  fs.mkdirSync(path.join(dir, '.venv', 'Scripts'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.venv', 'Scripts', 'python.exe'), '');
   fs.writeFileSync(path.join(dir, 'server.py'), '');
   const children = [];
   const spawn = (cmd) => {

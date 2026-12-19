@@ -363,7 +363,7 @@ async function boot() {
   });
 
   // entrance: she grabs the screen, says hi, then dives down to her spot
-  // (put away last time: she starts in her biochip; fx.intro false: skip the grab)
+  // (put away last time: she starts in her biochip and skips the grab)
   logStartup(`startup intro start rootOpacity=${getComputedStyle(capri.root).opacity} rootClass=${capri.root.className} alpha=${capri.p.alpha}`);
   if (config.visible === false) capri.stowNow(); else await capri.intro(entrance());
   bumpIdle();

@@ -26,8 +26,8 @@ function voiceFolder(t, { server = true, venv = true } = {}) {
   t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
   if (server) fs.writeFileSync(path.join(dir, 'server.py'), '');
   if (venv) {
-    fs.mkdirSync(path.join(dir, '.venv', 'bin'), { recursive: true });
-    fs.writeFileSync(path.join(dir, '.venv', 'bin', 'python'), '');
+    fs.mkdirSync(path.join(dir, '.venv', 'Scripts'), { recursive: true });
+    fs.writeFileSync(path.join(dir, '.venv', 'Scripts', 'python.exe'), '');
   }
   return dir;
 }

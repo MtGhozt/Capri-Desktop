@@ -62,7 +62,6 @@ const DEFAULTS = {
   },
   fx: {
     glitch: true,
-    intro: true,           // boot grab-the-screen intro; false skips to materialize
     apps: true,            // her zap / spark when she closes / opens an app (Paso 4E)
     scanlines: true,       // scanlines + RGB split on the message box
   },
@@ -92,7 +91,6 @@ const DEFAULTS = {
     mode: 'quiet',           // 'quiet' (No molestar) | 'comment' (voice lines) | 'off' (manual off)
     lastMode: 'quiet',       // quiet|comment remembered when manual No molestar turns off
     commentWarned: false,    // first-time anti-cheat notice for comment mode already shown
-    drone: true,             // show the lightweight renderer while a game owns the screen
     apps: [],                // allow/ignore list: "Game.exe" or { match, ignore: true } / "!Game.exe"
     gamepadPtt: [6, 7],      // Gamepad API button indexes held together = push-to-talk (LB+RB)
   },
@@ -128,7 +126,6 @@ const DEFAULTS = {
   voice: {
     enabled: true,
     dir: null,               // null → repo voice/ in dev; set an absolute path for the installed exe
-    pushToTalk: 'Ctrl+Alt+V',
     wakeWord: true,
     wakeMode: 'both',        // 'both' | 'oww' | 'whisper': openWakeWord, spoken "capri", or both
     wakeThreshold: 0.2,

@@ -35,7 +35,6 @@ Archivo real: **`%APPDATA%\capri-desktop\config.json`** (no `%APPDATA%\Capri`).
 "voice": {
   "enabled": true,
   "dir": null,
-  "pushToTalk": "Ctrl+Alt+V",
   "wakeWord": true,
   "wakeThreshold": 0.2,
   "wakeModel": "hey_jarvis",

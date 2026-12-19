@@ -69,8 +69,6 @@ export function timeZoneOptions(lang = 'es') {
   });
 }
 
-export const TIME_ZONE_OPTIONS = timeZoneOptions('es');
-
 export function validTimeZone(zone) {
   const value = String(zone || '').trim();
   if (!value) return '';

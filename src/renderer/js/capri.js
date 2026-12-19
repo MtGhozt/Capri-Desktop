@@ -1794,33 +1794,6 @@ export class Capri {
     setTimeout(() => { p.glitch = 0; }, ON_ONES * 3);
   }
 
-  // First appearance: drop in from the top of the screen.
-  async materialize(at) {
-    const p = this.p;
-    this.pos = { x: at.x, y: at.floor ? this.floor : at.y };
-    this.faceCenter();
-    this.setStance('stand');
-    if (reducedMotion.matches) {
-      p.alpha = 0;
-      this.place();
-      await tween(p, { alpha: 1 }, 300, ease.linear);
-      return;
-    }
-    this.busy = true;
-    p.alpha = 0;
-    p.collapse = 1;
-    p.dissolve = 0.5;
-    this.place();
-    await sleep(250);
-    this.fx.beam(at.x, at.y, { down: true, width: 40 * this.scale + 8, life: 260 });
-    this.voice.play('teleport-in');
-    await sleep(80);
-    p.alpha = 1;
-    await tween(p, { collapse: 0, dissolve: 0, glitch: 0.5, split: 5 }, 240, ease.out);
-    await tween(p, { glitch: 0, split: 0 }, 260, ease.out);
-    this.busy = false;
-  }
-
   // Her intro, when she starts: she grabs the screen, says hi, then dives down to where she
   // stands and her body unfolds from it (fx.intro).
   // `still`: no motion, it comes and goes where it is (Windows' animations off).

@@ -46,6 +46,7 @@
     "files": [
       "src/**/*",
       "assets/**/*",
+      "!assets/capri/capri-cutout.png",
       "hooks/**/*",
       "package.json",
       "LICENSE",

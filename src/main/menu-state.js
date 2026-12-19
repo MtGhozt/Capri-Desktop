@@ -116,7 +116,6 @@ function createMenuState(deps) {
         theme: cfg.ui?.theme === 'capri' ? 'capri' : 'cyberpunk',
         gaming: {
           mode: normalizeGamingMode(cfg.gaming?.mode),
-          drone: cfg.gaming?.drone !== false,
           apps: Array.isArray(cfg.gaming?.apps) ? cfg.gaming.apps : [],
           gamepadPtt: Array.isArray(cfg.gaming?.gamepadPtt) ? cfg.gaming.gamepadPtt.map(Number).filter(Number.isFinite) : [6, 7],
           fgExe: getLastWindows()?.fgExe || '',

@@ -15,20 +15,9 @@ const RESTART_MS = 3000;
 const CRASH_WINDOW_MS = 10 * 60_000;
 const MAX_CRASHES = 3; // this many in the window: she stops trying and says so
 
-function pythonExe(dir) {
-  return path.join(dir, '.venv', process.platform === 'win32' ? 'Scripts' : 'bin', 'python.exe');
-}
-
-function unixPython(dir) {
-  return path.join(dir, '.venv', 'bin', 'python');
-}
-
 function resolvePython(dir) {
-  const win = pythonExe(dir);
-  if (fs.existsSync(win)) return win;
-  const nix = unixPython(dir);
-  if (fs.existsSync(nix)) return nix;
-  return null;
+  const exe = path.join(dir, '.venv', 'Scripts', 'python.exe');
+  return fs.existsSync(exe) ? exe : null;
 }
 
 function killProc(pid) {

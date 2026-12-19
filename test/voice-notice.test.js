@@ -70,8 +70,8 @@ test('voice.noticeShown: the friendly notice never repeats', (t) => {
 test('voice.dir exists but the sidecar fails: a separate friendly error', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-voice-fail-'));
   const dir = path.join(home, 'voice');
-  fs.mkdirSync(path.join(dir, '.venv', 'bin'), { recursive: true });
-  fs.writeFileSync(path.join(dir, '.venv', 'bin', 'python'), '');
+  fs.mkdirSync(path.join(dir, '.venv', 'Scripts'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.venv', 'Scripts', 'python.exe'), '');
   fs.writeFileSync(path.join(dir, 'server.py'), '');
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
 
@@ -92,8 +92,8 @@ test('voice.dir exists but the sidecar fails: a separate friendly error', (t) =>
 test('missing VC++ runtime says it once per session', (t) => {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-voice-vc-'));
   const dir = path.join(home, 'voice');
-  fs.mkdirSync(path.join(dir, '.venv', 'bin'), { recursive: true });
-  fs.writeFileSync(path.join(dir, '.venv', 'bin', 'python'), '');
+  fs.mkdirSync(path.join(dir, '.venv', 'Scripts'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.venv', 'Scripts', 'python.exe'), '');
   fs.writeFileSync(path.join(dir, 'server.py'), '');
   t.after(() => fs.rmSync(home, { recursive: true, force: true }));
 

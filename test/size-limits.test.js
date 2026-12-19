@@ -15,7 +15,7 @@ const LIMIT = 600;
 const ALLOW = {
   'src/main/main.js': 1425,
   'src/renderer/js/menu.js': 569,
-  'src/renderer/js/capri.js': 2099,
+  'src/renderer/js/capri.js': 2073,
   'src/renderer/js/fx.js': 416,
   'src/renderer/js/app.js': 396,
   'src/main/pc-actions.js': 898,

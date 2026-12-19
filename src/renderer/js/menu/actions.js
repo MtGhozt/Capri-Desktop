@@ -13,7 +13,6 @@ export function optimisticAct(app, id, value) {
     case 'drag-lock': cfg.locked = value === 'locked' || value === true; return true;
     case 'startup': app.lastState.login = Boolean(value); return true;
     case 'desktop-shortcut': app.lastState.deskShortcut = Boolean(value); return true;
-    case 'drone-mode': cfg.gaming = { ...(cfg.gaming || {}), drone: Boolean(value) }; return true;
     case 'gaming-play': {
       const next = value === 'comment' ? 'comment' : 'quiet';
       cfg.gaming = { ...(cfg.gaming || {}), mode: next, lastMode: next };
@@ -52,7 +51,7 @@ export async function act(app, id, value) {
   if (id !== 'render') app.confirmSoftware = false;
   const keep = app.settingsMode || id === 'mic' || id === 'mic-device' || id === 'reply-mode' || id === 'music-player'
     || id === 'model-provider' || id === 'spotify-connect' || id === 'spotify-disconnect' || id === 'drag-lock' || id === 'theme'
-    || id === 'startup' || id === 'gaming-mode' || id === 'gaming-play' || id === 'drone-mode' || id === 'comments' || id === 'comments-range'
+    || id === 'startup' || id === 'gaming-mode' || id === 'gaming-play' || id === 'comments' || id === 'comments-range'
     || id === 'desktop-shortcut'
     || id === 'greetings' || id === 'unlock-greeting' || id === 'caresses' || id === 'music-dance'
     || id === 'skill' || id === 'app-fx' || id === 'scanlines' || id === 'game-list'

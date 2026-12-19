@@ -13,8 +13,8 @@ const Module = require('node:module');
 function setup(t) {
   const home = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-voice-ws-'));
   const dir = path.join(home, 'voice');
-  fs.mkdirSync(path.join(dir, '.venv', 'bin'), { recursive: true });
-  fs.writeFileSync(path.join(dir, '.venv', 'bin', 'python'), '');
+  fs.mkdirSync(path.join(dir, '.venv', 'Scripts'), { recursive: true });
+  fs.writeFileSync(path.join(dir, '.venv', 'Scripts', 'python.exe'), '');
   fs.writeFileSync(path.join(dir, 'server.py'), '');
   const children = [];
   const sockets = [];

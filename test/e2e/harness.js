@@ -19,7 +19,7 @@ function seedProfile(dir) {
   const noVoice = path.join(dir, 'no-voice');
   fs.mkdirSync(noVoice, { recursive: true });
   const cfg = {
-    fx: { intro: false, glitch: false, apps: false, scanlines: false },
+    fx: { glitch: false, apps: false, scanlines: false },
     guide: { welcome: false, setupHint: true },
     greeting: { enabled: false, unlock: false },
     comments: { enabled: false },
