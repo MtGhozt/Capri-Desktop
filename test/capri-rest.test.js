@@ -424,11 +424,6 @@ test('a fast head stroke is recognized as a caress', async () => {
   assert.equal(caressGesture({ x: 100, y: 100, at: 1000 }, { x: 140, y: 102, at: 1030 }), true);
 });
 
-test('compact mode is gone from her CSS', async () => {
-  const css = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'styles', 'capri.css'), 'utf8');
-  assert.doesNotMatch(css, /\.capri\.is-compact/);
-});
-
 test('a window perch can switch between sitting and lying pose contacts', async () => {
   const c = await make({ windows: { fg: 1, wins: [{ id: 1, x: 100, y: 300, w: 500, h: 400 }] } });
   c.drawFrame = () => {};

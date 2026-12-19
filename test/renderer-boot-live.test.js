@@ -1,6 +1,6 @@
 'use strict';
 
-// Execute overlay boot() with a stub DOM / host. Regex source checks live in renderer-boot.test.js.
+// Execute overlay boot() with a stub DOM / host (TDZ, stow, lang, onConfig).
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

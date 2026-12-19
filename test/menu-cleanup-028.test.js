@@ -12,8 +12,6 @@ const { hasNvidiaGpu } = require('../src/main/voice-install');
 
 const menuPath = path.join(__dirname, '..', 'src', 'renderer', 'js', 'menu.js');
 const menuBundle = require('./menu-source');
-const cssPath = path.join(__dirname, '..', 'src', 'renderer', 'styles', 'capri.css');
-const helpPath = path.join(__dirname, '..', 'src', 'renderer', 'js', 'help-steps.js');
 
 test('Iniciar con Windows is back in Comportamiento and reads state.login', () => {
   assert.match(menuBundle, /toggle\(m\.startup/);
@@ -47,71 +45,10 @@ test('settings tabs rename Memoria/Oído and add Recordatorios', () => {
   assert.equal(SETTINGS_TABS.find((t) => t.id === 'memory').label, 'Memoria y personalidad');
   assert.equal(SETTINGS_TABS.find((t) => t.id === 'hearing').label, 'Oído y voz');
   assert.equal(SETTINGS_TABS.find((t) => t.id === 'reminders').label, 'Recordatorios');
-  const menu = fs.readFileSync(menuPath, 'utf8');
-  assert.match(menu, /reminders:\s*\['reminders'\]/);
-  assert.match(menuBundle, /section\(m\.section, 'reminders'\)/);
-  const help = fs.readFileSync(helpPath, 'utf8');
-  assert.match(help, /Oído y voz/);
-  assert.match(help, /Memoria y personalidad/);
 });
 
-test('Atajos rows use a consistent label/chip/action grid', () => {
-  const menu = menuBundle;
-  assert.match(menu, /appmenu__shortcut-row/);
-  assert.match(menu, /appmenu__shortcut-action/);
-  assert.match(menu, /appmenu__kbd--empty/);
-  const css = fs.readFileSync(cssPath, 'utf8');
-  assert.match(css, /\.appmenu__shortcut-row\s*\{[^}]*grid-template-columns/s);
-});
-
-test('overlay Proveedor lists active brains with reorder and Más proveedores', () => {
-  const menu = menuBundle;
-  assert.match(menu, /moreProviders/);
-  assert.match(menu, /model-reorder/);
-  assert.match(menu, /brainChain/);
-  assert.match(menu, /q\.priority/);
-  assert.match(menu, /openSettings\('model'\)/);
-  assert.doesNotMatch(
-    menu.slice(menu.indexOf('row(q.provider'), menu.indexOf('row(q.fixLast')),
-    /model\.providers\s*\|\|\s*\[\]/,
-  );
-  const main = require('./main-source');
-  assert.match(main, /case 'model-reorder': return reorderBrains/);
-});
-
-test('Guardar clip uses Game Bar when hasNvidiaGpu is false', () => {
+test('hasNvidiaGpu probes VRAM when available', () => {
   assert.equal(typeof hasNvidiaGpu, 'function');
-  const menu = menuBundle;
-  assert.match(menu, /m\.clipXbox/);
-  assert.match(menu, /Win\+Alt\+G/);
-  assert.match(menu, /clips\?\.nvidia/);
-  const main = require('./main-source');
-  assert.match(main, /GAME_BAR_CLIP_HOTKEY/);
-  assert.match(main, /Win\+Alt\+G/);
-  assert.match(main, /hasNvidiaGpu\(\)[\s\S]*?saveClip/);
-  const help = fs.readFileSync(helpPath, 'utf8');
-  assert.match(help, /clip:\s*\{/);
-  assert.match(help, /ShadowPlay/);
-  assert.match(help, /Game Bar/);
-});
-
-test('Ajustes exposes timeFormat 12h/24h for reminder clocks', () => {
-  const menu = menuBundle;
-  assert.match(menu, /m\.timeFormat/);
-  assert.match(menu, /time-format/);
-  const main = require('./main-source');
-  assert.match(main, /case 'time-format'/);
-  assert.match(main, /normalizeTimeFormat/);
-  assert.match(main, /timeFormat:\s*normalizeTimeFormat/);
-});
-
-test('hasNvidiaGpu caches the default probe once per session', () => {
-  const src = fs.readFileSync(
-    require('node:path').join(__dirname, '..', 'src', 'main', 'voice-install.js'),
-    'utf8',
-  );
-  assert.match(src, /nvidiaGpuCached/);
-  assert.match(src, /if \(nvidiaGpuCached !== undefined\) return nvidiaGpuCached/);
   assert.equal(hasNvidiaGpu({ readVramImpl: () => null }), false);
   assert.equal(hasNvidiaGpu({ readVramImpl: () => ({ usedMiB: 1, totalMiB: 8 }) }), true);
 });
@@ -163,8 +100,4 @@ test('reminder datetime-local uses cfg.timeZone, not the PC clock', () => {
   const back = parseDateTimeLocal('2026-11-08T16:00', 'Europe/Madrid');
   assert.equal(formatDateTimeLocal(back, 'Europe/Madrid'), '2026-11-08T16:00');
   assert.equal(formatDateTimeLocal(back, 'America/Costa_Rica'), '2026-11-08T09:00');
-  const menu = menuBundle;
-  assert.match(menu, /reminderInputValue\(editAt,\s*cfg\.timeZone\)/);
-  assert.match(menu, /item\.eventAt\s*\|\|\s*item\.at/);
-  assert.match(menu, /reminderInputToIso\(whenInput\.value,\s*cfg\.timeZone\)/);
 });

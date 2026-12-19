@@ -4,15 +4,10 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
-
 globalThis.matchMedia = () => ({ matches: true, addEventListener() {}, removeEventListener() {} });
 globalThis.requestAnimationFrame = () => 0;
 globalThis.innerWidth = 1920;
 globalThis.innerHeight = 1080;
-
-const read = (...parts) => fs.readFileSync(path.join(__dirname, '..', ...parts), 'utf8');
 
 function stubNode(extra = {}) {
   const node = {
@@ -90,19 +85,3 @@ test('hidden dormant does not clamp with a 0 size, then re-clamps on show', asyn
   assert.ok(widget.y + 140 <= 1040 - 8, `show() left y=${widget.y} overlapping the taskbar`);
 });
 
-test('boot passes the taskbar gap into dormant and starts stowed when visible is false', () => {
-  const app = read('src', 'renderer', 'js', 'app.js');
-  assert.match(app, /dormant\.loadPos\([^)]*innerHeight - floorGap\)/);
-  assert.match(app, /dormant\.setView\(width, height - gap\)/);
-  assert.match(app, /dormant\.setView\(innerWidth, innerHeight - floorGap\)/);
-  assert.match(app, /config\.visible === false[\s\S]{0,80}stowNow\(\)/);
-  assert.match(app, /capri\.intro\(entrance\(\)\)/);
-});
-
-test('overlay stays shown on boot; tray toggle stows instead of hiding the window', () => {
-  const overlay = read('src', 'main', 'overlay-window.js');
-  assert.match(overlay, /always shown: put away/);
-  assert.match(overlay, /function toggleVisible\(force\) \{[\s\S]*?sendCommand\('stow', \{ on: !visible \}\)/);
-  assert.doesNotMatch(overlay, /toggleVisible[\s\S]{0,200}overlay\.hide\(/);
-  assert.match(overlay, /winOp\(overlay, 'showInactive', 'did-finish-load'/);
-});

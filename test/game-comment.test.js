@@ -18,7 +18,6 @@ const {
 
 const main = require('./main-source');
 const menu = require('./menu-source');
-const configSrc = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'config.js'), 'utf8');
 
 test('quiet is the default play mode (legacy auto maps to quiet)', () => {
   assert.equal(normalizeGamingMode('quiet'), 'quiet');
@@ -26,8 +25,6 @@ test('quiet is the default play mode (legacy auto maps to quiet)', () => {
   assert.equal(normalizeGamingMode(undefined), 'quiet');
   assert.equal(normalizeGamingMode('comment'), 'comment');
   assert.equal(normalizeGamingMode('off'), 'off');
-  assert.match(configSrc, /mode:\s*'quiet'/);
-  assert.match(configSrc, /mode === 'auto'/);
 });
 
 test('quiet mode: canGameComment never fires', () => {

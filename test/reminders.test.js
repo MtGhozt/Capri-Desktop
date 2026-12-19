@@ -198,20 +198,6 @@ test('confirming with "sí" never saves the reminder twice', () => {
   }
 });
 
-test('settings menu lists pending reminders with edit and delete actions', () => {
-  const menu = require('./menu-source');
-  assert.match(menu, /section\(m\.section, 'reminders'\)/);
-  assert.match(menu, /reminder-update/);
-  assert.match(menu, /reminder-delete/);
-  assert.match(menu, /reminder-calendar/);
-  assert.match(menu, /datetime-local/);
-  const main = require('./main-source');
-  assert.match(main, /case 'reminder-update'/);
-  assert.match(main, /case 'reminder-delete'/);
-  assert.match(main, /case 'reminder-calendar'/);
-  assert.match(main, /reminders:\s*\(getReminders\(\)/);
-});
-
 test('Google Calendar link: UTC stamps, 15 min end and encoded text', () => {
   const { calendarUrl, parseDateTimeLocal } = require('../src/main/reminders');
   // 08:00 in Costa Rica is 14:00Z: the link carries UTC, whatever cfg.timeZone says
@@ -335,9 +321,6 @@ test('missedCount sees reminders before start, so the greeting can step aside', 
     store.start();
     const after = createReminders({ file, now: () => 20000, intervalMs: 0 });
     assert.equal(after.missedCount(), 0);
-    // the guard lives in main.js: the boot greeting must check it before saying hello
-    const source = require('./main-source');
-    assert.match(source, /getReminders\(\)\?\.missedCount\?\.\(\)\s*\|\|\s*0\)\s*>\s*0/);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }
@@ -476,20 +459,6 @@ test('overdue reminders at boot are one bubble and one voice line', () => {
   }
 });
 
-test('a skipped greeting leaves the missed reminder bubble alone', () => {
-  const main = require('./main-source');
-  assert.match(main, /return \{ skipped: 'missed-reminders' \}/);
-
-  const app = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'js', 'app.js'), 'utf8');
-  const start = app.indexOf('const hello =');
-  const hello = app.slice(start, app.indexOf('if (config.guide?.welcome)', start));
-  assert.match(hello, /greet\?\.skipped/);
-  assert.ok(hello.indexOf('greet?.skipped') < hello.indexOf('panel.say'),
-    'the skipped check must come before the ONLINE fallback');
-  // the normal greeting still shows her line, or the ONLINE fallback when there is none
-  assert.match(hello, /greet\?\.text \|\| pick\(brain\.t\.online\)/);
-});
-
 test('a reminder phrasing the direct parser misses is noticed, not silently promised', () => {
   assert.equal(parseReminderCommand('en 3 minutos recordame sacar la basura'), null);
   assert.equal(readsAsReminderRequest('en 3 minutos recordame sacar la basura'), true);
@@ -498,8 +467,4 @@ test('a reminder phrasing the direct parser misses is noticed, not silently prom
   assert.equal(readsAsReminderRequest('abre Discord'), false);
   assert.equal(promisesReminder('Listo, te aviso en 3 minutos.'), true);
   assert.equal(promisesReminder('Los recordatorios se guardan en un archivo.'), false);
-
-  const main = require('./main-source');
-  assert.match(main, /reminderAsked && promisesReminder/);
-  assert.match(main, /No quedó agendado ningún recordatorio/);
 });

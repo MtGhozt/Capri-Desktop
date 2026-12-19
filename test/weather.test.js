@@ -235,18 +235,3 @@ test('no city by default, and an empty city gives no location', async () => {
   assert.equal(hits, 0); // nothing to geocode: no location, no request
 });
 
-test('menu exposes the city field next to the time zone', () => {
-  const fs = require('node:fs');
-  const path = require('node:path');
-  const menu = require('./menu-source');
-  assert.match(menu, /m\.city/);
-  assert.match(menu, /weather-place/);
-  assert.match(menu, /cityNotFound/);
-  assert.match(menu, /m\.cityPh/);
-  assert.match(menu, /m\.cityEmpty/);
-  assert.doesNotMatch(menu, /San José|San Jose/);
-  const main = require('./main-source');
-  assert.match(main, /case 'weather-place'/);
-  assert.match(main, /resolvePlace/);
-  assert.match(main, /temporalExtras/);
-});

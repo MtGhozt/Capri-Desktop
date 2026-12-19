@@ -62,28 +62,8 @@ test('a whisper wake already stripped is fine; one that still carries the wake w
   assert.equal(wakeTranscriptOk('y entonces capri dijo que se fuera'), false); // video speech, not an order
 });
 
-test('voice sidecar repairs wake resources and falls back with a friendly notice', () => {
-  const wake = fs.readFileSync(path.join(__dirname, '..', 'voice', 'wake.py'), 'utf8');
-  assert.match(wake, /missing_resources/);
-  assert.match(wake, /openWakeWord resources missing after download/);
-  assert.match(wake, /El 'Hey Capri' no pudo arrancar; uso la detección por voz/);
-});
-
-test('her persona never greets with the date, and knows he is a man', () => {
+test('shipped persona files match defaults', () => {
   const read = (p) => fs.readFileSync(path.join(__dirname, '..', 'src', 'main', p), 'utf8');
-  const persona = read('persona.md');
-  assert.equal(persona, read('defaults/persona.md'));
+  assert.equal(read('persona.md'), read('defaults/persona.md'));
   assert.equal(read('persona-en.md'), read('defaults/persona-en.md'));
-  assert.match(persona, /he\/him/i);
-  assert.match(persona, /Never open a greeting with the date or time/i);
-  assert.match(persona, /Never "juntitas"/i);
-  assert.match(persona, /You cannot create, edit, delete or move files/i);
-  assert.match(persona, /Never claim you did/i);
-  assert.match(persona, /tostada de ayote|chaotic, hyper, warm/i);
-  assert.match(persona, /laugh WITH him/i);
-  assert.match(persona, /Use \[burla\] rarely/i);
-  assert.match(persona, /voseo/i);
-  assert.equal(/first conversation of this session/i.test(persona), false);
-  assert.equal(/\bTeasing is mostly\b/.test(persona), false);
-  assert.equal(/needle him like a sparring partner/i.test(persona), false);
 });

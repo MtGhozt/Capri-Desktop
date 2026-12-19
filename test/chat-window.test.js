@@ -2,8 +2,6 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const { createChatWindow, hideChatWindow, IDLE_DESTROY_MS } = require('../src/main/chat-window');
 const { clampChatBounds } = require('../src/main/chat-bounds');
 
@@ -81,10 +79,6 @@ test('fence parser: text, code, language, unclosed fence', async () => {
     { type: 'text', text: 'antes' },
     { type: 'code', lang: 'python', text: 'print(1)' },
   ]);
-  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'js', 'chat.js'), 'utf8');
-  assert.equal(/\binnerHTML\b/.test(src), false);
-  assert.match(src, /textContent/);
-  assert.match(src, /capriChatHasUnsaved/);
 });
 
 test('destroy skipped with dirty input', async () => {

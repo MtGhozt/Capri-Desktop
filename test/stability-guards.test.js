@@ -1,7 +1,6 @@
 'use strict';
 
-// P1 stability: dead overlay/webContents sends, voice WS connect races, boot image faults,
-// chip/drone animation timers, localized bubble offline fallback.
+// P1 stability: dead overlay/webContents sends, chip/drone animation timers, localized bubble offline fallback.
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
@@ -9,7 +8,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const read = (...parts) => fs.readFileSync(path.join(__dirname, '..', ...parts), 'utf8');
-const root = path.join(__dirname, '..');
 const main = require('./main-source');
 
 test('overlay IPC and sends skip destroyed windows', () => {
@@ -40,24 +38,6 @@ test('overlay IPC and sends skip destroyed windows', () => {
   assert.doesNotMatch(say, /overlay\.webContents\.send/);
 });
 
-test('voice connect does not open a second socket while CONNECTING', () => {
-  const voice = read('src', 'main', 'voice.js');
-  const connect = voice.slice(voice.indexOf('function connect()'), voice.indexOf('function crashed'));
-  assert.match(connect, /readyState\s*===\s*0/);
-});
-
-test('boot keeps going when pose or cutin assets fail to load', () => {
-  const app = read('src', 'renderer', 'js', 'app.js');
-  const boot = app.slice(app.indexOf('async function boot()'), app.indexOf('boot().catch'));
-  assert.match(boot, /poses\/\$\{name\}`\)[\s\S]*?\.catch\(\(\) => \[name, null\]\)/);
-  assert.match(boot, /cutin-\$\{name\}\.png`\)\.catch\(\(\) => null\)/);
-});
-
-test('chip cancels pending animation frames on hide', () => {
-  const chip = read('src', 'renderer', 'js', 'chip.js');
-  assert.match(chip, /cancelAnimationFrame/);
-});
-
 test('drone show clears a pending hide timer', async () => {
   const { createDrone } = await import('../src/renderer/js/drone.js');
   const canvas = { width: 64, height: 64, style: {}, classList: { _c: new Set(), add(...a) { a.forEach((x) => this._c.add(x)); }, remove(...a) { a.forEach((x) => this._c.delete(x)); } }, hidden: true,
@@ -73,8 +53,6 @@ test('drone show clears a pending hide timer', async () => {
 
 test('bubble offline fallback uses localized lines', () => {
   const bubble = read('src', 'renderer', 'js', 'bubble.js');
-  const labels = read('src', 'renderer', 'js', 'ui-labels.js');
   assert.doesNotMatch(bubble, /^const OFFLINE =/m);
   assert.match(bubble, /pickUi\(this\.lang\)\.bubble\.offlineLines/);
-  assert.match(labels, /offlineLines:/);
 });

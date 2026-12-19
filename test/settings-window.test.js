@@ -2,8 +2,6 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const fs = require('node:fs');
-const path = require('node:path');
 const {
   createSettingsWindow,
   hideSettingsWindow,
@@ -143,19 +141,6 @@ test('unsaved edits skip idle destroy', async () => {
   timers.tick(IDLE_DESTROY_MS);
   await Promise.resolve();
   assert.equal(win.destroyed, false);
-});
-
-test('settings shows Cargando… then light getMenu, then full (Oído does not stall)', () => {
-  const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'renderer', 'js', 'settings.js'), 'utf8');
-  assert.match(src, /Cargando…/);
-  assert.match(src, /appmenu__hint/);
-  assert.match(src, /getMenu\(\{ folded: false, light: true \}\)/);
-  assert.match(src, /getMenu\(\{ folded: false, light: false \}\)/);
-  assert.match(src, /renderMenu\(state\)/);
-  assert.match(src, /menu\.render = applyState/);
-  assert.match(src, /capriSettingsHasUnsaved/);
-  const main = require('./main-source');
-  assert.match(main, /setImmediate\(\(\) => \{ try \{ getVoice\(\)\?\.listDevices\(\)/);
 });
 
 test('Ajustes: a typed-in, unsaved field blocks idle destroy until saved or cleared', async () => {

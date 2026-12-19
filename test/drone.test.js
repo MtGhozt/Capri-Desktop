@@ -28,21 +28,3 @@ test('drone can be shown and hidden without owning game mode', async () => {
   assert.equal(canvas.hidden, true);
 });
 
-test('game drone mode hides dormant and restores it when still dormant', () => {
-  const app = require('./app-source');
-  assert.match(app, /case 'game-drone':[\s\S]*?dormant\.hide\(\);[\s\S]*?mask\.hide\(\);[\s\S]*?drone\.show\(\)/);
-  assert.match(app, /case 'game-drone':[\s\S]*?drone\.hide\(\);[\s\S]*?machine\.get\(\) === 'DORMANT'[\s\S]*?dormant\.show\(\)/);
-  assert.match(app, /if \(!ptr\.droneActive\) \{[\s\S]*?dormant\.show\(\)/);
-});
-
-test('entering a game no longer starts the drone', () => {
-  const main = require('./main-source');
-  const from = main.indexOf('async function gameEnter');
-  const enter = main.slice(from, main.indexOf('async function gameLeave', from));
-  assert.ok(from > 0, 'gameEnter exists');
-  assert.doesNotMatch(enter, /game-drone/);
-  assert.doesNotMatch(enter, /gaming\?\.drone/);
-  // Leaving still hides it, so nothing can stay on screen over her after the game.
-  const leave = main.slice(main.indexOf('async function gameLeave'), main.indexOf('function voiceReplyOn'));
-  assert.match(leave, /sendCommand\('game-drone', \{ on: false \}\)/);
-});

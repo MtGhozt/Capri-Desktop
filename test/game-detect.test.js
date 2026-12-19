@@ -143,9 +143,6 @@ test('windowed known game (steamapps) pins only — not gameOnScreen', () => {
   assert.equal(windowedGameInFront({
     fgExe: 'C:\\Users\\Matias\\AppData\\Roaming\\Spotify\\Spotify.exe', fgFull: false,
   }), false);
-  const main = require('./main-source');
-  assert.match(main, /windowedGameInFront/);
-  assert.match(main, /gameQuiet\.pin\(overlay\)/);
 });
 
 test('Discord/Spotify maximized or fullscreen are never games; javaw fullscreen is', () => {

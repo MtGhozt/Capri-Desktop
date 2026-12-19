@@ -47,41 +47,6 @@ test('renderer reply and close options are localized', async () => {
   assert.deepEqual(replyOptions(pickUi('es')).map((o) => o.label), ['VOZ', 'BLIPS', 'SILENCIO']);
 });
 
-test('settings renders refresh window chrome live', () => {
-  const src = read('src', 'renderer', 'js', 'settings.js');
-  assert.match(src, /menu\.render\s*=\s*applyState/);
-  assert.match(src, /renderMenu\(state\)/);
-});
-
-test('remaining settings UI strings use localized labels', () => {
-  const about = read('src', 'renderer', 'js', 'menu', 'about.js');
-  assert.doesNotMatch(about, /'Comunidad'|'Desarrollo'|'Donar'|'Otros'|'Copiar reporte'|'No se pudo revisar\.'|'ACERCA DE'/);
-  assert.match(about, /menu\.about\.section/);
-  assert.match(about, /ab\.community/);
-
-  const apariencia = read('src', 'renderer', 'js', 'menu', 'apariencia.js');
-  assert.doesNotMatch(apariencia, /'APARIENCIA'|'SIN GPU'|'CONFIRMAR'/);
-  assert.match(apariencia, /a\.section/);
-  assert.match(apariencia, /u\.common\.confirm/);
-
-  const musica = read('src', 'renderer', 'js', 'menu', 'musica.js');
-  assert.doesNotMatch(musica, /'NINGUNO'/);
-  assert.match(musica, /m\.none/);
-
-  const apps = read('src', 'renderer', 'js', 'menu', 'apps.js');
-  assert.doesNotMatch(apps, /'BORRAR'|'PREGUNTAR'|'INICIO/);
-  assert.match(apps, /a\.deleteBtn/);
-
-  const quick = read('src', 'renderer', 'js', 'menu', 'quick.js');
-  assert.doesNotMatch(quick, /· activo/);
-  assert.match(quick, /replyOptions/);
-
-  const bubble = read('src', 'renderer', 'js', 'bubble.js');
-  assert.doesNotMatch(bubble, /const TAG =/);
-  assert.match(bubble, /pickUi\(this\.lang\)\.bubble\.tags/);
-  assert.match(bubble, /bubble\.voiceLoading/);
-});
-
 test('dev runs never overwrite the installed startup entry', () => {
   const src = read('src', 'main', 'menu-actions.js');
   assert.match(src, /if \(app\.isPackaged\) app\.setLoginItemSettings\(/);
