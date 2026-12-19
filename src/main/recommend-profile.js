@@ -15,7 +15,7 @@ const THRESHOLDS = {
   WHISPER_LOW: 'base',
 };
 
-// Same cubins the voice Torch build ships (see voice/tts.py cuda_arch_reason + test_tts_cache).
+// Same cubins the voice Torch build ships (see voice/tts.py cuda_arch_reason + voice/test_tts.py).
 const TORCH_ARCHS = ['sm_75', 'sm_80', 'sm_86', 'sm_90', 'sm_100', 'sm_120'];
 
 function parseComputeCap(raw) {

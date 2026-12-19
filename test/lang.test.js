@@ -2,13 +2,11 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawnSync } = require('node:child_process');
 const { resolveLang } = require('../src/main/lang');
 const { createLlm } = require('../src/main/llm');
 const { sidecarConfig } = require('../src/main/voice-config');
 const { createWeather } = require('../src/main/weather');
 const { run, setLastFileHits } = require('../src/main/pc-actions');
-const { skip, VOICE, PY } = require('./voice-py');
 
 test('resolveLang is only es or en', () => {
   assert.equal(resolveLang('es', ['en-US']), 'es');
@@ -152,15 +150,4 @@ test('file dates follow resolved lang', async () => {
   assert.match(en.line, /6\/1\/2024|Jun/);
   assert.match(es.line, /1\/6\/2024|jun/i);
   assert.notEqual(en.line, es.line);
-});
-
-test('whisper transcribe language is en', { skip: skip(), timeout: 120000 }, () => {
-  const result = spawnSync(
-    PY,
-    ['-m', 'unittest', '-q', 'test_server_config.WhisperLanguageTests'],
-    { encoding: 'utf8', cwd: VOICE, timeout: 120000 },
-  );
-  if (result.status !== 0) {
-    throw new Error(result.stderr || result.stdout || `exit ${result.status}`);
-  }
 });

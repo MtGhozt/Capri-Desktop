@@ -166,5 +166,127 @@ class DiskSpaceTests(unittest.TestCase):
         self.assertTrue(is_disk_block_reason(str(ctx.exception)))
 
 
+class DiskSessionTests(unittest.TestCase):
+    def test_disk_full_blocks_omnivoice_once_per_session_and_retries_after_reinstall(self):
+        import threading
+        import server
+        import tts as tts_mod
+
+        saved = {
+            name: getattr(server, name)
+            for name in (
+                "log", "preload_torch", "free_vram_mib", "total_vram_mib",
+                "OmniVoiceTTS", "load_kokoro", "try_acquire_omni_lock",
+                "release_omni_lock", "import_omnivoice", "model_cached",
+                "check_omni_download_disk",
+            )
+        }
+        logs = []
+        events = []
+        try:
+            server.OMNI_BLOCK_FILE.unlink(missing_ok=True)
+        except Exception:
+            pass
+        server.log = logs.append
+        server.preload_torch = lambda log: True
+        server.free_vram_mib = lambda: 4000
+        server.total_vram_mib = lambda: 8192
+
+        class FakeEngine:
+            def close(self):
+                pass
+
+        class FakeOmni:
+            loads = 0
+
+            def __init__(self, *args, **kwargs):
+                pass
+
+            def load(self, **kwargs):
+                FakeOmni.loads += 1
+                raise tts_mod.OmniVoiceUnavailable("omnivoice disk:C:")
+
+            def close(self):
+                pass
+
+        server.OmniVoiceTTS = FakeOmni
+        server.load_kokoro = lambda models, log, speed: FakeEngine()
+        server.try_acquire_omni_lock = lambda *a, **k: True
+        server.release_omni_lock = lambda *a, **k: None
+        server.import_omnivoice = lambda *args, **kwargs: (object(), object(), object())
+        server.model_cached = lambda hub, repo: False
+        disk_checks = {"n": 0}
+
+        def _check_disk(*args, **kwargs):
+            disk_checks["n"] += 1
+            return None if disk_checks["n"] == 1 else "omnivoice disk:C:"
+
+        server.check_omni_download_disk = _check_disk
+
+        def bare():
+            eng = server.Engine.__new__(server.Engine)
+            eng.cfg = {
+                "tts": "auto",
+                "ttsRef": "ref/my_ref.wav",
+                "ttsDesign": "voz femenina",
+                "ttsMoods": {},
+                "ttsSpeed": 1.0,
+                "ttsSteps": 16,
+                "replyMode": "voice",
+                "sleeping": False,
+                "localLlm": False,
+                "enabled": True,
+                "inputDevice": None,
+            }
+            eng._tts_lock = threading.Lock()
+            eng._tts = None
+            eng._omni = None
+            eng._omni_loading = True
+            eng._omni_blocked = None
+            eng._omni_notice_shown = False
+            eng._omni_gen = 1
+            eng._want_tts = True
+            eng._tts_state = ("off", "off")
+            eng._tts_announced = False
+            eng._vram_budget = lambda: (3000, 3000, False)
+            eng.broadcast = events.append
+            eng._announce_tts = lambda *args, **kwargs: None
+            eng._set_download = lambda on: events.append({"type": "download", "on": on})
+            return eng
+
+        try:
+            eng = bare()
+            eng._load_omni_bg(1)
+            self.assertTrue(eng._omni_blocked and server.is_disk_block_reason(eng._omni_blocked), eng._omni_blocked)
+            self.assertFalse(server.OMNI_BLOCK_FILE.is_file(), "disk block must not persist to block file")
+            notices = [e for e in events if e.get("type") == "notice"]
+            self.assertEqual(len(notices), 1, notices)
+            self.assertIn("C:", notices[0]["message"])
+            self.assertIn("3 GB", notices[0]["message"])
+
+            self.assertEqual(FakeOmni.loads, 1, "expected one failed OmniVoice load")
+            eng.start_tts()
+            eng.start_tts()
+            self.assertEqual(FakeOmni.loads, 1, "OmniVoice retried after disk block")
+
+            events.clear()
+            server.check_omni_download_disk = lambda *a, **k: None
+            disk_checks["n"] = 0
+            eng._clear_omni_block()
+            self.assertIsNone(eng._omni_blocked)
+            self.assertFalse(eng._omni_notice_shown)
+            eng._omni_blocked = "omnivoice disk:C:"
+            if server.check_omni_download_disk(server.MODELS, server.log, server.MODELS / "hf" / "hub", server.OMNI_MODEL) is None:
+                eng._clear_omni_block()
+            self.assertIsNone(eng._omni_blocked, eng._omni_blocked)
+        finally:
+            for name, value in saved.items():
+                setattr(server, name, value)
+            try:
+                server.OMNI_BLOCK_FILE.unlink(missing_ok=True)
+            except Exception:
+                pass
+
+
 if __name__ == "__main__":
     unittest.main()

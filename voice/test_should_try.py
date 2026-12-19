@@ -57,9 +57,8 @@ class PydubFfmpegWarningTests(unittest.TestCase):
         ok = any(
             action == "ignore"
             and category is RuntimeWarning
-            and module == "pydub.utils"
-            and msg
-            and "ffmpeg" in str(msg)
+            and "pydub" in str(getattr(module, "pattern", module) or "")
+            and "ffmpeg" in str(getattr(msg, "pattern", msg) or "")
             for action, msg, category, module, _ in warnings.filters
         )
         self.assertTrue(ok)
