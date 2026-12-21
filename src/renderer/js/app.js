@@ -20,6 +20,7 @@ import { wirePointer, wireFold } from './app/pointer.js';
 import { wireVoiceEvents } from './app/voice-events.js';
 import { wireCommands } from './app/commands.js';
 import { wireDemo } from './app/demo.js';
+import { wirePanelAnchor } from './app/panel-anchor.js';
 
 const host = window.host;
 
@@ -165,20 +166,17 @@ async function boot() {
     bumpIdle, setInteractive, refreshHit, openAppMenu, ensureDroneLoop,
   } = ptr;
 
+  const panelAnchor = wirePanelAnchor({ capri, panel, dormant, chip, machine });
+
   // wiring
   capri.onMove = (head) => {
-    // pointing at something: the panel goes on her other side, so it doesn't cover it
-    panel.setAnchor({ ...head, lean: capri.pointing ? -capri.pointing.dir : 0 }, capri.view);
+    panelAnchor.onMove(head);
     bubble.setAnchor(head, capri.view);
-    // she may have moved out from under a still pointer: never leave a dead click zone behind
     refreshHit();
   };
   capri.onTeleport = (phase) => (phase === 'start' ? panel.suspend() : panel.resume());
   capri.chipAt = () => chip.center();
-  capri.onStow = () => {
-    chip.setMode(capri.mode);
-    chip.show();
-  };
+  capri.onStow = () => (chip.setMode(capri.mode), chip.show(), panelAnchor.onStow());
   capri.onUnstow = () => chip.hide();
   capri.onDoze = (phase, face) => {
     if (phase === 'start') {
@@ -252,7 +250,7 @@ async function boot() {
     host.menuOpen(open);
     refreshHit();
   };
-  dormant.onOpenChange = () => refreshHit();
+  dormant.onOpenChange = () => (refreshHit(), panelAnchor.onDormantOpen());
   capri.onMenu = (at) => openAppMenu(at?.x ?? capri.head().x, at?.y ?? capri.head().y, capri.bounds());
 
   // The screen giving up before the PC goes down (Paso 4G): main waits for it to be over.

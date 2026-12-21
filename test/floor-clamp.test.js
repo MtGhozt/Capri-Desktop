@@ -63,6 +63,20 @@ test('dormant clamps to the work-area height, not the full overlay', async () =>
   assert.ok(widget.x + 140 <= 1920 - 8, `dormant x ${widget.x} overflows the view`);
 });
 
+test('dormantBox counts the label pill past a short offsetHeight', async () => {
+  const { dormantBox } = await import('../src/renderer/js/dormant.js');
+  const el = {
+    hidden: false,
+    offsetWidth: 140,
+    offsetHeight: 104,
+    getBoundingClientRect: () => ({ top: 900, bottom: 1004, width: 140, height: 104 }),
+  };
+  const label = {
+    getBoundingClientRect: () => ({ top: 1006, bottom: 1032, height: 26 }),
+  };
+  assert.equal(dormantBox(el, label).h, 132);
+});
+
 test('hidden dormant does not clamp with a 0 size, then re-clamps on show', async () => {
   const { DormantWidget } = await import('../src/renderer/js/dormant.js');
   const canvas = stubNode({ getContext: () => ({}) });

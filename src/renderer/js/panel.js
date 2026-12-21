@@ -133,6 +133,7 @@ export class Panel {
     this.el.hidden = false;
     this.el.classList.remove('is-leaving');
     this.replayEnter();
+    this.syncAnchor?.();
     this.place();
     this.decode(msg.line || '', msg.kind);
 
@@ -221,6 +222,7 @@ export class Panel {
     this.suspended = false;
     this.el.style.visibility = '';
     this.tickerEl.style.visibility = '';
+    this.syncAnchor?.();
     this.place();
     if (!this.el.hidden) this.replayEnter();
   }

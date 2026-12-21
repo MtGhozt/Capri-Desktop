@@ -3,6 +3,7 @@
 import { fmt, reducedMotion } from '../util.js';
 import { pickUi } from '../ui-labels.js';
 import { createChatSeat } from '../chat-seat.js';
+import { uiFrom, fxPointFromUi } from '../ui-from.js';
 
 export function wireCommands({
   host,
@@ -42,13 +43,9 @@ export function wireCommands({
   // -- her apps' effects (Paso 4E) --------------------------------------------------------------
   // Drawn on the fx layer (pointer-events: none): they never take a click. main.js waits for the
   // zap's hit before closing (never more than 1.2 s), so she always answers it, played or not.
-  const fxFrom = () => {
-    if (!capri.hidden && !capri.stowed && machine.get() !== 'DORMANT') return capri.head();
-    const d = dormant.rect();
-    if (d) return { x: d.left + d.width / 2, y: d.top + d.height / 2 };
-    if (chip.visible) return { x: chip.x + chip.w / 2, y: chip.y + chip.h / 2 };
-    return { x: innerWidth / 2, y: innerHeight - 40 };
-  };
+  const fxFrom = () => fxPointFromUi(uiFrom({
+    capri, dormantRect: dormant.rect(), chip, machineState: machine.get(),
+  }));
   // no window to aim at: the taskbar, where its button is
   const fxTaskbar = () => {
     const bar = capri.windows?.bar;

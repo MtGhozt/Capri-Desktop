@@ -16,6 +16,20 @@ const BOIL = 1000 / 10;
 const CSS = 104;
 const TURN_MS = 8000;
 const SHARDS = 9;
+const FALLBACK = { w: 140, h: 132 };
+
+/** Rendered star + label footprint (label can extend below offsetHeight). */
+export function dormantBox(el, labelEl, fallback = FALLBACK) {
+  const w = el.offsetWidth || fallback.w;
+  let h = el.offsetHeight || fallback.h;
+  if (labelEl && el.getBoundingClientRect && labelEl.getBoundingClientRect) {
+    const eb = el.getBoundingClientRect();
+    const lb = labelEl.getBoundingClientRect();
+    if (lb.height > 0) h = Math.max(h, lb.bottom - eb.top);
+  }
+  if (el.hidden && !el.offsetHeight) return { w: fallback.w, h: Math.max(h, fallback.h) };
+  return { w, h };
+}
 
 export class DormantWidget {
   constructor({ el, host }) {
@@ -136,9 +150,7 @@ export class DormantWidget {
 
   setView(w, h) {
     this.view = { w, h };
-    // [hidden] reports 0; CSS star is 104, the capsule with its label is a bit larger
-    const ew = this.el.offsetWidth || 140;
-    const eh = this.el.offsetHeight || 132;
+    const { w: ew, h: eh } = dormantBox(this.el, this.labelEl);
     this.x = clamp(this.x, 8, Math.max(8, w - ew - 8));
     this.y = clamp(this.y, 8, Math.max(8, h - eh - 8));
     this.place();
@@ -382,8 +394,7 @@ export class DormantWidget {
       const dy = e.clientY - start.y;
       if (Math.hypot(dx, dy) > 4) this.dragged = true;
       if (!this.dragged) return;
-      const w = this.el.offsetWidth || 140;
-      const h = this.el.offsetHeight || 132;
+      const { w, h } = dormantBox(this.el, this.labelEl);
       this.x = clamp(start.ox + dx, 8, this.view.w - w - 8);
       this.y = clamp(start.oy + dy, 8, this.view.h - h - 8);
       this.place();
