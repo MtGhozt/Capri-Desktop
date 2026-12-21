@@ -1166,6 +1166,9 @@ function main() {
           // (sidecar side); say which state was reached and why she stays quiet.
           const quiet = voiceStatus(config.load());
           if (quiet) logEvent(voiceLogPath(), `[capri] replyMode=voice, tts engine=${state.lastTts.engine || '?'} state=${state.lastTts.state || '?'}: ${quiet}`);
+          if (settingsWindow && !settingsWindow.isDestroyed()) {
+            try { settingsWindow.webContents.send('settings:refresh'); } catch { /* closed */ }
+          }
         }
         if (payload?.type === 'talking') {
           state.voiceTalking = true;

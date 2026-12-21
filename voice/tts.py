@@ -509,7 +509,12 @@ class OmniVoiceTTS(TTSEngine):
             pass
         chunks = split_for_tts(cleaned)
         lang = omnivoice_lang(language)
-        parts = [self._generate_chunk({**base, "text": piece, "language": lang}) for piece in chunks]
+        parts = []
+        for piece in chunks:
+            kw = {**base, "text": piece}
+            if self._design:
+                kw["language"] = lang
+            parts.append(self._generate_chunk(kw))
         pcm = np.concatenate(parts) if parts else np.zeros(0, dtype=np.float32)
         ms = (time.perf_counter() - t0) * 1000
         tag = "first phrase" if self._first else "phrase"

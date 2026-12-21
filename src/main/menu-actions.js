@@ -321,6 +321,7 @@ function createMenuActions(deps) {
       case 'share-logs': {
         const file = voiceLogPath();
         fs.mkdirSync(path.dirname(file), { recursive: true });
+        if (!fs.existsSync(file)) fs.writeFileSync(file, '');
         clipboard.writeText(file);
         shell.showItemInFolder(file);
         return { ok: true, message: actMsg().voiceLogCopied };

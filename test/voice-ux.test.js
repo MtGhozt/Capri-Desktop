@@ -9,6 +9,19 @@ const path = require('node:path');
 
 const read = (...parts) => fs.readFileSync(path.join(__dirname, '..', ...parts), 'utf8');
 
+test('tts_state notifies the settings window to refresh voice status', () => {
+  const main = read('src', 'main', 'main.js');
+  const block = main.slice(main.indexOf("if (payload?.type === 'tts_state')"), main.indexOf("if (payload?.type === 'talking')"));
+  assert.match(block, /settingsWindow && !settingsWindow\.isDestroyed\(\)/);
+  assert.match(block, /send\('settings:refresh'\)/);
+});
+
+test('share-logs creates voice.log before revealing it in Explorer', () => {
+  const actions = read('src', 'main', 'menu-actions.js');
+  const block = actions.slice(actions.indexOf("case 'share-logs'"), actions.indexOf("case 'open-log'"));
+  assert.match(block, /if \(!fs\.existsSync\(file\)\) fs\.writeFileSync\(file, ''\)/);
+});
+
 test('the reply text is sent before TTS flush, and shown once', () => {
   const chat = read('src', 'main', 'turn.js'); // the turn body lives in turn.js now
   const onDone = chat.slice(chat.indexOf('onDone: (payload) => {'));

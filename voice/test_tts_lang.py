@@ -44,14 +44,31 @@ class TtsLangTests(unittest.TestCase):
         self.assertEqual(es.kwargs["voice"], "ef_dora")
         self.assertEqual(es.kwargs["lang"], "es")
 
-    def test_omnivoice_speak_passes_lang_id(self):
-        engine = tts.OmniVoiceTTS(Path("."), lambda *_a: None, None, None)
-        engine._model = object()
-        engine._prompt = object()
+    def test_omnivoice_speak_language_only_in_design_mode(self):
         seen = []
-        engine._generate_chunk = lambda kw: seen.append(kw) or np.zeros(1, dtype=np.float32)
-        engine.speak("Hello", language="en")
-        engine.speak("Hola", language="es")
+
+        def capture(kw):
+            seen.append(kw)
+            return np.zeros(1, dtype=np.float32)
+
+        clone = tts.OmniVoiceTTS(Path("."), lambda *_a: None, None, None)
+        clone._model = object()
+        clone._prompt = object()
+        clone._design = False
+        clone._generate_chunk = capture
+        seen.clear()
+        clone.speak("Hello", language="en")
+        clone.speak("Hola", language="es")
+        self.assertNotIn("language", seen[0])
+        self.assertNotIn("language", seen[1])
+
+        design = tts.OmniVoiceTTS(Path("."), lambda *_a: None, None, None)
+        design._model = object()
+        design._design = True
+        design._generate_chunk = capture
+        seen.clear()
+        design.speak("Hello", language="en")
+        design.speak("Hola", language="es")
         self.assertEqual(seen[0]["language"], "en")
         self.assertEqual(seen[1]["language"], "es")
 
