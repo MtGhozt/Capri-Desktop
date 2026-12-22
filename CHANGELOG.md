@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.5.1] - 2026-12-22
+
+### Voz
+
+- **Voz clonada sin distorsión:** en modo clon ya no se le pasa el idioma a OmniVoice, como en 0.4.3; se corrigen los tartamudeos y la voz deformada.
+- **Ajustes al día:** «Cargando voz…» se actualiza solo en cuanto OmniVoice queda lista (o pasa a respaldo/error).
+- **Compartir logs:** si todavía no existe `voice.log`, se crea vacío antes de abrir la carpeta.
+
+### Ventana y pantalla
+
+- **Click-through:** se mantiene al volver de un juego en pantalla completa (Alt-Tab) y mientras Capri se pliega.
+- **Barra de tareas:** los widgets, incluida la etiqueta `CAPRI // DORMANT`, ya no se superponen con la barra de tareas; el arranque restaura bien el estado guardado.
+- **Panel anclado:** el panel (aviso de `SALIR` y notificaciones) aparece junto al estado dormido o al chip, no donde Capri estaba antes de dormirse.
+
+### Estabilidad y mantenimiento
+
+- **Guardas:** envíos al overlay, recursos de arranque y temporizadores de la interfaz ahora toleran ventanas ya cerradas o recursos faltantes.
+- **Interno:** tests de comportamiento nuevos (arranque, overlay, ajustes, websocket de voz), pruebas Python unificadas en una sola puerta, limpieza de código muerto y docs de agentes deduplicadas.
+
 ## 0.5.0 — 2026-12-18
 
 ### Idioma
