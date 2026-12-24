@@ -1,95 +1,31 @@
-# Capri — Roadmap (actualizado 2026-11-30)
+# Capri — Roadmap (actualizado 2026-12-23)
 
-Upstream de referencia: mochiiwuff/capri-desktop v0.4.0 (`bde7b42`). Nunca push a upstream. Traer cosas por partes (port manual o cherry-pick), no merge completo.
+Upstream de referencia: mochiiwuff/capri-desktop v0.4.0 (`bde7b42`). Nunca push a upstream. Desde **mochiiwuff 0.4.4 en adelante: solo ideas, nunca código** (PolyForm Noncommercial; ver la nota de licencia al final).
 
 Varias ideas de velocidad, PC y juego vienen de **Capri 1.0.3** (referencia; solo ideas, sin código) — ver también [`THIRD_PARTY.md`](THIRD_PARTY.md).
 
 ## Hecho
 
-Versiones publicadas y trabajo cerrado: [`CHANGELOG.md`](CHANGELOG.md) y el historial de git. Queda abierto de la Fase 6: Anthropic y Grok como proveedores propios, la guía corta por opción y leer el estado del juego.
+Versiones publicadas y trabajo cerrado: [`../CHANGELOG.md`](../CHANGELOG.md) y el historial de git. Ya no quedan abiertos de fases anteriores: el chat al lado (0.4.2), español/inglés de punta a punta incluido interfaz y comandos directos (0.5.0), Anthropic y Grok/xAI como proveedores propios, sentir la PC con `pc-sense.js`, push-to-talk con mando (`gamepad-ptt.js`), clips sin NVIDIA vía Xbox Game Bar (Win+Alt+G), y dos pedidos en una frase (`multi-command.js`).
 
-## Siguiente
+## Lo próximo
 
-### 0.2.9 — El chat hace cosas en la PC (P2, publicada, v0.2.9)
+1. **Lista de apps en Ajustes** para mostrar, ocultar o dormir a Capri según la app activa (ej. ocultarla con Ankar maximizado).
+2. **Rediseño del chat lateral:** glass transparente como Ajustes, sin esquinas cortadas, nuevo ícono de enviar, arreglar u ocultar el botón `+`.
+3. **Video «Capri now speaks English».**
 
-- **Hecho:** acciones de PC (volumen, ajustes de Windows, tema, batería/disco/RAM/IP); recorte de pantalla; ordenar ventanas (izq/der/max/min/restaurar, varias a la vez con una sola respuesta); buscar archivos en carpetas del usuario; fix de colisiones de comandos y "callate"; versión visible en Capri (chat y Ajustes).
-
-### 0.2.10 — Arreglos de voz (publicada)
-
-- **Hecho:** sin la casilla OmniVoice la voz va directo a la normal (sin «Cargando voz…» ni aviso de Torch); con dos Capri abiertos o un proceso de voz colgado se espera y se usa la voz clonada; reinstalar la voz desde Ajustes ya arregla la clonada y el aviso dice qué hacer (marcar OmniVoice, requiere NVIDIA); la risa suena a «ja, ja, ja».
-
-### 0.2.11 — Juegos y privacidad (publicada)
-
-- **Hecho:** Capri no aparece ni bloquea el mouse en juegos (también Minecraft); el campo de ciudad ya no muestra un ejemplo con ubicación real; interruptor en Ajustes para el acceso directo del escritorio; arreglos de modelo local y confirmación de Salir; se quitó el interruptor inerte «Dron en No molestar» de Ajustes.
-
-### 0.2.12 — Hotfix detección de juegos (publicada)
-
-- **Hecho:** Discord/Spotify y apps normales fuera de la detección de juegos; No molestar siempre obedece el toggle manual; Ajustes › Oído sin freeze al abrir; «poné música» / «una canción» sin título = start/resume.
-
-### 0.3.0 — Velocidad, juegos, música y refactor (publicada, v0.3.0)
-
-- **Hecho:** TTS por frase: Main corta por oración (`speak.js`) y el sidecar sintetiza N+1 mientras suena N (`_synth_loop` / `_play_loop`, prefetch 2).
-- **Hecho:** Primera frase más corta: el primer `speak` del turno sale al cerrar oración o al primer coma ~25 chars (sin hold); el resto sigue empaquetando.
-- **Hecho:** Tiempos en el log: etapas de la respuesta y tiempo hasta el primer audio, de punta a punta.
-- **Hecho:** Ajustes con indicador de carga al abrir («Cargando…» hasta que llega getMenu).
-- **Hecho:** Spotify confirma que la canción arrancó (~2.5 s); si no, «No arrancó en Spotify, ¿lo abro?».
-- **Hecho:** Instalación: timeout de descarga colgada (60 s sin bytes) con mensaje + Reintentar, y progreso real por archivo (nombre + %).
-- **Hecho:** Perfil automático según tu PC: al arrancar (y desde Ajustes › Comportamiento) recomienda OmniVoice CUDA vs Kokoro, tamaño de Whisper y animaciones ligeras. No cambia nada sola: Aplicar / Ahora no.
-- **Hecho:** OmniVoice nunca cae a CPU por falta de VRAM: pasa directo a Kokoro.
-- **Hecho:** En juegos: selector No molestar / Comentar de vez en cuando (`gaming.mode` quiet|comment). Comment = click-through + voz ~8 min, sin foco; No molestar manual gana. Aviso anti-cheat una vez. Denylist (Zoom/Teams/Slack/Discord/Spotify/…) y desbloqueo inmediato en focus-lost.
-- **Hecho:** YouTube Music como tercer reproductor en Ajustes › Música (sin login ni API).
-- **Hecho:** «Mirá mi pantalla» no abre el recorte; filtro de alucinaciones de Whisper («¡Suscríbete!», «gracias por ver»).
-- **Hecho:** Refactor modular de `main.js`, `menu.js`, `fx.js`, `app.js` y `voice/server.py` + `docs/ARCHITECTURE.md` + tests de grafo/efectos/límites.
-
-### 0.3.1 — Calendario, ayuda y búsquedas rápidas (publicada, v0.3.1)
-
-- **Hecho:** recordatorios con fecha y hora se agregan a Google Calendar sin login ni API: botón en Ajustes › Recordatorios y «agregalo a mi calendario» / «ponelo en Google Calendar» por chat o voz (el más reciente o el que nombres). Es el enlace `action=TEMPLATE` con título, fechas en UTC y detalle «Recordatorio creado con Capri»; los timers de cuenta regresiva no lo tienen. Las burbujas y avisos de voz de Capri siguen igual.
-- **Hecho:** «¿Qué sabés hacer?» / «qué podés hacer» / «ayuda» / «en qué me ayudás» responde local, sin modelo, con 4–6 líneas cortas armadas desde los comandos que existen (recordatorios + Google Calendar, música, PC, búsquedas, modo juego).
-- **Hecho:** búsquedas rápidas por voz: «buscame X en Google» abre `google.com/search?q=X`; «buscame X en Spotify» usa `spotify:search:X` y cae a `open.spotify.com/search/X` si la app no está. Solo abre la búsqueda, sin leer resultados; sin X pregunta qué buscar.
-- **Hecho:** Ajustes oculto 1 minuto se destruye para liberar RAM del renderer (se recrea al abrir); no se toca el overlay ni el chat; si hay edits sin guardar, no se destruye.
-- **Más adelante:** login real de Google (OAuth) para crear el evento sin abrir el navegador; por ahora queda como idea.
-
-### 0.4.0 — PC, habilidades y reposo (v0.4.0)
-
-- **Hecho (Bloque 1):** actualizar con un clic: instalador de GitHub verificado con SHA-256 (update-install.js).
-- **Hecho (Bloque 2):** acciones rápidas sin LLM (quick-command.js / quick-run.js): PC lenta, internet, inicio, ventana perdida, brillo, ajustes; liberar espacio y winget preguntan antes.
-- **Hecho (Bloque 3):** overlay recupera un click-through trabado al arrancar y Ajustes protege campos sin guardar.
-- **Hecho (Bloque 4):** Sentir la PC (pc-sense.js): CPU cada 20 s y dispositivos/batería cada 60 s, sin modelo; dispositivos y cargador (pausa 10 min), CPU >90 % ×2 y batería <15 % (pausa 30 min); en pausa con juego/No molestar, DORMANT o hablando.
-- **Hecho (Bloque 4):** config.skills (skills.js): Música, Recordatorios, Acciones de PC, Búsquedas rápidas, Mirar la pantalla y Sentir la PC; apagada = sin matcher/watcher y sin sus instrucciones en el prompt.
-- **Hecho (Bloque 4):** reposo: Whisper se descarga a los 10 min sin transcribir y recarga perezosa (voice/stt_idle.py); el modelo de LM Studio que cargó Capri se descarga a los 30 min (idle-sleep.js, llm.idleUnloadMin).
-- **Hecho (Bloque 4):** Ajustes con Ctrl+F (filtra todas las pestañas, Esc borra) y «Probar micrófono» (~3 s, muestra lo que oyó Whisper).
-- **No verificado a ojo/oído:** hardware real (dispositivos, cargador, CPU), micrófono/Whisper, LM Studio, y la UI de Ajustes.
-
-### 0.4.1 — Voz robusta y menos RAM (v0.4.1)
-
-- **Hecho:** descargas de voz vía almacén de certificados de Windows (`truststore`, auto-install en venvs viejos); fallo de Kokoro → aviso + Reintentar, sin colgarse en «descargando».
-- **Hecho:** OmniVoice en Windows sin triton (`TORCHDYNAMO_DISABLE`).
-- **Hecho:** menos RSS en reposo: torch solo si OmniVoice corre; Kokoro lazy en ruta Omni; Whisper ~5 s después de listo.
-- **Hecho:** README y SOPORTE al día con 0.4.0 (y tip de antivirus/proxy).
-
-### 0.4.2 — Chat con Capri al lado (en progreso)
-
-- **En progreso (idea de la comunidad; arte en [`docs/media/capri-chat.png`](docs/media/capri-chat.png), por **panconmayonesa**):** ventana de chat aparte con Capri en el **borde superior**; mismo turno y proveedor de Cerebro que la burbuja (sin segundo pipeline). Bloques ``` con botón **Copiar** (sin resaltado de sintaxis). Abrir desde menú, bandeja o voz; respuestas habladas cortas en ese chat.
-
-## Próximo, por prioridad
+## Abierto, por prioridad
 
 ### P1 — Estabilidad (versiones chicas de fixes)
 
-- Probar el fix de "Mirá mi pantalla" en una PC con dos monitores (código ya en 0.2.8).
+- Probar el fix de «Mirá mi pantalla» en una PC con dos monitores (código ya en 0.2.8).
 - Que el wake word no interfiera con audífonos Bluetooth.
-
-### P2 — Que el chat haga cosas en la PC (idea de upstream `cb33e87`)
-
-- **Hecho (0.2.9):** volumen Windows, páginas de Configuración, batería/disco/RAM/IP, modo oscuro/claro; ordenar ventanas; recorte de pantalla; buscar archivos por tipo y abrir la carpeta; colisiones de comandos y "callate"; versión visible en Capri.
 
 ### P3 — Sentir la PC y juegos
 
-- Notar lo que conectás: teléfono, control, audífonos, cargador (`f167fd6`); CPU/batería/red (`2024660`).
-- Detección por launcher, apodos de juegos ("cs" = CS2), usar el juego ya abierto.
-- Mandos para hablar sin teclado.
-- Nuevo "Modo juego" real: Capri comenta lo que pasa en la partida (distinto de No molestar). Nunca controlar el personaje ni inyectar input/leer memoria en juegos (riesgo de baneo).
-- **Pantalla (idea de la comunidad):** mejorar el contexto de pantalla que ya existe para que entienda mejor lo que ve ("¿qué opinás de esto?" sobre un dibujo o modelo).
-- **Grabar clips sin NVIDIA (sin fecha):** que Capri grabe los últimos segundos en cualquier GPU, o usar la grabación de Windows (Win+Alt+R) como alternativa a ShadowPlay.
+- Detección por launcher, apodos de juegos («cs» = CS2), usar el juego ya abierto.
+- Leer el estado del juego.
+- **Pantalla (idea de la comunidad):** mejorar el contexto de pantalla que ya existe para que entienda mejor lo que ve («¿qué opinás de esto?» sobre un dibujo o modelo).
 
 ### Integraciones (después de juegos, idea de la comunidad)
 
@@ -100,8 +36,7 @@ Versiones publicadas y trabajo cerrado: [`CHANGELOG.md`](CHANGELOG.md) y el hist
 
 - Fallback a modelos cloud gratis de Ollama (`3e6f529`).
 - Voz local gratis para todos (ex Fase 7), varias voces de referencia.
-- Retomar respuesta tras interrupción; decir "Capri" de nuevo mientras habla sin cortar/resetear la entrada de voz.
-- **Idiomas:** es|en ya se resuelve (Auto = español si Windows está en español, inglés si no) con selector en Ajustes › Comportamiento; el prompt, Whisper y el clima/fechas lo siguen. Pendiente: traducir la interfaz y los comandos directos (hoy en español), y voces Kokoro/OmniVoice por idioma. La bandeja aún tiene textos fr/pt/ru.
+- Retomar respuesta tras interrupción; decir «Capri» de nuevo mientras habla sin cortar/resetear la entrada de voz.
 - **Voz con GPU AMD/Intel (idea de la comunidad):** probar DirectML (ONNX Runtime o torch-directml) empezando por Kokoro en ONNX; OmniVoice depende de CUDA y queda solo NVIDIA. ROCm en Windows todavía no es confiable. Necesita un tester con AMD. Mientras tanto, AMD usa Kokoro por CPU (el perfil automático lo recomienda).
 
 ### P5 — Personalidad y diversión
@@ -113,20 +48,22 @@ Versiones publicadas y trabajo cerrado: [`CHANGELOG.md`](CHANGELOG.md) y el hist
 - **Modo zoom/acercamiento (idea de la comunidad):** no es solo agrandar a Capri: una animación nueva donde se acerca a la pantalla y molesta un poco, a modo de juego. **En pausa hasta conseguir animador/a.**
 - **Modo música:** escuchar el audio del sistema, detectar BPM y moverse al ritmo (solo escucha, sin tocar juegos).
 
-### Ideas de la comunidad (sin fecha, no agendadas)
+### Sin fecha, no agendado
 
-- **Búsquedas rápidas en Google y Spotify (hecho en 0.3.1):** abrir búsquedas por voz («buscame X en Google» / «buscame X en Spotify»); más adelante, búsqueda web corta opcional para preguntas del día cuando el cerebro lo soporte (sin convertir a Capri en un buscador de reportes largos).
+- Login real de Google (OAuth) para crear eventos sin abrir el navegador; por ahora queda como idea.
+- Búsqueda web corta opcional para preguntas del día cuando el cerebro lo soporte (sin convertir a Capri en un buscador de reportes largos).
 
 ## Descartado
 
 - Celos que cierran páginas de otras IAs: cierra pestañas del usuario.
 
-## Ideas e inspiraciones (revisado 2026-11-10)
+## Ideas e inspiraciones (revisado 2026-12-23)
 
-- **Upstream mochiiwuff** (referencia / PolyForm Noncommercial: portar solo lo permitido, ver licencia abajo): mirar la pantalla cuando se le pide (`e09878d`); sentir la PC: CPU, batería, red, USB, juegos (`2024660`); notar lo que conectás: teléfono, control, audífonos, cargador (`f167fd6`); enojarse después de que la tiran o celos de otra IA (`f7685d2`); buscar archivos y abrir la carpeta (`3cd5377`, `7d6cc1b`); chat con modelos cloud gratis de Ollama (`3e6f529`); abrir juegos de Roblox por nombre (`135d6b8`); dos pedidos en una frase (`d6c8070`).
+- **Upstream mochiiwuff** (referencia; desde 0.4.4 solo ideas, nunca código): mirar la pantalla cuando se le pide (`e09878d`); sentir la PC: CPU, batería, red, USB, juegos (`2024660`); notar lo que conectás: teléfono, control, audífonos, cargador (`f167fd6`); enojarse después de que la tiran o celos de otra IA (`f7685d2`); buscar archivos y abrir la carpeta (`3cd5377`, `7d6cc1b`); abrir juegos de Roblox por nombre (`135d6b8`).
 - **dark-anishi/capri-desktop-noir** (referencia): volumen de música sincronizado aparte del sistema (`b959290`); recuperar input del mouse y limpiar overlay de forma segura (`8e6a699`).
-- **lachydotmcg** (PolyForm Noncommercial: solo ideas, nada de código): no repetirse en el chat de voz; apodos de juegos ("cs" = Counter-Strike 2); usar el juego ya abierto en vez de abrir otra copia; que el wake word no interfiera con audífonos Bluetooth; dejar YouTube sonando; tamaño configurable; GitHub Pages, aviso SmartScreen, copiar detalles de error, actualizaciones con un clic.
+- **lachydotmcg** (solo ideas, nada de código): no repetirse en el chat de voz; apodos de juegos («cs» = Counter-Strike 2); usar el juego ya abierto en vez de abrir otra copia; que el wake word no interfiera con audífonos Bluetooth; dejar YouTube sonando; tamaño configurable; GitHub Pages, aviso SmartScreen, copiar detalles de error.
 - **Capri 1.0.3** (referencia; solo ideas, nada de código): velocidad de respuesta (TTS por frase, tiempos en el log), acciones de PC y ventanas, modo música al ritmo, y límites claros en juegos (comentar, no controlar).
+- Arte del chat al lado de la comunidad, por **panconmayonesa**: [`media/capri-chat.png`](media/capri-chat.png).
 - Los hooks locales de Cursor y el plugin/eventos de OpenCode no necesitan API: avisan a Capri por el WebSocket local.
 
-> **Licencia del upstream:** desde 0.4.4 mochiiwuff/capri-desktop está bajo **PolyForm Noncommercial 1.0.0**. Portar solo lo permitido, con el comentario de atribución en el código y la fila correspondiente en [`THIRD_PARTY.md`](THIRD_PARTY.md).
+> **Licencia del upstream:** desde 0.4.4 mochiiwuff/capri-desktop está bajo **PolyForm Noncommercial 1.0.0**: desde ahí, solo ideas, nunca código de esas versiones. Ver [`THIRD_PARTY.md`](THIRD_PARTY.md).
