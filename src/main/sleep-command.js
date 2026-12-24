@@ -57,4 +57,4 @@ function isSleepCommand(text) {
   return ORDER.some((re) => re.test(n));
 }
 
-module.exports = { isSleepCommand, normalizeSleepText: normalizeCommandText };
+module.exports = { isSleepCommand };

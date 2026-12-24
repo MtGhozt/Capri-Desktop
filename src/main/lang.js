@@ -1,6 +1,6 @@
 'use strict';
 
-// Capri speech and UI are es or en. Tray copy in labels.js may still list other languages.
+// Capri speech and UI are es or en; an old config naming another language resolves the same way.
 
 function resolveLang(setting, preferred = []) {
   if (setting === 'es' || setting === 'en') return setting;

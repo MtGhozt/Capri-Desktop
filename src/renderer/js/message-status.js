@@ -4,7 +4,3 @@ export function messageBadge(state, lang = document.documentElement.lang === 'en
   const badges = pickUi(lang).bubble.badges;
   return badges[state] || badges.ONLINE;
 }
-
-export function badgeTable(lang = 'es') {
-  return { ...pickUi(lang).bubble.badges };
-}

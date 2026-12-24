@@ -1,24 +1,9 @@
 'use strict';
 
-// The tray menu (and the one she opens when you right-click her), in every language she speaks.
-// The order of this object is the order of the Language submenu.
+// The tray menu (and the one she opens when you right-click her), in Spanish and English.
+// The Language submenu lists es and en (menu-state.js).
 
 const TRAY = {
-  fr: {
-    name: 'Français',
-    online: (port) => `Capri — à l'écoute sur ${port}`,
-    closeMenu: 'Fermer le menu', unstick: 'Débloquer les clics', talkHint: 'écoute / arrête', teleport: 'Téléporter', satellite: 'Regarder le satellite', demo: 'Lancer la démo', help: 'Comment ça marche ?', openChat: 'Ouvrir le chat',
-    show: 'La faire revenir', hide: 'La ranger', sleep: 'Dormir', wake: 'Réveiller',
-    size: 'Taille', small: 'Petite', medium: 'Moyenne', large: 'Grande', sound: 'Son', mute: 'Muet',
-    reply: 'Réponse', replyVoice: 'Voix', replyBlips: 'Blips', replySilent: 'Silence',
-    soundsDir: 'Ouvrir le dossier des sons perso', screen: 'Écran', wander: 'Se balader quand rien ne se passe',
-    possess: 'Posséder mes fenêtres', lang: 'Langue', auto: 'Automatique (système)', startup: 'Lancer au démarrage',
-    micOn: 'Microphone : on', micOff: 'Microphone : off', micDevice: 'Entrée micro', micDefault: 'Par défaut',
-    hooksOn: 'Hooks Claude Code : installés', hooksOff: 'Installer les hooks Claude Code',
-    hooksRemove: 'Retirer les hooks Claude Code', quit: 'Quitter',
-    voiceMissing: 'Je n’ai pas encore de voix installée ! 🎙️ Pour l’instant, tu peux m’écrire. Si tu veux me parler, la voix s’installe à part (guide dans le README). Un bouton d’installation arrive bientôt.',
-    voiceFailed: 'Ma voix n’a pas démarré. Regarde #bugs sur Discord ; en attendant, tu peux m’écrire.',
-  },
   en: {
     name: 'English',
     online: (port) => `Capri — listening on ${port}`,
@@ -49,36 +34,6 @@ const TRAY = {
     voiceMissing: '¡Todavía no tengo voz instalada! 🎙️ Por ahora podés escribirme. Si querés hablarme, la voz se instala aparte (guía en el README). Pronto va a haber un botón para instalarla fácil.',
     voiceFailed: 'Mi voz no arrancó. Revisá #bugs en el Discord; mientras tanto, podés escribirme.',
   },
-  pt: {
-    name: 'Português (Brasil)',
-    online: (port) => `Capri — ouvindo na porta ${port}`,
-    closeMenu: 'Fechar o menu', unstick: 'Destravar cliques', talkHint: 'escuta / para', teleport: 'Teletransportar', satellite: 'Olhar o satélite', demo: 'Ver a demo', help: 'Como funciona?', openChat: 'Abrir chat',
-    show: 'Trazer de volta', hide: 'Guardar', sleep: 'Dormir', wake: 'Acordar',
-    size: 'Tamanho', small: 'Pequena', medium: 'Média', large: 'Grande', sound: 'Som', mute: 'Sem som',
-    reply: 'Resposta', replyVoice: 'Voz', replyBlips: 'Blips', replySilent: 'Silêncio',
-    soundsDir: 'Abrir a pasta de sons personalizados', screen: 'Tela', wander: 'Passear quando nada acontece',
-    possess: 'Possuir minhas janelas', lang: 'Idioma', auto: 'Automático (sistema)', startup: 'Iniciar com o Windows',
-    micOn: 'Microfone: on', micOff: 'Microfone: off', micDevice: 'Entrada', micDefault: 'Padrão',
-    hooksOn: 'Hooks do Claude Code: instalados', hooksOff: 'Instalar os hooks do Claude Code',
-    hooksRemove: 'Remover os hooks do Claude Code', quit: 'Sair',
-    voiceMissing: 'Ainda não tenho voz instalada! 🎙️ Por enquanto, você pode me escrever. Se quiser falar comigo, a voz é instalada à parte (guia no README). Em breve vai ter um botão para instalar fácil.',
-    voiceFailed: 'Minha voz não iniciou. Veja #bugs no Discord; enquanto isso, você pode me escrever.',
-  },
-  ru: {
-    name: 'Русский',
-    online: (port) => `Capri — слушаю порт ${port}`,
-    closeMenu: 'Закрыть меню', unstick: 'Разблокировать клики', talkHint: 'слушает / останавливает', teleport: 'Телепортироваться', satellite: 'Посмотреть на спутник', demo: 'Запустить демо', help: 'Как это работает?', openChat: 'Открыть чат',
-    show: 'Вернуть её', hide: 'Спрятать', sleep: 'Спать', wake: 'Разбудить',
-    size: 'Размер', small: 'Маленькая', medium: 'Средняя', large: 'Большая', sound: 'Звук', mute: 'Без звука',
-    reply: 'Ответ', replyVoice: 'Голос', replyBlips: 'Blips', replySilent: 'Тишина',
-    soundsDir: 'Открыть папку своих звуков', screen: 'Экран', wander: 'Гулять, когда ничего не происходит',
-    possess: 'Вселяться в мои окна', lang: 'Язык', auto: 'Автоматически (системный)', startup: 'Запускать вместе с Windows',
-    micOn: 'Микрофон: вкл.', micOff: 'Микрофон: выкл.', micDevice: 'Вход', micDefault: 'По умолчанию',
-    hooksOn: 'Хуки Claude Code: установлены', hooksOff: 'Установить хуки Claude Code',
-    hooksRemove: 'Удалить хуки Claude Code', quit: 'Выйти',
-    voiceMissing: 'У меня пока нет голоса! 🎙️ Пока можешь писать мне. Если хочешь со мной говорить, голос ставится отдельно (инструкция в README). Скоро появится кнопка для простой установки.',
-    voiceFailed: 'Мой голос не запустился. Загляни в #bugs в Discord; пока можешь писать мне.',
-  },
 };
 
-module.exports = { TRAY, LANGS: Object.keys(TRAY) };
+module.exports = { TRAY };

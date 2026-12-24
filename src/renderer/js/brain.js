@@ -12,7 +12,7 @@ const LONG_JOB_MS = 8 * 60 * 1000; // a job this long (or this busy) earns the w
 const LONG_JOB_ACTIONS = 50;
 
 export class Brain {
-  constructor({ capri, panel, voice, host, lang = 'fr' }) {
+  constructor({ capri, panel, voice, host, lang = 'es' }) {
     this.capri = capri;
     this.panel = panel;
     this.voice = voice;
@@ -202,8 +202,8 @@ export class Brain {
     s.working = false;
     const { units } = this.t;
     const summary = [
-      s.count && plural(s.count, units.action, this.lang),
-      s.files.size && plural(s.files.size, units.file, this.lang),
+      s.count && plural(s.count, units.action),
+      s.files.size && plural(s.files.size, units.file),
       s.taskStart && duration(Date.now() - s.taskStart, this.lang),
     ].filter(Boolean).join(' · ');
     const quote = cleanMarkdown(evt.last_assistant_message || '');
@@ -341,10 +341,9 @@ export class Brain {
   }
 }
 
-// forms: [one, other], or by plural category ({ one, few, many, other }) for languages that need more
-function plural(n, forms, lang) {
-  const word = Array.isArray(forms) ? forms[n === 1 ? 0 : 1] : forms[new Intl.PluralRules(lang).select(n)] || forms.other;
-  return `${n} ${word}`;
+// forms: [one, other] (es and en, the only languages left, need no plural categories)
+function plural(n, forms) {
+  return `${n} ${forms[n === 1 ? 0 : 1]}`;
 }
 
 function clip(text, max) {

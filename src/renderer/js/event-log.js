@@ -1,7 +1,5 @@
 // Colour-coded lines under Capri's message. Newest at the bottom; older ones drop off.
 
-export const LOG_KINDS = Object.freeze(['oido', 'despierta', 'pregunta', 'cerrado', 'abierto', 'sistema']);
-
 const DEFAULT_LIMIT = 4;
 
 export class EventLog {
