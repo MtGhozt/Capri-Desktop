@@ -230,6 +230,4 @@ export const LINES = {
       AskUserQuestion: 'Pregunta', ExitPlanMode: 'Propone', default: 'Usa',
     },
   },
-
-  // Brazilian Portuguese
 };
