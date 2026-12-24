@@ -29,9 +29,9 @@ export function duration(ms, lang = 'fr') {
 export const basename = (p = '') => String(p).replace(/[\\/]+$/, '').split(/[\\/]/).pop() || '';
 
 // What still blocks "Guardar voz" in Ajustes › Oído, or '' when it can save.
-export const voiceRefMissing = ({ wav, transcript } = {}) => {
-  if (!String(wav || '').trim()) return 'Falta elegir el audio';
-  if (!String(transcript || '').trim()) return 'Falta escribir lo que dice el audio';
+export const voiceRefMissing = ({ wav, transcript } = {}, labels = {}) => {
+  if (!String(wav || '').trim()) return labels.refMissingWav || 'Falta elegir el audio';
+  if (!String(transcript || '').trim()) return labels.refMissingTranscript || 'Falta escribir lo que dice el audio';
   return '';
 };
 

@@ -176,7 +176,10 @@ test('tray menu has the Destrabar clics item and main wires it', () => {
   const fs = require('node:fs');
   const path = require('node:path');
   const tray = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'tray.js'), 'utf8');
-  assert.match(tray, /label: 'Destrabar clics', click: \(\) => getMenuGuard\(\)\.unstick\(\)/);
+  assert.match(tray, /label: t\.unstick, click: \(\) => getMenuGuard\(\)\.unstick\(\)/);
+  const { TRAY } = require('../src/main/labels');
+  assert.equal(TRAY.es.unstick, 'Destrabar clics');
+  assert.equal(TRAY.en.unstick, 'Unstick clicks');
   assert.match(require('./main-source'), /\.\.\.overlayWin\.guardHooks/);
   const overlay = fs.readFileSync(path.join(__dirname, '..', 'src', 'main', 'overlay-window.js'), 'utf8');
   for (const s of [2, 6, 15]) assert.ok(overlay.includes(String(s)));

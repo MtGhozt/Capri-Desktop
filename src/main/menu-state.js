@@ -180,7 +180,7 @@ function createMenuState(deps) {
           freeLinks: FREE_KEY_LINKS,
           ownLinks: OWN_KEY_LINKS,
           // light = overlay quick menu: skip PATH scans so the first paint is not empty for seconds
-          agentsInstalled: extra.light ? (extra.agentsInstalled || []) : detectAgents(),
+          agentsInstalled: extra.light ? (extra.agentsInstalled || []) : detectAgents({ lang }),
           agentPreferred: String(cfg.llm?.agentPreferred || 'claude'),
           model: String(cfg.llm?.model || ''),
           models: Object.fromEntries(BRAIN_GROUPS.cards.map((pid) => [

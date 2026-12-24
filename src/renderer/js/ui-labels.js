@@ -109,6 +109,7 @@ const PACK = {
         httpsFail: 'No pude bajar la voz (antivirus/proxy HTTPS). Desactivá el escaneo HTTPS un momento y tocá Reintentar arriba.',
         kokoroHint: 'Uso la voz normal: tu clon no cargó (el motivo está en el log).',
         noAudio: 'Ningún audio elegido todavía.', transcriptPh: 'Qué dice el audio (palabra por palabra)',
+        refMissingWav: 'Falta elegir el audio', refMissingTranscript: 'Falta escribir lo que dice el audio',
       },
       atajos: {
         captureHint: 'Ctrl, Alt o Win más una tecla. Esc cancela.',
@@ -310,6 +311,7 @@ const PACK = {
         httpsFail: 'Could not download voice (antivirus/HTTPS proxy). Pause HTTPS scanning briefly and tap Retry above.',
         kokoroHint: 'Using normal voice: your clone did not load (see the log).',
         noAudio: 'No audio chosen yet.', transcriptPh: 'What the audio says (word for word)',
+        refMissingWav: 'Pick the audio first', refMissingTranscript: 'Type what the audio says',
       },
       atajos: {
         captureHint: 'Ctrl, Alt, or Win plus a key. Esc cancels.',

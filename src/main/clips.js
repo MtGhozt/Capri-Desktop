@@ -28,7 +28,7 @@ function clipFolderLabel(cfg) {
 function saveClip(hotkey = 'Alt+F10') {
   if (process.platform !== 'win32') return Promise.resolve({ ok: false, error: 'Windows only' });
   const combo = parseHotkey(hotkey);
-  if (!combo) return Promise.resolve({ ok: false, error: `atajo inválido: ${hotkey}` });
+  if (!combo) return Promise.resolve({ ok: false, error: require('./speech-lang').say(`atajo inválido: ${hotkey}`, `invalid hotkey: ${hotkey}`) });
   return new Promise((resolve) => {
     const args = [
       '-NoProfile', '-NonInteractive', '-ExecutionPolicy', 'Bypass',

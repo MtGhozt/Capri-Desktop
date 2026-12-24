@@ -220,7 +220,7 @@ function fakeSpawn({ code = 0, lines = [] } = {}) {
   };
 }
 
-async function runInstall(t, { code, lines, verifyOmniImpl, beforeStart }) {
+async function runInstall(t, { code, lines, verifyOmniImpl, beforeStart, lang }) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-setup-src-'));
   const local = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-setup-local-'));
   t.after(() => {
@@ -239,6 +239,7 @@ async function runInstall(t, { code, lines, verifyOmniImpl, beforeStart }) {
     env: { LOCALAPPDATA: local },
     readVramImpl: () => null,
     missingVcImpl: () => false,
+    lang,
     spawnSyncImpl: () => ({ status: 0, stdout: 'C:\\Python311\\python.exe\n' }),
     spawnImpl: fakeSpawn({ code, lines }),
     verifyOmniImpl: verifyOmniImpl || (() => ({ ok: true, exe: 'C:\\fake\\.venv\\Scripts\\python.exe' })),
@@ -390,6 +391,70 @@ test('block file present, setup succeeds with torch import ok → file is gone; 
   });
   assert.equal(failImport.res.ok, false);
   assert.equal(fs.existsSync(path.join(failImport.destDir, blockRel)), true);
+});
+
+test('installer errors localize in English and keep Spanish by default', async (t) => {
+  const miss = findPython311({ lang: 'en', spawnSyncImpl: () => ({ status: 1, stdout: '' }) });
+  assert.match(miss.message, /Python 3\.11/);
+  assert.doesNotMatch(miss.message, /Falta|Instalálo|volvé/);
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-omni-en-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  const noVenv = verifyOmniImports(dir, { lang: 'en' });
+  assert.equal(noVenv.ok, false);
+  assert.match(noVenv.message, /sidecar Python/);
+  assert.doesNotMatch(noVenv.message, /No está/);
+  const venvPy = path.join(dir, '.venv', 'Scripts', 'python.exe');
+  fs.mkdirSync(path.dirname(venvPy), { recursive: true });
+  fs.writeFileSync(venvPy, '');
+  const failed = verifyOmniImports(dir, {
+    lang: 'en',
+    spawnSyncImpl: () => ({ status: 1, stderr: "No module named 'torch'\n", stdout: '' }),
+  });
+  assert.match(failed.message, /do not import with the sidecar Python/);
+  assert.doesNotMatch(failed.message, /no importan/);
+
+  const local = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-local-en-'));
+  t.after(() => fs.rmSync(local, { recursive: true, force: true }));
+  const installer = createVoiceInstall({
+    root: path.join(os.tmpdir(), 'no-voice-here'),
+    version: '0.0.0',
+    lang: 'en',
+    env: { LOCALAPPDATA: local },
+    readVramImpl: () => null,
+    missingVcImpl: () => false,
+    spawnSyncImpl: () => ({ status: 0, stdout: 'C:\\Python311\\python.exe\n' }),
+  });
+  assert.deepEqual(installer.cancel(), { ok: false, message: 'There is no installation to cancel.' });
+
+  const failing = await runInstall(t, { code: 1, lines: ['pip failed'], lang: 'en' });
+  assert.equal(failing.res.ok, false);
+  assert.match(failing.res.error || '', /exited with code 1/);
+  assert.doesNotMatch(failing.res.error || '', /salió con código/);
+  assert.ok(!failing.res.lines.includes('Listo.'));
+});
+
+test('a stalled download reports in English when asked, and the hung check still matches Spanish', async () => {
+  let t = 0;
+  const fetchImpl = async () => ({
+    ok: true,
+    headers: { get: () => '1000' },
+    body: {
+      getReader: () => ({
+        read: () => new Promise(() => {}),
+        cancel: async () => {},
+      }),
+    },
+  });
+  await assert.rejects(
+    () => downloadVoiceFile('https://example/x', fetchImpl, { stallMs: 1000, lang: 'en', now: () => t, delay: async (ms) => { t += ms; } }),
+    (err) => {
+      assert.equal(err.code, 'STALL');
+      assert.match(err.message, /hung|stalled/i);
+      assert.doesNotMatch(err.message, /colgó/);
+      return true;
+    },
+  );
 });
 
 test('downloadVoiceFile aborts when no bytes arrive for the stall timeout', async () => {

@@ -16,8 +16,9 @@ function resolvedSpeechLang() {
   }
 }
 
-function say(es, en) {
-  return resolvedSpeechLang() === 'en' ? en : es;
+function say(es, en, lang) {
+  const resolved = lang === 'en' || lang === 'es' ? lang : resolvedSpeechLang();
+  return resolved === 'en' ? en : es;
 }
 
 module.exports = { resolvedSpeechLang, say };

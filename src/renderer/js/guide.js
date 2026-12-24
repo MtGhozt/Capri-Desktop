@@ -84,15 +84,15 @@ export class Guide {
       let name = '';
       const answer = this.ask({
         face: 'look',
-        line: '¿Cómo querés que te llame?',
+        line: this.t.askName,
         input: {
-          placeholder: 'tu nombre',
+          placeholder: this.t.yourNamePh,
           onSubmit: (value) => {
             name = value;
             this.answer('ok');
           },
         },
-        actions: [{ id: 'skip', label: 'Saltar' }],
+        actions: [{ id: 'skip', label: this.t.skip }],
       });
       this.panel.focusAsk();
       await answer;
@@ -136,12 +136,12 @@ export class Guide {
       for (;;) {
         const id = await this.ask({
           face: 'look',
-          line: 'Extras',
-          quote: 'Opcional: Capri puede mirar tu pantalla cuando se lo pedís, y podés dejar un acceso en el Escritorio.',
+          line: this.t.extrasTitle,
+          quote: this.t.extrasQuote,
           actions: [
-            { id: 'share', label: share ? '☑ Ver mi pantalla' : '☐ Ver mi pantalla' },
-            { id: 'desk', label: desk ? '☑ Acceso en Escritorio' : '☐ Acceso en Escritorio' },
-            { id: 'ok', label: 'Listo', primary: true },
+            { id: 'share', label: `${share ? '☑' : '☐'} ${this.t.shareScreen}` },
+            { id: 'desk', label: `${desk ? '☑' : '☐'} ${this.t.deskShortcut}` },
+            { id: 'ok', label: this.t.done, primary: true },
           ],
         });
         if (id === 'share') { share = !share; continue; }

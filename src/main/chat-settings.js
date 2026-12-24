@@ -15,8 +15,11 @@ const {
 const { switchProvider, setProviderModel, modelForProvider } = require('./chat-models');
 const { detectAgents, pickAuto } = require('./agent-brain');
 const { probeProvider } = require('./llm-probe');
+const { uiLabels, uiFill } = require('./ui-labels');
+const { resolvedSpeechLang } = require('./speech-lang');
 
 function createChatSettings({ updateConfig }) {
+  const chat = () => uiLabels(resolvedSpeechLang()).chat;
 
   // Cloud chat keys, kept encrypted with your Windows account in their own file: never in config.json,
   // never in a log (Paso 4K). Same store as Spotify's tokens.
@@ -46,7 +49,7 @@ function createChatSettings({ updateConfig }) {
   }
 
   function setChatProvider(id) {
-    if (!PROVIDERS[id]) return { ok: false, message: 'Ese proveedor no existe.' };
+    if (!PROVIDERS[id]) return { ok: false, message: chat().providerMissing };
     const cfg = config.load();
     const active = activeBrainIds(cfg.llm);
     const enabled = active.includes(id);
@@ -80,7 +83,7 @@ function createChatSettings({ updateConfig }) {
   function setChatModel(value) {
     const provider = String(value?.provider || config.load().llm?.provider || 'local');
     const model = String(value?.model ?? value ?? '').trim().slice(0, 120);
-    if (!model) return { ok: false, message: 'Falta el nombre del modelo.' };
+    if (!model) return { ok: false, message: chat().modelMissing };
     const cfg = config.load();
     const next = setProviderModel(cfg.llm || {}, provider, model);
     const patch = {
@@ -111,33 +114,33 @@ function createChatSettings({ updateConfig }) {
 
   function setChatKey(value) {
     const provider = String(value?.provider || config.load().llm?.provider || 'local');
-    if (!PROVIDERS[provider] || PROVIDERS[provider].local) return { ok: false, message: 'Ese proveedor no usa clave.' };
+    if (!PROVIDERS[provider] || PROVIDERS[provider].local) return { ok: false, message: chat().providerNoKey };
     const saved = saveLlmKey(provider, value?.key);
-    if (saved === null) return { ok: false, message: 'No pude leer las claves guardadas; no toqué nada.' };
+    if (saved === null) return { ok: false, message: chat().keysUnreadable };
     if (!saved) {
       // A removed key that was answering hands her to someone who still has one.
       const active = String(config.load().llm?.provider || 'local');
       const next = providerAfterKeyRemoved(active, provider, (pid) => Boolean(llmKey(pid)));
       if (next !== active) setChatProvider(next);
     }
-    return { ok: true, hasKey: saved, message: saved ? 'Clave guardada.' : 'Clave borrada.' };
+    return { ok: true, hasKey: saved, message: saved ? chat().keySaved : chat().keyDeleted };
   }
 
   async function probeChatFromMenu(value = {}) {
     const id = String(value.provider || config.load().llm?.provider || 'local');
-    if (!PROVIDERS[id]) return { ok: false, message: 'Ese proveedor no existe.' };
+    if (!PROVIDERS[id]) return { ok: false, message: chat().providerMissing };
     if (isAgent(id)) {
-      const agents = detectAgents();
+      const agents = detectAgents({ lang: resolvedSpeechLang() });
       const want = PROVIDERS[id].agent === 'auto'
         ? pickAuto({ installed: agents, preferred: config.load().llm?.agentPreferred })
         : PROVIDERS[id].agent;
       const hit = agents.find((a) => a.id === want);
       if (!hit?.ready) {
-        const how = hit?.installHow ? ` Cómo instalarlo: ${hit.installHow}` : '';
-        return { ok: false, message: `No encuentro ese agente en el PATH.${how}` };
+        const how = hit?.installHow ? uiFill(chat().installHow, { how: hit.installHow }) : '';
+        return { ok: false, message: `${chat().agentNotFound}${how}` };
       }
       setChatProvider(id);
-      return { ok: true, message: `Listo. Usaré ${hit.label} (más lento; gasta su plan).` };
+      return { ok: true, message: uiFill(chat().agentPicked, { label: hit.label }) };
     }
     if (value.key != null && !PROVIDERS[id].local) {
       const clean = String(value.key).trim();

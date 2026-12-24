@@ -72,6 +72,7 @@ export const LINES = {
     // her welcome panel (first launch, or "How does it work?" in her menu)
     guide: {
       ok: 'Compris', next: 'Suite', more: 'Montre-moi',
+      askName: 'Comment veux-tu que je t’appelle ?', yourNamePh: 'ton nom', skip: 'Passer', extrasTitle: 'Extras', extrasQuote: 'Optionnel : Capri peut regarder ton écran quand tu le lui demandes, et tu peux laisser un raccourci sur le Bureau.', shareScreen: 'Voir mon écran', deskShortcut: 'Accès sur le Bureau', done: 'Prêt',
       labels: { icon: 'MON ICÔNE', claude: 'CLAUDE' },
       permissionThere: 'C’est dans la fenêtre de Claude, là où je pointe.',
       menu: { line: 'Je te montre quoi ?', quote: 'Choisis, je t’emmène.' },
@@ -186,6 +187,7 @@ export const LINES = {
     // her welcome panel (first launch, or "How does it work?" in her menu)
     guide: {
       ok: 'Got it', next: 'Next', more: 'Show me around',
+      askName: 'What should I call you?', yourNamePh: 'your name', skip: 'Skip', extrasTitle: 'Extras', extrasQuote: 'Optional: Capri can look at your screen when you ask it to, and you can leave a Desktop shortcut.', shareScreen: 'See my screen', deskShortcut: 'Desktop shortcut', done: 'Done',
       labels: { icon: 'MY ICON', claude: 'CLAUDE' },
       permissionThere: 'It’s in Claude’s window, where I’m pointing.',
       menu: { line: 'What should I show you?', quote: 'Pick one, I’ll take you there.' },
@@ -299,6 +301,7 @@ export const LINES = {
     },
     guide: {
       ok: 'Entendido', next: 'Siguiente', more: 'Enséñame',
+      askName: '¿Cómo querés que te llame?', yourNamePh: 'tu nombre', skip: 'Saltar', extrasTitle: 'Extras', extrasQuote: 'Opcional: Capri puede mirar tu pantalla cuando se lo pedís, y podés dejar un acceso en el Escritorio.', shareScreen: 'Ver mi pantalla', deskShortcut: 'Acceso en Escritorio', done: 'Listo',
       labels: { icon: 'MI ICONO', claude: 'CLAUDE' },
       permissionThere: 'Está en la ventana de Claude, donde estoy señalando.',
       menu: { line: '¿Qué te enseño?', quote: 'Elige y te llevo.' },
@@ -411,6 +414,7 @@ export const LINES = {
     },
     guide: {
       ok: 'Entendi', next: 'Próximo', more: 'Me mostra',
+      askName: 'Como quer que eu te chame?', yourNamePh: 'seu nome', skip: 'Pular', extrasTitle: 'Extras', extrasQuote: 'Opcional: a Capri pode ver sua tela quando você pede, e você pode deixar um atalho na Área de Trabalho.', shareScreen: 'Ver minha tela', deskShortcut: 'Atalho na Área de Trabalho', done: 'Pronto',
       labels: { icon: 'MEU ÍCONE', claude: 'CLAUDE' },
       permissionThere: 'É na janela do Claude, onde estou apontando.',
       menu: { line: 'O que eu te mostro?', quote: 'Escolhe que eu te levo.' },
@@ -523,6 +527,7 @@ export const LINES = {
     },
     guide: {
       ok: 'Понятно', next: 'Дальше', more: 'Покажи',
+      askName: 'Как мне тебя называть?', yourNamePh: 'твоё имя', skip: 'Пропустить', extrasTitle: 'Extras', extrasQuote: 'Необязательно: Capri может смотреть на твой экран, когда ты попросишь, и ты можешь оставить ярлык на рабочем столе.', shareScreen: 'Смотреть на мой экран', deskShortcut: 'Ярлык на рабочем столе', done: 'Готово',
       labels: { icon: 'МОЯ ИКОНКА', claude: 'CLAUDE' },
       permissionThere: 'Это в окне Claude, вот там, куда я показываю.',
       menu: { line: 'Что тебе показать?', quote: 'Выбирай, я отведу.' },

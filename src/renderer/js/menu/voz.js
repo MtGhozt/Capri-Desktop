@@ -350,7 +350,7 @@ export function render(menu, state, ctx) {
         const missing = build('div', 'appmenu__hint appmenu__voice-missing');
         let saveRef;
         const syncSave = () => {
-          const reason = voiceRefMissing({ wav: menu.pendingRefWav, transcript: transcript.value });
+          const reason = voiceRefMissing({ wav: menu.pendingRefWav, transcript: transcript.value }, p);
           if (saveRef) saveRef.disabled = Boolean(reason);
           missing.textContent = reason;
           missing.hidden = !reason;

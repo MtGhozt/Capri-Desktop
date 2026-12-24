@@ -6,10 +6,13 @@
 const { spawn } = require('node:child_process');
 const fs = require('node:fs');
 const path = require('node:path');
+const { say, resolvedSpeechLang } = require('./speech-lang');
 
 const AGENT_TIMEOUT_MS = 45_000;
 const VERSION_TIMEOUT_MS = 15_000;
 const KNOWN_PATH_NOTE = 'Lo encontré fuera del PATH; funciona igual.';
+const KNOWN_PATH_NOTE_EN = 'I found it outside the PATH; it works the same.';
+const langOf = (l) => (typeof l === 'function' ? l() : l) || resolvedSpeechLang();
 
 function homeDir(env) {
   return env.USERPROFILE || env.HOME || '';
@@ -37,6 +40,7 @@ const AGENTS = [
         : [];
     },
     note: 'Instalalo desde cualquier ventana de PowerShell; no hace falta estar en la carpeta de Capri.',
+    noteEn: 'Install it from any PowerShell window; you do not need to be in Capri’s folder.',
     ready: true,
   },
   {
@@ -47,6 +51,7 @@ const AGENTS = [
     args: (prompt) => ['-p', '--mode=ask', '--output-format', 'text', prompt],
     installHow: "irm 'https://cursor.com/install?win32=true' | iex",
     note: 'Instalalo desde cualquier ventana de PowerShell; no hace falta estar en la carpeta de Capri.',
+    noteEn: 'Install it from any PowerShell window; you do not need to be in Capri’s folder.',
     ready: true,
   },
   {
@@ -57,6 +62,7 @@ const AGENTS = [
     installHow: 'npm install -g opencode-ai',
     knownPaths: (env) => npmKnownPaths('opencode', env),
     note: 'Instalalo desde cualquier ventana de PowerShell; no hace falta estar en la carpeta de Capri.',
+    noteEn: 'Install it from any PowerShell window; you do not need to be in Capri’s folder.',
     ready: true,
   },
   {
@@ -67,6 +73,7 @@ const AGENTS = [
     installHow: 'npm install -g @openai/codex',
     knownPaths: (env) => npmKnownPaths('codex', env),
     note: 'Instalalo desde cualquier ventana de PowerShell; no hace falta estar en la carpeta de Capri. Luego confiá los hooks solo si querés que Codex los ejecute.',
+    noteEn: 'Install it from any PowerShell window; you do not need to be in Capri’s folder. Then trust the hooks only if you want Codex to run them.',
     ready: true,
   },
   {
@@ -77,6 +84,7 @@ const AGENTS = [
     installHow: 'npm install -g @google/gemini-cli',
     knownPaths: (env) => npmKnownPaths('gemini', env),
     note: 'Instalalo desde cualquier ventana de PowerShell; no hace falta estar en la carpeta de Capri.',
+    noteEn: 'Install it from any PowerShell window; you do not need to be in Capri’s folder.',
     ready: true,
   },
 ];
@@ -198,7 +206,7 @@ function detectAgents(opts = {}) {
       viaKnownPath: knownHit,
       ready: a.ready && installed,
       installHow: a.installHow || '',
-      note: knownHit ? KNOWN_PATH_NOTE : (a.note || (a.ready ? '' : 'Próximamente')),
+      note: knownHit ? say(KNOWN_PATH_NOTE, KNOWN_PATH_NOTE_EN, opts.lang) : ((langOf(opts.lang) === 'en' ? a.noteEn : a.note) || (a.ready ? '' : say('Próximamente', 'Coming soon', opts.lang))),
     };
   });
   if (!opts.execFileSync) {
@@ -240,11 +248,11 @@ function wrapPrompt(prompt, persona) {
 }
 
 function runAgent({
-  id, prompt, persona, installed, timeoutMs = AGENT_TIMEOUT_MS, spawnImpl = spawn,
+  id, prompt, persona, installed, timeoutMs = AGENT_TIMEOUT_MS, spawnImpl = spawn, lang,
 } = {}) {
-  const list = installed || detectAgents();
+  const list = installed || detectAgents({ lang });
   const agent = list.find((a) => a.id === id && a.ready);
-  if (!agent) return Promise.reject(new Error('Ese agente no está instalado o aún no está cableado.'));
+  if (!agent) return Promise.reject(new Error(say('Ese agente no está instalado o aún no está cableado.', 'That agent is not installed or not wired up yet.', lang)));
   const def = AGENTS.find((a) => a.id === id);
   const args = def.args(wrapPrompt(prompt, persona));
   return new Promise((resolve, reject) => {
@@ -257,7 +265,7 @@ function runAgent({
     let err = '';
     const timer = setTimeout(() => {
       try { child.kill(); } catch { /* gone */ }
-      reject(new Error(`${agent.label} tardó demasiado.`));
+      reject(new Error(say(`${agent.label} tardó demasiado.`, `${agent.label} took too long.`, lang)));
     }, timeoutMs);
     child.stdout?.on('data', (chunk) => { out += chunk; });
     child.stderr?.on('data', (chunk) => { err += chunk; });
@@ -268,7 +276,7 @@ function runAgent({
     child.on('close', (code) => {
       clearTimeout(timer);
       const text = String(out || '').trim() || String(err || '').trim();
-      if (code && !text) reject(new Error(`${agent.label} salió con código ${code}.`));
+      if (code && !text) reject(new Error(say(`${agent.label} salió con código ${code}.`, `${agent.label} exited with code ${code}.`, lang)));
       else resolve(text);
     });
   });

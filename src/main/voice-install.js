@@ -9,10 +9,11 @@ const crypto = require('node:crypto');
 const { spawn, spawnSync } = require('node:child_process');
 const { REPO, fetchLatest } = require('./updates');
 const { readVram } = require('./vram');
-const { VC_MESSAGE, missingVcRuntime } = require('./vc-runtime');
+const { missingVcRuntime } = require('./vc-runtime');
+const { uiLabels, uiFill } = require('./ui-labels'); const { resolvedSpeechLang } = require('./speech-lang');
+const langOf = (l) => (typeof l === 'function' ? l() : l) || resolvedSpeechLang(); const vi = (l) => uiLabels(langOf(l)).voiceInstall;
 
-const PYTHON_URL = 'https://www.python.org/downloads/release/python-3119/';
-const VOICE_FILES = [
+const PYTHON_URL = 'https://www.python.org/downloads/release/python-3119/'; const VOICE_FILES = [
   'server.py',
   'tts.py', 'tts_lang.py',
   'setup.ps1',
@@ -23,8 +24,7 @@ const VOICE_FILES = [
   'wake.py', 'stt.py', 'mic_capture.py', 'stt_idle.py', 'tts_runtime.py', 'mem_debug.py', 'ssl_util.py', 'user_notices.py', 'omni_lock.py', 'omnivoice_cache.py', 'repair_null_bytes.py',
 ];
 // Public wake word only when it already ships with the sources (gitignored onnx stays local).
-const OPTIONAL_FILES = ['models/hey_capri.onnx'];
-const SYNC_MANIFEST = '.capri-voice-sources.json';
+const OPTIONAL_FILES = ['models/hey_capri.onnx']; const SYNC_MANIFEST = '.capri-voice-sources.json';
 
 function voiceInstallDir(env = process.env) {
   const local = env.LOCALAPPDATA
@@ -53,7 +53,7 @@ function hasNvidiaGpu({ readVramImpl = readVram } = {}) {
   return nvidiaGpuCached;
 }
 
-function findPython311({ spawnSyncImpl = spawnSync } = {}) {
+function findPython311({ spawnSyncImpl = spawnSync, lang } = {}) {
   try {
     const res = spawnSyncImpl('py', ['-3.11', '-c', 'import sys; print(sys.executable)'], {
       encoding: 'utf8',
@@ -65,7 +65,7 @@ function findPython311({ spawnSyncImpl = spawnSync } = {}) {
   } catch { /* py launcher missing */ }
   return {
     ok: false,
-    message: 'Falta Python 3.11. Instalálo desde python.org (marcá “Add python.exe to PATH”) y volvé a tocar Instalar voz.',
+    message: vi(lang).missingPython,
     url: PYTHON_URL,
   };
 }
@@ -87,12 +87,12 @@ function writeVoiceFile(destRoot, rel, data) {
   fs.writeFileSync(out, data);
 }
 
-function copyBundledVoice(srcRoot, destRoot, { onProgress } = {}) {
-  onProgress?.({ phase: 'download', label: 'Descargando…', line: 'Copiando archivos de voz…' });
+function copyBundledVoice(srcRoot, destRoot, { onProgress, lang } = {}) {
+  onProgress?.({ phase: 'download', label: vi(lang).downloading, line: vi(lang).copying });
   for (const rel of VOICE_FILES) {
     if (isBlockedVoicePath(rel)) continue;
     const src = path.join(srcRoot, rel);
-    if (!fs.existsSync(src)) throw new Error(`Falta ${rel} en la carpeta de voz del proyecto.`);
+    if (!fs.existsSync(src)) throw new Error(uiFill(vi(lang).missingFile, { file: rel }));
     writeVoiceFile(destRoot, rel, fs.readFileSync(src));
   }
   for (const rel of OPTIONAL_FILES) {
@@ -135,12 +135,12 @@ function syncManagedVoiceSources({ root, destRoot, version, onSync } = {}) {
   return { ok: true, synced };
 }
 
-const STALL_MS = 60_000;
-const STALL_MESSAGE = 'La descarga se colgó (sin datos 60 s). Tocá Instalar voz para reintentar.';
+const STALL_MS = 60_000; const STALL_MESSAGE = 'La descarga se colgó (sin datos 60 s). Tocá Instalar voz para reintentar.';
 
 // Stream the body; abort if no bytes arrive for stallMs. onBytes(received, total) for the progress bar.
 async function downloadVoiceFile(url, fetchImpl, {
   onBytes,
+  lang,
   stallMs = STALL_MS,
   now = () => Date.now(),
   delay = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
@@ -171,7 +171,7 @@ async function downloadVoiceFile(url, fetchImpl, {
       if (finished) return;
       if (now() - lastByteAt >= stallMs) {
         finished = true;
-        const err = new Error(STALL_MESSAGE);
+        const err = new Error(vi(lang).stall);
         err.code = 'STALL';
         try { await reader.cancel(); } catch { /* already closed */ }
         throw err;
@@ -198,7 +198,7 @@ async function downloadVoiceFile(url, fetchImpl, {
     } catch (err) {
       finished = true;
       if (err?.code === 'STALL') throw err;
-      if (String(err?.message || '').includes('colgó')) throw err;
+      if (String(err?.message || '').includes('colgó') || /hung/i.test(String(err?.message || ''))) throw err;
       throw err;
     }
   };
@@ -223,14 +223,15 @@ async function downloadVoiceSources({
   version,
   fetchImpl = fetch,
   onProgress,
+  lang,
   downloadFile = downloadVoiceFile,
 } = {}) {
   const tag = await resolveVoiceTag(version, { fetchImpl });
   const base = `https://raw.githubusercontent.com/${REPO}/${tag}/voice`;
   const files = VOICE_FILES.filter((rel) => !isBlockedVoicePath(rel));
   onProgress?.({
-    phase: 'download', label: 'Descargando…', progress: 0,
-    line: `Descargando voz (${tag})…`,
+    phase: 'download', label: vi(lang).downloading, progress: 0,
+    line: uiFill(vi(lang).downloadingVoice, { tag }),
   });
   for (let i = 0; i < files.length; i += 1) {
     const rel = files[i];
@@ -246,7 +247,7 @@ async function downloadVoiceSources({
           phase: 'download',
           label: `${name} ${filePct}%`,
           progress: overall,
-          line: `Descargando… ${rel} (${i + 1}/${files.length})`,
+          line: uiFill(vi(lang).downloadingFile, { file: rel, i: i + 1, n: files.length }),
         });
       },
     });
@@ -256,7 +257,7 @@ async function downloadVoiceSources({
       phase: 'download',
       label: `${name} 100%`,
       progress: donePct,
-      line: `Listo ${rel} (${i + 1}/${files.length})`,
+      line: uiFill(vi(lang).fileDone, { file: rel, i: i + 1, n: files.length }),
     });
   }
   for (const rel of OPTIONAL_FILES) {
@@ -277,19 +278,19 @@ async function ensureVoiceSources({
   destRoot,
   version,
   fetchImpl = fetch,
-  onProgress,
+  onProgress, lang,
 } = {}) {
   fs.mkdirSync(path.join(destRoot, 'models'), { recursive: true });
   const bundled = bundledVoiceDir(root);
-  if (bundled) return copyBundledVoice(bundled, destRoot, { onProgress });
-  return downloadVoiceSources({ destRoot, version, fetchImpl, onProgress });
+  if (bundled) return copyBundledVoice(bundled, destRoot, { onProgress, lang });
+  return downloadVoiceSources({ destRoot, version, fetchImpl, onProgress, lang });
 }
 
 // Same .venv python the sidecar uses. Catches a silent pip fail or a stale setup.ps1 that exited 0.
-function verifyOmniImports(dir, { spawnSyncImpl = spawnSync } = {}) {
+function verifyOmniImports(dir, { spawnSyncImpl = spawnSync, lang } = {}) {
   const venvPy = path.join(dir, '.venv', 'Scripts', 'python.exe');
   if (!fs.existsSync(venvPy)) {
-    return { ok: false, message: `No está el Python del sidecar (${venvPy}).` };
+    return { ok: false, message: uiFill(vi(lang).sidecarPythonMissing, { path: venvPy }) };
   }
   try {
     const res = spawnSyncImpl(venvPy, ['-c', 'import torch, omnivoice'], {
@@ -301,10 +302,10 @@ function verifyOmniImports(dir, { spawnSyncImpl = spawnSync } = {}) {
     const detail = String(res.stderr || res.stdout || '').trim() || `exit ${res.status}`;
     return {
       ok: false,
-      message: `Torch/OmniVoice no importan con el Python del sidecar: ${detail.slice(0, 400)}`,
+      message: uiFill(vi(lang).torchImportFail, { detail: detail.slice(0, 400) }),
     };
   } catch (err) {
-    return { ok: false, message: `No se pudo verificar Torch: ${err.message}` };
+    return { ok: false, message: uiFill(vi(lang).torchVerifyFail, { detail: err.message }) };
   }
 }
 
@@ -319,7 +320,7 @@ function runSetupPs1({
   dir,
   omniVoice = false,
   spawnImpl = spawn,
-  onLine,
+  onLine, lang,
 } = {}) {
   const script = path.join(dir, 'setup.ps1');
   const args = [
@@ -328,8 +329,7 @@ function runSetupPs1({
   ];
   if (omniVoice) args.push('-OmniVoice');
 
-  let child;
-  let settled = false;
+  let child; let settled = false;
   const promise = new Promise((resolve) => {
     child = spawnImpl('powershell.exe', args, {
       cwd: dir,
@@ -356,7 +356,7 @@ function runSetupPs1({
         ok: code === 0,
         code,
         cancelled,
-        message: code === 0 ? 'Listo' : (cancelled ? 'Cancelado.' : `setup.ps1 salió con código ${code}`),
+        message: code === 0 ? vi(lang).doneLabel : (cancelled ? vi(lang).cancelled : uiFill(vi(lang).setupExit, { code })),
       });
     });
   });
@@ -383,7 +383,7 @@ function createVoiceInstall({
   spawnImpl = spawn,
   spawnSyncImpl = spawnSync,
   readVramImpl = readVram,
-  env = process.env,
+  env = process.env, lang,
   missingVcImpl = missingVcRuntime,
   verifyOmniImpl = verifyOmniImports,
   onProgress,
@@ -424,7 +424,7 @@ function createVoiceInstall({
   }
 
   async function start({ omniVoice } = {}) {
-    if (busy) return { ok: false, message: 'Ya hay una instalación en curso.' };
+    if (busy) return { ok: false, message: vi(lang).alreadyInstalling };
     busy = true;
     const dest = voiceInstallDir(env);
     const nvidia = hasNvidiaGpu({ readVramImpl });
@@ -432,7 +432,7 @@ function createVoiceInstall({
     emit({
       busy: true,
       phase: 'download',
-      label: 'Descargando…',
+      label: vi(lang).downloading,
       lines: [],
       error: '',
       needPython: false,
@@ -440,9 +440,9 @@ function createVoiceInstall({
       hasNvidia: nvidia,
       omniVoice: useOmni,
     });
-    if (missingVcImpl()) pushLine(VC_MESSAGE);
+    if (missingVcImpl()) pushLine(uiLabels(langOf(lang)).vcMessage);
 
-    const py = findPython311({ spawnSyncImpl });
+    const py = findPython311({ spawnSyncImpl, lang });
     if (!py.ok) {
       // Always reach voice.log (onLine), not only the in-memory "Ver detalles" buffer.
       pushLine(py.message);
@@ -450,7 +450,7 @@ function createVoiceInstall({
       return emit({
         busy: false,
         phase: 'error',
-        label: 'Error',
+        label: vi(lang).error,
         needPython: true,
         error: py.message,
         lines: [...state.lines].slice(-40),
@@ -462,11 +462,11 @@ function createVoiceInstall({
         root,
         destRoot: dest,
         version: typeof version === 'function' ? version() : version,
-        fetchImpl,
+        fetchImpl, lang,
         onProgress: (p) => {
           emit({
             phase: p.phase || 'download',
-            label: p.label || 'Descargando…',
+            label: p.label || vi(lang).downloading,
             ...(p.progress != null ? { progress: p.progress } : {}),
           });
           if (p.line) pushLine(p.line);
@@ -474,29 +474,29 @@ function createVoiceInstall({
       });
     } catch (err) {
       busy = false;
-      const stalled = err?.code === 'STALL' || /colgó/i.test(String(err?.message || ''));
+      const stalled = err?.code === 'STALL' || /colgó|hung/i.test(String(err?.message || ''));
       const message = stalled
-        ? String(err.message || STALL_MESSAGE)
-        : `No se pudo descargar la voz: ${err.message || err}`;
+        ? (err.code === 'STALL' ? vi(lang).stall : String(err.message || STALL_MESSAGE))
+        : uiFill(vi(lang).downloadFail, { detail: err.message || err });
       pushLine(message);
       return emit({
         busy: false,
         phase: 'error',
-        label: 'Error',
+        label: vi(lang).error,
         error: message,
         progress: 0,
         lines: [...state.lines].slice(-40),
       });
     }
 
-    emit({ phase: 'install', label: 'Instalando…' });
-    pushLine(useOmni ? 'Corriendo setup.ps1 -OmniVoice…' : 'Corriendo setup.ps1…');
+    emit({ phase: 'install', label: vi(lang).installing });
+    pushLine(useOmni ? vi(lang).runningSetupOmni : vi(lang).runningSetup);
     setup = runSetupPs1({
-      dir: dest,
+      dir: dest, lang,
       omniVoice: useOmni,
       spawnImpl,
       onLine: (line) => {
-        emit({ phase: 'install', label: 'Instalando…' });
+        emit({ phase: 'install', label: vi(lang).installing });
         pushLine(line);
       },
     });
@@ -507,33 +507,33 @@ function createVoiceInstall({
       return emit({
         busy: false,
         phase: 'error',
-        label: 'Error',
-        error: 'Cancelado.',
-        lines: [...state.lines, 'Cancelado.'].slice(-40),
+        label: vi(lang).error,
+        error: vi(lang).cancelled,
+        lines: [...state.lines, vi(lang).cancelled].slice(-40),
         ok: false,
       });
     }
     if (!result.ok) {
-      const message = result.message || 'Falló setup.ps1';
+      const message = result.message || vi(lang).setupFailed;
       pushLine(message);
       return emit({
         busy: false,
         phase: 'error',
-        label: 'Error',
+        label: vi(lang).error,
         error: message,
         lines: [...state.lines].slice(-40),
         ok: false,
       });
     }
     if (useOmni) {
-      pushLine('Verificando torch/omnivoice con el Python del sidecar…');
-      const check = verifyOmniImpl(dest, { spawnSyncImpl });
+      pushLine(vi(lang).verifyingTorch);
+      const check = verifyOmniImpl(dest, { spawnSyncImpl, lang });
       if (!check.ok) {
         pushLine(check.message);
         return emit({
           busy: false,
           phase: 'error',
-          label: 'Error',
+          label: vi(lang).error,
           error: check.message,
           lines: [...state.lines].slice(-40),
           ok: false,
@@ -541,16 +541,16 @@ function createVoiceInstall({
           omniVoice: useOmni,
         });
       }
-      pushLine(`OK: torch/omnivoice importan (${check.exe})`);
+      pushLine(uiFill(vi(lang).torchOk, { exe: check.exe }));
       clearOmniBlock(dest);
     }
-    pushLine('Listo.');
+    pushLine(vi(lang).ready);
     const needVc = missingVcImpl();
-    if (needVc) pushLine(VC_MESSAGE);
+    if (needVc) pushLine(uiLabels(langOf(lang)).vcMessage);
     return emit({
       busy: false,
       phase: 'done',
-      label: 'Listo',
+      label: vi(lang).doneLabel,
       error: '',
       ok: true,
       needVc,
@@ -560,9 +560,9 @@ function createVoiceInstall({
   }
 
   function cancel() {
-    if (!setup) return { ok: false, message: 'No hay instalación para cancelar.' };
+    if (!setup) return { ok: false, message: vi(lang).nothingToCancel };
     setup.kill();
-    return { ok: true, message: 'Cancelando…' };
+    return { ok: true, message: vi(lang).cancelling };
   }
 
   return {

@@ -13,6 +13,7 @@ const {
 } = require('./spotify');
 const { createMusic, readNowPlaying, NOW_PLAYING_SCRIPT } = require('./music');
 const { logEvent, voiceLogPath } = require('./log');
+const { say } = require('./speech-lang');
 
 function createMusicWiring({ allApps, rebuildTray, showLine }) {
 
@@ -66,7 +67,7 @@ function createMusicWiring({ allApps, rebuildTray, showLine }) {
   }
   async function connectSpotify(clientId) {
     const id = String(clientId || '').trim();
-    if (!id) return { ok: false, message: 'Falta el Client ID.' };
+    if (!id) return { ok: false, message: say('Falta el Client ID.', 'Missing the Client ID.') };
     try {
       const tokens = await authorizeSpotify({
         clientId: id,

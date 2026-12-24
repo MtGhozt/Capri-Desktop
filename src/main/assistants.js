@@ -9,6 +9,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const claude = require('../../scripts/install-hooks');
+const { say } = require('./speech-lang');
 
 // Antigravity does not invoke hook commands through a shell, so inner quotes in the command
 // reach node literally and cause MODULE_NOT_FOUND. We only install notification-only events
@@ -202,10 +203,12 @@ function installAntigravity(root, file) {
     .replace(`app.asar${path.sep}`, `app.asar.unpacked${path.sep}`);
   const quoteFree = claude.toShortPath(scriptPath);
   if (!quoteFree) {
-    throw new Error(
+    throw new Error(say(
       'El directorio de Capri contiene espacios y no se pudo obtener la ruta corta (8.3) de Windows. ' +
-      'Los hooks de Antigravity no se pueden instalar. Mové la app a una ruta sin espacios (p.ej. C:\\\\Programs\\\\capri-desktop).'
-    );
+      'Los hooks de Antigravity no se pueden instalar. Mové la app a una ruta sin espacios (p.ej. C:\\\\Programs\\\\capri-desktop).',
+      'Capri’s folder contains spaces and Windows’ short (8.3) path could not be obtained. ' +
+      'The Antigravity hooks cannot be installed. Move the app to a path without spaces (e.g. C:\\\\Programs\\\\capri-desktop).',
+    ));
   }
   const original = readJson(file);
   const data = repairAgy(strip(clone(original || {}), MARKER.antigravity));

@@ -53,7 +53,7 @@ const { pickLine, fillLine } = require('./lines');
 const { addFix, removeFix, cleanFixes } = require('./fixes');
 const { readTranscript } = require('./fix-command');
 const { stripWakeWord, wakeTranscriptOk, isSttHallucination } = require('./command-text');
-const { GREETINGS, pickGreeting } = require('./greetings');
+const { GREETINGS, GREETINGS_EN, pickGreeting } = require('./greetings');
 const { windowContext } = require('./context');
 const { createComments } = require('./comments');
 const { createGameMode, FOCUS_LOSS_DEBOUNCE_MS } = require('./game-mode');
@@ -699,8 +699,8 @@ function probePython() {
   return new Promise((resolve) => {
     execFile('py', ['-3.11', '--version'], { timeout: 5000, windowsHide: true }, (err, stdout, stderr) => {
       const out = `${stdout || ''}${stderr || ''}`.trim();
-      if (err && !out) return resolve({ ok: false, detail: 'no responde' });
-      resolve({ ok: /^Python 3\.11/.test(out), detail: out || 'sin salida' });
+      if (err && !out) return resolve({ ok: false, detail: require('./speech-lang').say('no responde', 'no answer') });
+      resolve({ ok: /^Python 3\.11/.test(out), detail: out || require('./speech-lang').say('sin salida', 'no output') });
     });
   });
 }
@@ -714,12 +714,12 @@ async function runDiagnostics() {
   const user = path.basename(process.env.USERPROFILE || os.homedir());
   const checks = [
     { label: 'Python 3.11', ok: py.ok, detail: py.detail },
-    { label: 'VC++ 2015-2022 (x64)', ok: !vcMissing, detail: vcMissing ? 'falta vcruntime140.dll' : 'instalado' },
-    { label: 'Voz', ok: running, detail: running ? 'sidecar activo' : 'detenida' },
+    { label: 'VC++ 2015-2022 (x64)', ok: !vcMissing, detail: vcMissing ? require('./speech-lang').say('falta vcruntime140.dll', 'vcruntime140.dll missing') : require('./speech-lang').say('instalado', 'installed') },
+    { label: require('./speech-lang').say('Voz', 'Voice'), ok: running, detail: running ? require('./speech-lang').say('sidecar activo', 'sidecar running') : require('./speech-lang').say('detenida', 'stopped') },
     {
-      label: 'Agentes de código',
+      label: require('./speech-lang').say('Agentes de código', 'Code agents'),
       ok: agents.length > 0,
-      detail: agents.map((a) => a.label).join(', ') || 'ninguno en el PATH',
+      detail: agents.map((a) => a.label).join(', ') || require('./speech-lang').say('ninguno en el PATH', 'none on the PATH'),
     },
   ];
   const text = redact(formatReport({
@@ -1252,7 +1252,7 @@ function main() {
       },
       onError: (err, phase) => logEvent(voiceLogPath(), `[capri] ${phase} comment failed: ${err.message}`),
     });
-    voice.prepareGreetings(GREETINGS);
+    voice.prepareGreetings([...GREETINGS, ...GREETINGS_EN]);
     voice.start();
     gameWindow = createGameWindow({
       config,

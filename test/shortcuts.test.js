@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const { shortcutConflict } = require('../src/main/hearing');
+const { createShortcuts } = require('../src/main/shortcuts');
 
 const COMBOS = [
   ['toggle', 'Ctrl+Alt+C', 'mostrar / ocultar'],
@@ -23,6 +24,35 @@ test('a shortcut change is refused when another one already holds the combo', ()
   // The one being changed does not conflict with itself.
   assert.equal(shortcutConflict('Ctrl+Alt+C', COMBOS, 'toggle'), null);
   assert.equal(shortcutConflict('Ctrl+Alt+F8', COMBOS), null);
+});
+
+test('setShortcut errors localize in English and keep Spanish', () => {
+  const make = (lang) => createShortcuts({
+    toggleVisible() {}, toggleChat() {}, doQuit() {}, forceCloseMenu() {}, rebuildTray() {},
+    sendCommand() {}, goodnight: { cancel() {} }, followUp: { cancel() {} },
+    getVoice: () => null, getLlm: () => null, getSpeakQueue: () => null,
+    getVoiceListening: () => false, getVoiceMic: () => ({ needed: false, open: true }),
+    globalShortcut: { register: () => false, unregister() {} },
+    loadConfig: () => ({ shortcuts: { toggle: 'Ctrl+Alt+C', chat: 'Ctrl+Alt+T' }, hearing: {} }),
+    lang,
+  });
+
+  const en = make('en');
+  const clash = en.setShortcut('chat', { accel: 'Ctrl+Alt+C' });
+  assert.equal(clash.ok, false);
+  assert.match(clash.message, /Ctrl\+Alt\+C is already/);
+  assert.match(clash.message, /show \/ hide Capri/);
+  const invalid = en.setShortcut('chat', { key: 'X' });
+  assert.equal(invalid.ok, false);
+  assert.match(invalid.message, /Ctrl, Alt, or Win/);
+  const taken = en.setShortcut('chat', { accel: 'Ctrl+Alt+Shift+F9' });
+  assert.equal(taken.ok, false);
+  assert.match(taken.message, /already used by another app/);
+
+  const es = make('es');
+  assert.match(es.setShortcut('chat', { accel: 'Ctrl+Alt+C' }).message, /ya es «mostrar \/ ocultar»/);
+  assert.match(es.setShortcut('chat', { key: 'X' }).message, /Ctrl, Alt o Win/);
+  assert.match(es.setShortcut('chat', { accel: 'Ctrl+Alt+Shift+F9' }).message, /ya lo usa otra app/);
 });
 
 test('main.js routes both IPCs through setShortcut and checks every taken combo', () => {

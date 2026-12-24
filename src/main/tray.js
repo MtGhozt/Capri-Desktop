@@ -46,7 +46,7 @@ function createTray(deps) {
       { type: 'separator' },
       // always there: her menu stuck open can't hold the screen
       { label: t.closeMenu, accelerator: getMenuCloseCombo() || undefined, click: () => getMenuGuard().forceClose('tray') },
-      { label: 'Destrabar clics', click: () => getMenuGuard().unstick() }, // click-through back on
+      { label: t.unstick, click: () => getMenuGuard().unstick() }, // click-through back on
       { label: t.teleport, click: () => applyMenuAction('teleport') },
       ...(!s.folded ? [
         { label: t.satellite, click: () => applyMenuAction('satellite') },
@@ -133,13 +133,13 @@ function createTray(deps) {
       { label: t.quit, click: () => applyMenuAction('quit') },
     ]);
     tray.setContextMenu(menu);
+    tray.setToolTip(`Capri — ${getTalkCombo() || talkHotkey(config.load())} ${t.talkHint}`);
     trayMenu = menu;
   }
 
   function createTrayIcon() {
     const icon = nativeImage.createFromPath(path.join(root, 'assets', 'icons', 'tray.png'));
     tray = new Tray(icon);
-    tray.setToolTip(`Capri — ${getTalkCombo() || talkHotkey(config.load())} escucha / detiene`);
     tray.on('click', () => sendCommand('status'));
     rebuildTray(true);
   }

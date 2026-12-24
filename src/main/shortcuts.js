@@ -9,6 +9,8 @@ const config = require('./config');
 const state = require('./state');
 const { logEvent, voiceLogPath } = require('./log');
 const { normalizeAccelerator, acceleratorFromKey, sameCombo, shortcutConflict } = require('./hearing');
+const { uiLabels, uiFill } = require('./ui-labels');
+const { resolvedSpeechLang } = require('./speech-lang');
 
 // Public escape hatch: always registered, no confirm (see README "Si Capri se traba").
 const FORCE_QUIT_ACCEL = 'Ctrl+Alt+Shift+Q';
@@ -29,7 +31,12 @@ function createShortcuts(deps) {
     getSpeakQueue,
     getVoiceListening,
     getVoiceMic,
+    lang,
+    loadConfig = () => config.load(),
+    globalShortcut: globalShortcutImpl = globalShortcut,
   } = deps;
+  const langNow = () => (typeof lang === 'function' ? lang() : lang) || resolvedSpeechLang();
+  const sc = () => uiLabels(langNow()).shortcuts;
 
   let registeredShortcuts = [];
   let menuCloseCombo = ''; // the shortcut that closes her menu, as registered
@@ -40,7 +47,7 @@ function createShortcuts(deps) {
   // Ajustes › Atajos edits these; a combo another app already holds stays in config.json as is.
   function registerShortcuts() {
     for (const accel of registeredShortcuts) {
-      try { globalShortcut.unregister(accel); } catch { /* already gone */ }
+      try { globalShortcutImpl.unregister(accel); } catch { /* already gone */ }
     }
     registeredShortcuts = [];
     shortcutActive.toggle = false;
@@ -53,7 +60,7 @@ function createShortcuts(deps) {
       const combo = String(accel || '').trim();
       if (!combo) return false;
       try {
-        if (globalShortcut.register(combo, run)) {
+        if (globalShortcutImpl.register(combo, run)) {
           registeredShortcuts.push(combo);
           return true;
         }
@@ -63,7 +70,7 @@ function createShortcuts(deps) {
       }
       return false;
     };
-    const s = config.load().shortcuts || {};
+    const s = loadConfig().shortcuts || {};
     if (bind(s.toggle, () => toggleVisible())) {
       shortcutActive.toggle = true;
       shortcutCombo.toggle = s.toggle;
@@ -79,7 +86,7 @@ function createShortcuts(deps) {
     for (const combo of [s.menuClose, 'Ctrl+Alt+Shift+M', 'Ctrl+Alt+F12']) {
       if (!combo || menuCloseCombo) continue;
       try {
-        if (globalShortcut.register(combo, () => forceCloseMenu('shortcut'))) {
+        if (globalShortcutImpl.register(combo, () => forceCloseMenu('shortcut'))) {
           registeredShortcuts.push(combo);
           menuCloseCombo = combo;
         }
@@ -87,7 +94,7 @@ function createShortcuts(deps) {
     }
     logEvent(voiceLogPath(), `[capri] close-menu shortcut: ${menuCloseCombo || 'none free'}`);
     talkCombo = '';
-    const talk = talkHotkey(config.load());
+    const talk = talkHotkey(loadConfig());
     if (talk && registerShortcut('talk', talk)) {
       talkCombo = talk;
       shortcutActive.talk = true;
@@ -135,7 +142,7 @@ function createShortcuts(deps) {
 
   function registerShortcut(id, combo) {
     try {
-      if (globalShortcut.register(combo, shortcutRuns[id])) {
+      if (globalShortcutImpl.register(combo, shortcutRuns[id])) {
         registeredShortcuts.push(combo);
         return true;
       }
@@ -148,7 +155,7 @@ function createShortcuts(deps) {
 
   function unregisterShortcut(combo) {
     if (!combo) return;
-    try { globalShortcut.unregister(combo); } catch { /* already gone */ }
+    try { globalShortcutImpl.unregister(combo); } catch { /* already gone */ }
     registeredShortcuts = registeredShortcuts.filter((c) => c !== combo);
   }
 
@@ -156,21 +163,22 @@ function createShortcuts(deps) {
   // { ok, accel } or { ok: false, message } in Spanish for her menu.
   function setShortcut(id, value) {
     if (!['toggle', 'chat', 'talk'].includes(id)) {
-      return { ok: false, message: 'Ese atajo no se puede cambiar.' };
+      return { ok: false, message: sc().cannotChange };
     }
     const accel = value?.accel != null ? normalizeAccelerator(value.accel) : acceleratorFromKey(value || {});
-    if (!accel) return { ok: false, message: 'Esa no sirve: Ctrl, Alt o Win más una tecla.' };
-    const cfg = config.load();
+    if (!accel) return { ok: false, message: sc().badCombo };
+    const cfg = loadConfig();
+    const s = sc();
     const combos = [
-      ['toggle', cfg.shortcuts?.toggle, 'mostrar / ocultar'],
-      ['chat', cfg.shortcuts?.chat, 'abrir el chat'],
-      ['talk', talkHotkey(cfg), 'escuchar / detener'],
-      ['clip', cfg.clips?.saveHotkey, 'guardar clip'],
-      ['menu', menuCloseCombo, 'cerrar el menú'],
-      ['force', FORCE_QUIT_ACCEL, 'salir de emergencia'],
+      ['toggle', cfg.shortcuts?.toggle, s.nToggle],
+      ['chat', cfg.shortcuts?.chat, s.nChat],
+      ['talk', talkHotkey(cfg), s.nTalk],
+      ['clip', cfg.clips?.saveHotkey, s.clip],
+      ['menu', menuCloseCombo, s.menu],
+      ['force', FORCE_QUIT_ACCEL, s.force],
     ];
     const clash = shortcutConflict(accel, combos, id);
-    if (clash) return { ok: false, message: `${accel} ya es «${clash[2]}».` };
+    if (clash) return { ok: false, message: uiFill(sc().clash, { accel, name: clash[2] }) };
     const old = id === 'talk' ? talkCombo : (shortcutActive[id] ? shortcutCombo[id] : '');
     if (old && sameCombo(old, accel)) return { ok: true, accel };
     unregisterShortcut(old);
@@ -183,7 +191,7 @@ function createShortcuts(deps) {
         shortcutActive[id] = false;
       }
       if (id === 'talk') talkCombo = old && shortcutActive.talk ? old : '';
-      return { ok: false, message: `${accel} ya lo usa otra app.` };
+      return { ok: false, message: uiFill(sc().taken, { accel }) };
     }
     shortcutCombo[id] = accel;
     shortcutActive[id] = true;

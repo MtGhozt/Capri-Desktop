@@ -60,17 +60,17 @@ function createAppActions(deps) {
   async function launch(app) {
     try {
       if (app.type === 'steam') {
-        if (!/^\d+$/.test(app.target)) return { ok: false, error: 'id de Steam inválido' };
+        if (!/^\d+$/.test(app.target)) return { ok: false, error: require('./speech-lang').say('id de Steam inválido', 'invalid Steam id') };
         await deps.openExternal(`steam://rungameid/${app.target}`);
         return { ok: true };
       }
       if (app.type === 'link') {
-        if (!linkOk(app.target)) return { ok: false, error: 'enlace inválido' };
+        if (!linkOk(app.target)) return { ok: false, error: require('./speech-lang').say('enlace inválido', 'invalid link') };
         await deps.openExternal(app.target);
         return { ok: true };
       }
       const file = expandEnv(app.target, env);
-      if (!deps.exists(file)) return { ok: false, error: 'no existe el archivo' };
+      if (!deps.exists(file)) return { ok: false, error: require('./speech-lang').say('no existe el archivo', 'the file does not exist') };
       // Folders and files open through the shell; only a real .exe is spawned.
       if (!/\.exe$/i.test(file)) {
         const err = await deps.openPath(file);

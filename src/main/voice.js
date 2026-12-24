@@ -234,7 +234,7 @@ function createVoice({ root, loadConfig, onEvent, markNoticeShown, missingVc = m
     crashes = crashes.filter((at) => now - at < CRASH_WINDOW_MS);
     crashes.push(now);
     if (crashes.length > MAX_CRASHES) {
-      skip(`La voz se cayó ${crashes.length} veces seguidas (código ${code}). Escríbeme, o reiníciame para que vuelva a escuchar.`);
+      skip(require('./speech-lang').say(`La voz se cayó ${crashes.length} veces seguidas (código ${code}). Escríbeme, o reiníciame para que vuelva a escuchar.`, `Voice crashed ${crashes.length} times in a row (code ${code}). Type to me, or restart me so I can listen again.`));
       return;
     }
     logLines(logFile, `[capri] voice sidecar restart in ${RESTART_MS / 1000}s (crash ${crashes.length}/${MAX_CRASHES})`);

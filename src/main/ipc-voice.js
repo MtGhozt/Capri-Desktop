@@ -5,6 +5,7 @@
 // cooldown so a boot plus an unlock cannot say hello twice.
 
 const config = require('./config');
+const { say, resolvedSpeechLang } = require('./speech-lang');
 const { logEvent, voiceLogPath } = require('./log');
 
 function registerVoiceIpc(ipcMain, deps) {
@@ -40,7 +41,8 @@ function registerVoiceIpc(ipcMain, deps) {
         logEvent(voiceLogPath(), `[capri] greeting skipped cooldown reason=${unlock ? 'unlock' : 'boot'}`);
         return null;
       }
-      const picked = pickGreeting({ last: config.load().greeting?.last || null });
+      const lang = resolvedSpeechLang();
+      const picked = pickGreeting({ last: config.load().greeting?.last || null, lang });
       config.save({ greeting: { last: picked.id } });
       lastGreetingAt = now;
       logEvent(voiceLogPath(), `[capri] greeting ${unlock ? 'unlock' : 'start'} id=${picked.id}`);
@@ -49,7 +51,7 @@ function registerVoiceIpc(ipcMain, deps) {
         let generated = null;
         await new Promise((resolve) => {
           getLlm().chat({
-            user: unlock ? 'Salúdame brevemente porque acabo de desbloquear la computadora.' : 'Salúdame brevemente al iniciar.',
+            user: unlock ? say('Salúdame brevemente porque acabo de desbloquear la computadora.', 'Greet me briefly because I just unlocked the computer.', lang) : say('Salúdame brevemente al iniciar.', 'Greet me briefly at startup.', lang),
             onToken: () => {},
             onDone: ({ text: value }) => { generated = String(value || '').trim(); resolve(); },
             onError: () => resolve(),

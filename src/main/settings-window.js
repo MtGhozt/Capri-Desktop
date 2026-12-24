@@ -2,6 +2,8 @@
 
 // One Ajustes BrowserWindow: create/focus, hide on close, destroy after 1 min idle to free RAM.
 
+const { say } = require('./speech-lang');
+
 const IDLE_DESTROY_MS = 60_000;
 
 function cancelIdleDestroy(win) {
@@ -68,6 +70,7 @@ function createSettingsWindow({
 } = {}) {
   const { onTrace, ...windowOptions } = options;
   if (existing && !existing.isDestroyed()) {
+    existing.setTitle?.(say('Capri · Ajustes', 'Capri · Settings'));
     cancelIdleDestroy(existing);
     onTrace?.('show', 'settings-reuse');
     existing.show?.();
@@ -84,7 +87,7 @@ function createSettingsWindow({
     center: true,
     show: false,
     frame: false,
-    title: 'Capri · Ajustes',
+    title: say('Capri · Ajustes', 'Capri · Settings'),
     backgroundColor: '#0b0712',
     autoHideMenuBar: true,
     ...windowOptions,
