@@ -6,6 +6,24 @@ const {
   AGENTS, VERSION_TIMEOUT_MS, detectAgents, pickAuto, openAgentIds, runAgent, wrapPrompt,
 } = require('../src/main/agent-brain');
 
+test('detectAgents renders cached notes in the current language', () => {
+  const childProcess = require('node:child_process');
+  const originalExecFileSync = childProcess.execFileSync;
+  childProcess.execFileSync = (cmd, [bin]) => {
+    if (cmd === 'where' && bin === 'claude') return 'C:\\tools\\claude.exe\n';
+    if (cmd === 'C:\\tools\\claude.exe' && bin === '--version') return '1.0';
+    throw new Error('not found');
+  };
+  try {
+    const spanish = detectAgents({ force: true, lang: 'es', platform: 'win32' });
+    assert.equal(spanish.find((a) => a.id === 'claude').note, 'Instalalo desde cualquier ventana de PowerShell; no hace falta estar en la carpeta de Capri.');
+    const english = detectAgents({ lang: 'en' });
+    assert.equal(english.find((a) => a.id === 'claude').note, 'Install it from any PowerShell window; you do not need to be in Capri’s folder.');
+  } finally {
+    childProcess.execFileSync = originalExecFileSync;
+  }
+});
+
 test('detectAgents marks PATH hits; all five CLIs are wired when present', () => {
   let calls = 0;
   const logs = [];

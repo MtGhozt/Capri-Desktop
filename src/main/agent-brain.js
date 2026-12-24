@@ -145,6 +145,12 @@ function refreshAgentsAsync() {
   });
 }
 
+function agentNote(agent, knownHit, lang) {
+  return knownHit
+    ? say(KNOWN_PATH_NOTE, KNOWN_PATH_NOTE_EN, lang)
+    : ((langOf(lang) === 'en' ? agent.noteEn : agent.note) || (agent.ready ? '' : say('Próximamente', 'Coming soon', lang)));
+}
+
 function detectAgents(opts = {}) {
   const now = Date.now();
   // custom which (tests) always bypasses; production PATH scans are cached
@@ -156,7 +162,10 @@ function detectAgents(opts = {}) {
     }
     // Menus: serve stale immediately; refresh in the background after TTL.
     if (now - agentsCacheAt >= AGENTS_CACHE_MS) refreshAgentsAsync();
-    return agentsCache;
+    return agentsCache.map((cached) => ({
+      ...cached,
+      note: agentNote(AGENTS.find((agent) => agent.id === cached.id), cached.viaKnownPath, opts.lang),
+    }));
   }
   const list = AGENTS.map((a) => {
     const bins = a.bins || [a.bin];
@@ -206,7 +215,7 @@ function detectAgents(opts = {}) {
       viaKnownPath: knownHit,
       ready: a.ready && installed,
       installHow: a.installHow || '',
-      note: knownHit ? say(KNOWN_PATH_NOTE, KNOWN_PATH_NOTE_EN, opts.lang) : ((langOf(opts.lang) === 'en' ? a.noteEn : a.note) || (a.ready ? '' : say('Próximamente', 'Coming soon', opts.lang))),
+      note: agentNote(a, knownHit, opts.lang),
     };
   });
   if (!opts.execFileSync) {
