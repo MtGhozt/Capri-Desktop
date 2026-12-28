@@ -24,6 +24,12 @@ test('does X', () => assert.equal(fn('in'), 'out'));
 3. Main/renderer helpers: same pattern; for source-shape checks see `main-source.js` / `menu-source.js`. Voice helpers: `voice/test_*.py` (pure sidecar) or a `test/voice-*.test.js` that crosses JS and Python via `voice-py.js`.
 4. Bug fix: the test must fail before the fix.
 
+## Dev debug capture (`--dev`)
+With the app running under `--dev` (`pnpm dev`), trigger a screenshot of the overlay window via:
+- `POST http://127.0.0.1:47823/debug/capture` with JSON body `{"name":"..."}`.
+- Saves a PNG to `captures/<name>.png` in the repo root (or `userData/captures` when packaged).
+- Captures the overlay window only.
+
 ## Not testable headlessly (report "not verified by eye/ear")
 - Electron windows: overlay, click-through, focus, multi-monitor, tray.
 - Real audio: wake word, STT, TTS quality, volume/media keys.
