@@ -113,17 +113,27 @@ export function render(menu, state, ctx) {
   const rulesHint = build('div', 'appmenu__hint', m.appRulesHint);
   rulesHint.dataset.setting = 'app-rules';
   body.append(rulesHint);
-  action(m.appRulesPick, {
-    setting: 'app-rules',
-    onClick: () => menu.act('app-rule-pick'),
+  const ruleBar = build('div', 'appmenu__rule-actions');
+  ruleBar.dataset.setting = 'app-rules';
+  const pickBtn = build('button', 'appmenu__toggle-btn appmenu__rule-add', m.appRulesPick);
+  pickBtn.type = 'button';
+  pickBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    menu.act('app-rule-pick');
   });
+  ruleBar.append(pickBtn);
   const fgKey = cfg.presenceFg?.key || cfg.gaming?.fgKey || '';
   if (fgKey) {
-    action(fillUi(m.appRulesAddCurrent, { name: fgKey }), {
-      setting: 'app-rules',
-      onClick: () => menu.act('app-rule-save', { exe: fgKey, action: 'hide', when: 'maximized' }),
+    const addFgBtn = build('button', 'appmenu__toggle-btn appmenu__rule-add', fillUi(m.appRulesAddCurrent, { name: fgKey }));
+    addFgBtn.type = 'button';
+    addFgBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.act('app-rule-save', { exe: fgKey, action: 'hide', when: 'maximized' });
     });
-  } else {
+    ruleBar.append(addFgBtn);
+  }
+  body.append(ruleBar);
+  if (!fgKey) {
     const noFg = build('div', 'appmenu__hint', m.appRulesNoCurrent);
     noFg.dataset.setting = 'app-rules';
     body.append(noFg);
@@ -134,6 +144,7 @@ export function render(menu, state, ctx) {
       const pressed = id === current;
       const btn = build('button', 'appmenu__toggle-btn', text);
       btn.type = 'button';
+      btn.dataset.state = 'on';
       btn.classList.toggle('is-active', pressed);
       btn.setAttribute('aria-pressed', String(pressed));
       btn.addEventListener('click', (e) => {
@@ -151,32 +162,33 @@ export function render(menu, state, ctx) {
     body.append(empty);
   }
   for (const rule of rules) {
-    const row = build('div', 'appmenu__row');
-    row.dataset.setting = 'app-rules';
+    const card = build('div', 'appmenu__rule-card');
+    card.dataset.setting = 'app-rules';
+    const head = build('div', 'appmenu__rule-head');
     const label = rule.name && rule.name.toLowerCase() !== rule.exe.replace(/\.exe$/i, '')
       ? `${rule.name} (${rule.exe})`
       : rule.exe;
     const title = build('span', 'appmenu__label', label);
     title.title = rule.exe;
-    row.append(title, ruleToggle(
+    head.append(title, ruleToggle(
       [['show', m.appRuleShow], ['hide', m.appRuleHide], ['sleep', m.appRuleSleep]],
       rule.action,
       (act) => menu.act('app-rule-save', { ...rule, action: act }),
     ));
-    const sub = build('div', 'appmenu__row appmenu__row--sub');
-    sub.dataset.setting = 'app-rules';
-    const del = build('button', 'appmenu__toggle-btn', m.appRuleDelete);
+    const foot = build('div', 'appmenu__rule-foot');
+    const del = build('button', 'appmenu__toggle-btn appmenu__danger', m.appRuleDelete);
     del.type = 'button';
     del.addEventListener('click', (e) => {
       e.stopPropagation();
       menu.act('app-rule-remove', rule.exe);
     });
-    sub.append(ruleToggle(
+    foot.append(ruleToggle(
       [['any', m.appRuleAny], ['maximized', m.appRuleMax]],
       rule.when,
       (when) => menu.act('app-rule-save', { ...rule, when }),
     ), del);
-    body.append(row, sub);
+    card.append(head, foot);
+    body.append(card);
   }
 }
 

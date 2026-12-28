@@ -15,3 +15,9 @@
 .appmenu__brain-status.is-ok{color:var(--accent)}
 .appmenu__brain-status.is-bad{color:var(--label)}
 .settings__search{flex:0 1 280px;min-width:120px;margin:0 12px;padding:3px 8px;border:1px solid var(--line);background:color-mix(in srgb,var(--bg) 80%,#000);color:#fff;font:12px JetBrains,monospace;-webkit-app-region:no-drag}.settings__search:focus{outline:1px solid var(--label)}.settings__search[hidden]{display:none}.appmenu__mic-test{color:var(--accent)}
+.appmenu__rule-actions{display:flex;flex-wrap:wrap;gap:8px;margin:4px 0 10px}
+.appmenu__rule-add{clip-path:none;padding:5px 10px;border:1px solid color-mix(in srgb,var(--line) 55%,transparent);background:color-mix(in srgb,var(--line) 10%,transparent);color:var(--accent);box-shadow:none}
+.appmenu__rule-add:hover{background:color-mix(in srgb,var(--line) 22%,transparent);color:#fff}
+.appmenu__rule-card{display:flex;flex-direction:column;gap:8px;margin:0 0 8px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--line) 35%,transparent);background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.appmenu__rule-head,.appmenu__rule-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.appmenu__rule-head .appmenu__label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
