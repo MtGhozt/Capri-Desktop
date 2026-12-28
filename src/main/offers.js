@@ -9,7 +9,7 @@ const config = require('./config');
 const { resolveLang, systemLanguages } = require('./lang');
 const { uiLabels, uiFill } = require('./ui-labels');
 const { checkForUpdate } = require('./updates');
-const { setAvailable, installUpdate } = require('./update-install');
+const { setAvailable, setCheckResult, installUpdate } = require('./update-install');
 const {
   recommendProfile, detectHardware, hardwareFingerprint, shouldOfferBubble,
   applyPatch, bubbleLine, matchesConfig,
@@ -40,7 +40,7 @@ function createOffers(deps) {
     const now = Date.now();
     const result = await checkForUpdate({
       localVersion: app.getVersion(),
-      skippedVersion: cfg.updates?.skippedVersion,
+      skippedVersion: force ? '' : cfg.updates?.skippedVersion,
       enabled: force ? true : cfg.updates?.enabled !== false,
       lastCheck: force ? 0 : cfg.updates?.lastCheck,
       now,
@@ -49,9 +49,11 @@ function createOffers(deps) {
     if (result.error) {
       appLog(`updates check failed: ${result.error}`);
       const L = uiLabels(speechLang()).offers;
+      if (force) setCheckResult({ phase: 'error', failed: true, text: L.githubFail, checked: true });
       return force ? { ok: false, message: L.githubFail } : { ok: true };
     }
     if (!result.update) {
+      if (result.checked) setCheckResult({ available: null, phase: 'idle', failed: false, text: '', checked: true });
       const L = uiLabels(speechLang()).offers;
       return force ? { ok: true, message: L.upToDate } : { ok: true };
     }

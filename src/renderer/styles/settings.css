@@ -21,3 +21,18 @@
 .appmenu__rule-card{display:flex;flex-direction:column;gap:8px;margin:0 0 8px;padding:10px 12px;border:1px solid color-mix(in srgb,var(--line) 35%,transparent);background:color-mix(in srgb,var(--bg) 55%,transparent)}
 .appmenu__rule-head,.appmenu__rule-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
 .appmenu__rule-head .appmenu__label{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.appmenu__upd-head{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.appmenu__upd-ver{padding:2px 8px;border:1px solid color-mix(in srgb,var(--line) 40%,transparent);background:color-mix(in srgb,var(--bg) 75%,#000);color:var(--muted);font:11px JetBrains,monospace;letter-spacing:.04em}
+.appmenu__upd-ver.is-avail{border-color:color-mix(in srgb,var(--accent) 65%,transparent);color:var(--accent)}
+.appmenu__upd-status{font:12px JetBrains,monospace;color:var(--muted);min-height:1.2em}
+.appmenu__upd-status.is-ok{color:var(--accent)}
+.appmenu__upd-status.is-bad{color:var(--label)}
+.appmenu__upd-actions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.appmenu__upd-actions .appmenu__toggle-btn{flex:0 0 auto;width:auto;clip-path:none;border:1px solid color-mix(in srgb,var(--line) 45%,transparent)}
+.appmenu__upd-bar{position:relative;height:8px;width:100%;overflow:hidden;border:1px solid color-mix(in srgb,var(--line) 45%,transparent);background:color-mix(in srgb,var(--bg) 82%,#000)}
+.appmenu__upd-bar-fill{display:block;height:100%;width:0%;background:var(--accent);transition:width .18s linear}
+.appmenu__upd-bar.is-verifying .appmenu__upd-bar-fill{background:linear-gradient(90deg,var(--accent),var(--line),var(--accent));background-size:200% 100%;animation:appmenu-upd-pulse 1.1s linear infinite}
+@keyframes appmenu-upd-pulse{0%{background-position:200% 0}100%{background-position:0 0}}
+.appmenu__upd-notes-wrap{display:flex;flex-direction:column;gap:6px}
+.appmenu__upd-notes-title{color:var(--muted);font:11px JetBrains,monospace;text-transform:uppercase;letter-spacing:.06em}
+.appmenu__upd-notes{margin:0;padding:10px 12px;border:1px solid color-mix(in srgb,var(--line) 35%,transparent);background:color-mix(in srgb,var(--bg) 78%,#000);color:#fff;font:12px/1.45 JetBrains,monospace;white-space:pre-wrap;word-break:break-word;max-height:180px;overflow:auto}

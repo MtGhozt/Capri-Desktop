@@ -68,6 +68,7 @@ const { vramText } = require('./vram');
 const { logEvent, voiceLogPath } = require('./log');
 const { createVoiceWiring } = require('./voice-wiring');
 const { createOffers } = require('./offers');
+const { cleanupUpdateTemp } = require('./update-install');
 const { createOverlayWindow } = require('./overlay-window');
 const { createTurnTiming, currentTurn, fromSidecar } = require('./timing');
 const turns = createTurnTiming({ log: (line) => logEvent(voiceLogPath(), line) });
@@ -1050,6 +1051,7 @@ function main() {
     registerIpc();
     // 0.2.8: an older build wrote the shot here even though consent says it stays in memory.
     keepCaptureFile({ file: captureFilePath(), debugSave: config.load().voice?.debugSave === true });
+    cleanupUpdateTemp({ app });
     // "what's new" once, only after an update: computed before lastSeenVersion moves on
     whatsNewLines = bootNotes({ version: app.getVersion(), lastSeenVersion: config.load().lastSeenVersion, configExisted: config.existedAtLoad(), lang: resolveLang(config.load().lang) });
     if (config.load().lastSeenVersion !== app.getVersion()) config.save({ lastSeenVersion: app.getVersion() });

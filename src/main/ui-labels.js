@@ -112,9 +112,9 @@ const UI = {
     update: {
       nonePending: 'No hay una actualización pendiente.',
       download0: 'Descargando 0%…',
-      verifying: 'Verificando…',
+      verifying: 'Verificando SHA-256…',
       downloading: 'Descargando {percent}%…',
-      openingInstaller: 'Abriendo el instalador…',
+      openingInstaller: 'Instalando y reiniciando…',
       openFail: 'No pude abrir el instalador: {detail}',
       fail: 'No pude actualizar: {detail}. Podés bajarla desde la página del release.',
     },
@@ -265,9 +265,9 @@ const UI = {
     update: {
       nonePending: 'No update is pending.',
       download0: 'Downloading 0%…',
-      verifying: 'Verifying…',
+      verifying: 'Verifying SHA-256…',
       downloading: 'Downloading {percent}%…',
-      openingInstaller: 'Opening the installer…',
+      openingInstaller: 'Installing and restarting…',
       openFail: 'Could not open the installer: {detail}',
       fail: 'Could not update: {detail}. You can download it from the release page.',
     },

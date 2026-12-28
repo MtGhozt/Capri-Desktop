@@ -66,6 +66,27 @@ function parseSha256Sums(text, filename) {
 
 const STALL_MS = 60_000;
 const STALL_MESSAGE = 'La descarga se colgó (sin datos 60 s).';
+const NOTES_MAX_BYTES = 16 * 1024;
+
+function cleanReleaseNotes(raw, maxBytes = NOTES_MAX_BYTES) {
+  let text = String(raw || '')
+    .replace(/\r\n?/g, '\n')
+    .replace(/<!--[\s\S]*?-->/g, '')
+    .replace(/<br\s*\/?>/gi, '\n')
+    .replace(/<[^>]+>/g, '')
+    .replace(/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/g, '');
+  const headingMatch = text.match(/^(?:[ \t]*-{3,}[ \t]*\n+)?[ \t]*(?:#{1,6}[ \t]+|\*{2})?(?:sha-?256(?:sums?(?:\.txt)?)?|checksums?)\b/im);
+  const hashMatch = text.match(/^(?:[ \t]*```[^\n]*\n)?[ \t]*[0-9a-f]{64}[ \t]+\*?\S+/im);
+  const cuts = [headingMatch?.index, hashMatch?.index].filter((i) => typeof i === 'number');
+  if (cuts.length) text = text.slice(0, Math.min(...cuts));
+  text = text.replace(/\n{3,}/g, '\n\n').trim();
+  if (Buffer.byteLength(text, 'utf8') > maxBytes) {
+    const budget = Math.max(0, maxBytes - 3);
+    const cut = Buffer.from(text, 'utf8').subarray(0, budget).toString('utf8').replace(/\uFFFD+$/, '').trimEnd();
+    text = `${cut}…`;
+  }
+  return text;
+}
 
 function readWithStall(reader, ms) {
   return new Promise((resolve, reject) => {
@@ -115,7 +136,12 @@ async function downloadAndVerifyUpdate({
   const total = Number(res.headers?.get?.('content-length')) || 0;
   const hash = crypto.createHash('sha256');
   let received = 0;
-  const report = () => onProgress?.({ received, total, percent: total ? Math.min(100, Math.floor((received * 100) / total)) : 0 });
+  const report = () => onProgress?.({
+    received,
+    total,
+    percent: total ? Math.min(100, Math.floor((received * 100) / total)) : 0,
+    phase: 'downloading',
+  });
   let fh;
   try {
     fh = await fs.promises.open(tmp, 'w');
@@ -143,6 +169,7 @@ async function downloadAndVerifyUpdate({
     }
     await fh.close();
     fh = null;
+    onProgress?.({ received, total: total || received, percent: 100, phase: 'verifying' });
     if (hash.digest('hex') !== expected) throw new Error('El instalador no coincide con SHA256SUMS.txt (checksum distinto).');
     await fs.promises.rename(tmp, final);
     return final;
@@ -167,7 +194,7 @@ async function fetchLatest({ fetchImpl = fetch, timeoutMs = 4000, url = RELEASES
     const htmlUrl = String(json.html_url || `https://github.com/${REPO}/releases/latest`);
     if (!parseTag(tag)) throw new Error('bad tag');
     const version = tag.replace(/^v/i, '');
-    return { tag, version, url: htmlUrl, ...pickAssets(json.assets, version) };
+    return { tag, version, url: htmlUrl, body: cleanReleaseNotes(json.body), ...pickAssets(json.assets, version) };
   } finally {
     clearTimeout(timer);
   }
@@ -196,6 +223,6 @@ async function checkForUpdate({
 }
 
 module.exports = {
-  REPO, RELEASES_URL, DAY_MS, parseTag, isNewer, due, fetchLatest, checkForUpdate,
-  pickAssets, isAllowedUpdateUrl, parseSha256Sums, downloadAndVerifyUpdate,
+  REPO, RELEASES_URL, DAY_MS, NOTES_MAX_BYTES, parseTag, isNewer, due, fetchLatest, checkForUpdate,
+  pickAssets, isAllowedUpdateUrl, parseSha256Sums, cleanReleaseNotes, downloadAndVerifyUpdate,
 };
