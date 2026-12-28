@@ -188,6 +188,7 @@ const PACK = {
       panel: {
         updateNow: 'Actualizar ahora', updatePage: 'Abrir página', updateLater: 'Más tarde', updateSkip: 'Saltar esta versión',
         profileApply: 'Aplicar', profileLater: 'Ahora no', quitYes: 'Sí', quitNo: 'No',
+        reminderDone: 'Listo', reminderSnooze: '10 min más',
       },
       vozPanel: {
         audioSection: 'AUDIO', hearingSection: 'OÍDO Y VOZ', defaultMic: 'Predeterminado',
@@ -399,6 +400,7 @@ const PACK = {
       panel: {
         updateNow: 'Update now', updatePage: 'Open page', updateLater: 'Later', updateSkip: 'Skip this version',
         profileApply: 'Apply', profileLater: 'Not now', quitYes: 'Yes', quitNo: 'No',
+        reminderDone: 'Done', reminderSnooze: '10 more min',
       },
       vozPanel: {
         audioSection: 'AUDIO', hearingSection: 'HEARING & VOICE', defaultMic: 'Default',

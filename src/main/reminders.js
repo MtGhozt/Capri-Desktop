@@ -10,6 +10,7 @@ const { normalizeCommandText } = require('./command-text');
 const { resolveTimeZone } = require('./llm');
 
 const CHECK_MS = 15000;
+const SNOOZE_MS = 10 * 60 * 1000;
 const DEFAULT_NOTICE_MIN = 60; // events: warn 1 h before unless the tag says otherwise
 const NUMBERS = {
   un: 1, una: 1, uno: 1, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6, siete: 7, ocho: 8,
@@ -321,6 +322,11 @@ function formatWhen(at, { now = new Date(), timeZone = '', timeFormat = '24h', l
 }
 
 // Bubble always; voice unless No molestar (a game owns the screen). A dead TTS never eats the bubble.
+function isSnoozeable(item) {
+  const id = String(item?.id || '');
+  return Boolean(id) && id !== 'due' && id !== 'missed';
+}
+
 function deliverReminder({ line, noMolestar = false, speak, show } = {}) {
   const text = String(line || '').trim();
   if (!text) return { spoken: false };
@@ -439,6 +445,18 @@ function createReminders({
     return target;
   }
 
+  // Re-schedule after a fired reminder was already dropped from the list (snooze).
+  function snooze(snapshot, at) {
+    const id = String(snapshot?.id || '');
+    if (!id || items.some((one) => one.id === id)) return null;
+    const item = clean({ ...snapshot, at: Number(at) });
+    if (!item) return null;
+    item.id = id;
+    items = [...items, item];
+    save();
+    return item;
+  }
+
   function matches(match, opts = {}) {
     return findMatches(list(), match, { now: now(), ...opts });
   }
@@ -492,12 +510,12 @@ function createReminders({
   }
 
   return {
-    start, stop, add, update, remove, list, cancelAll, cancelOne, matches, missedCount, tick, read,
+    start, stop, add, update, remove, snooze, list, cancelAll, cancelOne, matches, missedCount, tick, read,
   };
 }
 
 module.exports = {
-  CHECK_MS, DEFAULT_NOTICE_MIN, parseReminderCommand, parseNoticeMinutes, resolveFireAt,
+  CHECK_MS, SNOOZE_MS, DEFAULT_NOTICE_MIN, parseReminderCommand, parseNoticeMinutes, resolveFireAt,
   parseMoveTarget, findMatches, formatWhen, normalizeTimeFormat, formatDateTimeLocal, parseDateTimeLocal,
-  deliverReminder, createReminders, readsAsReminderRequest, promisesReminder, durationText, calendarUrl,
+  deliverReminder, isSnoozeable, createReminders, readsAsReminderRequest, promisesReminder, durationText, calendarUrl,
 };

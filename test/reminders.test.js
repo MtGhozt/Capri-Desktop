@@ -7,8 +7,9 @@ const os = require('node:os');
 const path = require('node:path');
 const {
   parseReminderCommand, formatWhen, deliverReminder, createReminders,
-  readsAsReminderRequest, promisesReminder,
+  readsAsReminderRequest, promisesReminder, SNOOZE_MS, isSnoozeable,
 } = require('../src/main/reminders');
+const { createReminderFire } = require('../src/main/reminder-fire');
 const { stripReplyTags } = require('../src/main/mood-tag');
 
 const MIN = 60000;
@@ -454,6 +455,76 @@ test('overdue reminders at boot are one bubble and one voice line', () => {
     assert.equal(shown.length, 1);
     assert.match(shown[0], /pagar la luz/);
     assert.match(shown[0], /sacar la basura/);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('snooze requeues a fired reminder +10 min without duplicate ids', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-reminders-'));
+  const file = path.join(dir, 'reminders.json');
+  try {
+    let now = 1000;
+    const store = createReminders({ file, now: () => now, intervalMs: 0 });
+    const saved = store.add({ at: 800, text: 'tomar agua' });
+    now = 1500;
+    store.tick();
+    assert.equal(store.list().length, 0);
+    const at = now + SNOOZE_MS;
+    const one = store.snooze(saved, at);
+    assert.equal(one?.id, saved.id);
+    assert.equal(one?.at, at);
+    assert.equal(store.list().length, 1);
+    assert.equal(store.snooze(saved, at), null);
+    const data = JSON.parse(fs.readFileSync(file, 'utf8'));
+    assert.equal(data.length, 1);
+    assert.equal(data[0].at, at);
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test('isSnoozeable is false for grouped due/missed ids', () => {
+  assert.equal(isSnoozeable({ id: 'r1', text: 'x' }), true);
+  assert.equal(isSnoozeable({ id: 'due', text: 'a · b', count: 2 }), false);
+  assert.equal(isSnoozeable({ id: 'missed', text: 'a · b', count: 2 }), false);
+});
+
+test('fired-reminder dismiss leaves the list empty; snooze reschedules once', () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'capri-reminders-'));
+  const file = path.join(dir, 'reminders.json');
+  try {
+    let now = 1000;
+    let store = null;
+    let panel = null;
+    panel = createReminderFire({
+      sendCommand: () => {},
+      getReminders: () => store,
+      now: () => now,
+    });
+    store = createReminders({
+      file,
+      now: () => now,
+      intervalMs: 0,
+      fire: (item) => panel.deliver(item, {
+        line: `Recordatorio: ${item.text}`,
+        speak: () => 0,
+        hold: 6000,
+      }),
+    });
+    store.add({ at: 2000, text: 'sacar la basura' });
+    now = 5000;
+    store.tick();
+    assert.equal(store.list().length, 0);
+    panel.answer('dismiss');
+    assert.equal(store.list().length, 0);
+    store.add({ at: 6000, text: 'otra cosa' });
+    now = 7000;
+    store.tick();
+    panel.answer('snooze');
+    assert.equal(store.list().length, 1);
+    assert.equal(store.list()[0].text, 'otra cosa');
+    assert.equal(store.list()[0].at, now + SNOOZE_MS);
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

@@ -209,6 +209,32 @@ export function wireCommands({
       case 'line': // a short notice from a menu action (memory, clip)
         panel.say({ kind: 'info', badge: cmd.badge, line: cmd.text, hold: cmd.hold ?? 4600 });
         break;
+      case 'reminder-fired': {
+        const P = pickUi(config.lang).menu.panel;
+        const prevAction = panel.onAction;
+        const actions = [{ id: 'reminder-done', label: P.reminderDone, primary: true }];
+        if (cmd.snooze) actions.push({ id: 'reminder-snooze', label: P.reminderSnooze });
+        panel.say({
+          kind: 'info',
+          badge: 'RECORDATORIO',
+          line: cmd.text,
+          hold: cmd.hold ?? null,
+          actions,
+        });
+        panel.onAction = (id) => {
+          if (id === 'reminder-done' || id === 'reminder-snooze') {
+            host.menuAction({
+              id: 'reminder-fired-answer',
+              value: id === 'reminder-snooze' ? 'snooze' : 'dismiss',
+            }).catch(() => {});
+            panel.onAction = prevAction;
+            panel.hide();
+            return;
+          }
+          prevAction?.(id);
+        };
+        break;
+      }
       case 'update-ask': { // GitHub release newer than package.json
         const P = pickUi(config.lang).menu.panel;
         const prevAction = panel.onAction;

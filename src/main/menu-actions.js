@@ -68,6 +68,7 @@ function createMenuActions(deps) {
     answerUpdatePrompt,
     maybeOfferProfile,
     answerProfilePrompt,
+    answerReminderFire,
     runDiagnostics,
     armAutoLook,
     doQuit,
@@ -337,6 +338,8 @@ function createMenuActions(deps) {
         return maybeOfferProfile({ force: true });
       case 'profile-answer':
         return answerProfilePrompt(value);
+      case 'reminder-fired-answer':
+        return answerReminderFire(value);
       case 'share-logs': {
         const file = voiceLogPath();
         fs.mkdirSync(path.dirname(file), { recursive: true });

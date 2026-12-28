@@ -30,7 +30,8 @@ const { createVoiceInstall, voiceInstallDir, hasNvidiaGpu } = require('./voice-i
 const { VC_URL, missingVcRuntime } = require('./vc-runtime');
 const { activeVoiceLabel } = require('./voice-ref');
 const { createSpeakQueue } = require('./speak');
-const { createReminders, formatWhen, deliverReminder, resolveFireAt, durationText, parseMoveTarget } = require('./reminders');
+const { createReminders, formatWhen, resolveFireAt, durationText, parseMoveTarget } = require('./reminders');
+const { createReminderFire } = require('./reminder-fire');
 const { createWeather, isWeatherOrHolidayQuestion } = require('./weather');
 const pcActions = require('./pc-actions');
 const { createQuitFlow } = require('./quit-flow');
@@ -163,6 +164,7 @@ const {
   demoWindow, resetOverlayInput, winTrace, overlayHwnd,
   takeKeyboard, dropKeyboard, raiseAlwaysOnTop,
 } = overlayWin;
+const reminderFire = createReminderFire({ sendCommand, getReminders: () => reminders });
 const getClickThrough = overlayWin.getClickThrough;
 const getQuitSolid = overlayWin.getQuitSolid;
 const setQuitSolidFlag = overlayWin.setQuitSolidFlag;
@@ -752,7 +754,8 @@ const applyMenuAction = createMenuActions({
   sendCommand, playDemo, toggleVisible, updateConfig, pickVoiceDir, runVoiceInstall,
   pickVoiceRefWav, pickVoiceRefText, saveVoiceRef, clearVoiceRef, setChatProvider, reorderBrains,
   setChatModel, setChatKey, probeChatFromMenu, runUpdateCheck, answerUpdatePrompt,
-  maybeOfferProfile, answerProfilePrompt, runDiagnostics, armAutoLook, doQuit, connectSpotify,
+  maybeOfferProfile, answerProfilePrompt, answerReminderFire: (v) => reminderFire.answer(v),
+  runDiagnostics, armAutoLook, doQuit, connectSpotify,
   disconnectSpotify, fitOverlay,
   rebuildTray: (...args) => rebuildTray(...args),
   goMicReply, goForgetReply, pickProgram, pickFolderOrFile, addLink, updateApp, removeApp, apps,
@@ -1306,12 +1309,11 @@ function main() {
         } else if (item.count > 1) {
           line = `Te recuerdo ${item.count} cosas: ${item.text}`;
         }
-        deliverReminder({
+        reminderFire.deliver(item, {
           line,
           noMolestar: Boolean(gameMode?.active?.()),
           speak: (text) => speakLine(text),
-          // long enough to read: the bubble auto-hides on its own hold
-          show: (text) => showLine(text, { badge: 'RECORDATORIO', hold: Math.max(6000, readMs(text)) }),
+          hold: Math.max(6000, readMs(line)),
         });
       },
     });
