@@ -27,7 +27,7 @@ function createVoiceWiring(deps) {
     getVoiceInstall,
   } = deps;
 
-  const uiLang = () => resolveLang(config.load().lang, systemLanguages(app));
+  const uiLang = (cfg = config.load()) => resolveLang(cfg.lang, systemLanguages(app));
   const voiceLabels = () => uiLabels(uiLang()).voice;
 
   function resolveVoiceModelsRoot(cfg = config.load()) {
@@ -184,7 +184,7 @@ function createVoiceWiring(deps) {
 
   // Ajustes › AUDIO: the shared helper (voice-config.js) with what only main knows.
   function voiceStatus(cfg) {
-    const lang = cfg?.lang === 'en' ? 'en' : 'es';
+    const lang = uiLang(cfg);
     return ttsStatus(cfg, {
       running: getVoice()?.running?.(),
       tts: state.lastTts,

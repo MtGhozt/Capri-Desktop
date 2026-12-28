@@ -9,6 +9,7 @@ const { app, dialog, shell } = require('electron');
 
 const config = require('./config');
 const { uiLabels, uiFill } = require('./ui-labels');
+const { resolvedSpeechLang } = require('./speech-lang');
 const { createAppFlow } = require('./app-flow');
 const { createAppActions, isProtected } = require('./app-actions');
 const { pickLine, fillLine } = require('./lines');
@@ -21,7 +22,7 @@ const {
 
 function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }) {
 
-  const appsLang = () => (config.load().lang === 'en' ? 'en' : 'es');
+  const appsLang = () => resolvedSpeechLang();
   const A = () => uiLabels(appsLang()).apps;
 
   // "abre Discord", "cierra Spotify": straight from her table (config apps.list), no model.

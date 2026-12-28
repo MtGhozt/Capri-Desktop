@@ -78,10 +78,17 @@ function readWithStall(reader, ms) {
 }
 
 async function getAllowed(url, fetchImpl) {
-  if (!isAllowedUpdateUrl(url)) throw new Error('URL de actualización no permitida.');
+  if (!isAllowedUpdateUrl(url)) {
+    throw new Error(require('./speech-lang').say('URL de actualización no permitida.', 'Update URL is not allowed.'));
+  }
   const res = await fetchImpl(url, { headers: { 'User-Agent': 'Capri-Desktop', Accept: 'application/octet-stream' } });
   if (!res.ok) throw new Error(`http ${res.status}`);
-  if (res.url && !isAllowedUpdateUrl(res.url)) throw new Error('La descarga fue redirigida a un host no permitido.');
+  if (res.url && !isAllowedUpdateUrl(res.url)) {
+    throw new Error(require('./speech-lang').say(
+      'La descarga fue redirigida a un host no permitido.',
+      'The download was redirected to a disallowed host.',
+    ));
+  }
   return res;
 }
 
@@ -95,7 +102,12 @@ async function downloadAndVerifyUpdate({
   }
   const sums = await getAllowed(sumsUrl, fetchImpl);
   const expected = parseSha256Sums(await sums.text(), filename);
-  if (!expected) throw new Error(`SHA256SUMS.txt no tiene un hash válido para ${filename}`);
+  if (!expected) {
+    throw new Error(require('./speech-lang').say(
+      `SHA256SUMS.txt no tiene un hash válido para ${filename}`,
+      `SHA256SUMS.txt has no valid hash for ${filename}`,
+    ));
+  }
   const res = await getAllowed(installerUrl, fetchImpl);
   await fs.promises.mkdir(destDir, { recursive: true });
   const tmp = path.join(destDir, `.download`);

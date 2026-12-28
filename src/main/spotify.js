@@ -167,7 +167,12 @@ function createSpotify({
         }
       }
       // play needs Premium (403) and a live device: hand the track to the desktop app instead
-      if (!openTrack) throw new Error('Spotify no pudo reproducir esa canción.');
+      if (!openTrack) {
+        throw new Error(require('./speech-lang').say(
+          'Spotify no pudo reproducir esa canción.',
+          "Spotify couldn't play that song.",
+        ));
+      }
       await openTrack(track.uri);
       return { ok: true, ...meta, opened: true };
     }

@@ -6,7 +6,7 @@
 const path = require('node:path');
 const { spawn: nodeSpawn } = require('node:child_process');
 const { downloadAndVerifyUpdate } = require('./updates');
-const config = require('./config');
+const { resolvedSpeechLang } = require('./speech-lang');
 const { uiLabels, uiFill } = require('./ui-labels');
 
 const state = { available: null, busy: false, text: '', failed: false };
@@ -29,9 +29,7 @@ async function installUpdate({
   app = require('electron').app, spawn = nodeSpawn, notify = () => {}, download = downloadAndVerifyUpdate, destDir,
 } = {}) {
   const update = state.available;
-  let speech = 'es';
-  try { speech = config.load().lang === 'en' ? 'en' : 'es'; } catch { /* tests stub app without Electron */ }
-  const L = uiLabels(speech).update;
+  const L = uiLabels(resolvedSpeechLang()).update;
   if (state.busy) return { ok: false, message: state.text };
   if (!update) return { ok: false, message: L.nonePending };
   const say = (text, failed = false) => { state.text = text; state.failed = failed; notify(text); };
