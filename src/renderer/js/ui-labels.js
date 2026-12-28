@@ -39,7 +39,7 @@ const PACK = {
     },
     chat: {
       placeholder: 'Escribe un mensaje...', messageAria: 'Mensaje', sendAria: 'Enviar',
-      minAria: 'Minimizar', maxAria: 'Maximizar', closeAria: 'Cerrar', soonAria: 'Pronto',
+      minAria: 'Minimizar', maxAria: 'Maximizar', closeAria: 'Cerrar',
     },
     menu: {
       railOverlay: 'CAPRI.SYS // OVERLAY', railConfig: 'CAPRI.SYS // OVERLAY CONFIG',
@@ -249,7 +249,7 @@ const PACK = {
     },
     chat: {
       placeholder: 'Write a message...', messageAria: 'Message', sendAria: 'Send',
-      minAria: 'Minimize', maxAria: 'Maximize', closeAria: 'Close', soonAria: 'Soon',
+      minAria: 'Minimize', maxAria: 'Maximize', closeAria: 'Close',
     },
     menu: {
       railOverlay: 'CAPRI.SYS // OVERLAY', railConfig: 'CAPRI.SYS // OVERLAY CONFIG',
@@ -467,7 +467,6 @@ export function applyChatDomUi(lang) {
   const min = document.querySelector('#chat-min');
   const max = document.querySelector('#chat-max');
   const close = document.querySelector('#chat-close');
-  const plus = document.querySelector('#chat-plus');
   if (input) {
     input.placeholder = c.placeholder;
     input.setAttribute('aria-label', c.messageAria);
@@ -476,7 +475,6 @@ export function applyChatDomUi(lang) {
   if (min) min.setAttribute('aria-label', c.minAria);
   if (max) max.setAttribute('aria-label', c.maxAria);
   if (close) close.setAttribute('aria-label', c.closeAria);
-  if (plus) plus.setAttribute('aria-label', c.soonAria);
 }
 
 export function applySettingsDomUi(lang) {
