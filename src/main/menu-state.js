@@ -15,6 +15,7 @@ const {
   supportsVision, provider, activeBrainIds,
 } = require('./chat-providers');
 const { gameAppKey } = require('./game-detect');
+const { cleanAppRules, isSelfExe } = require('./app-presence');
 const { aboutInfo } = require('./about');
 const { status: updateStatus } = require('./update-install');
 const { detectAgents } = require('./agent-brain');
@@ -122,6 +123,12 @@ function createMenuState(deps) {
           fgKey: gameAppKey(getLastWindows()?.fgExe || ''),
           commentWarned: Boolean(cfg.gaming?.commentWarned),
         },
+        appRules: cleanAppRules(cfg.appRules),
+        presenceFg: (() => {
+          const raw = getLastWindows()?.fgExe || '';
+          const exe = (raw && !isSelfExe(raw)) ? raw : (state.lastExternalExe || '');
+          return { exe, key: gameAppKey(exe) };
+        })(),
         comments: {
           enabled: cfg.comments?.enabled !== false,
           minMinutes: Number(cfg.comments?.minMinutes) || 20,

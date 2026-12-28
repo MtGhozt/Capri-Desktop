@@ -59,6 +59,12 @@ test('the window watch passes fgFull on, so game mode can see a fullscreen game'
   assert.equal(foreground({ fgExe: 'x.exe' }).fgFull, false);
 });
 
+test('the window watch passes fgMax on for maximized per-app presence rules', () => {
+  const { foreground } = require('../src/main/rects');
+  assert.equal(foreground({ fg: 1, fgExe: 'C:\\App\\Code.exe', fgMax: true }).fgMax, true);
+  assert.equal(foreground({ fg: 1, fgExe: 'C:\\App\\Code.exe' }).fgMax, false);
+});
+
 test('the window watch passes the foreground frame on, so the look picks its monitor', () => {
   const { foreground } = require('../src/main/rects');
   const rect = { x: 1920, y: 0, w: 1920, h: 1080 };

@@ -102,6 +102,7 @@ const DEFAULTS = {
     minMinutes: 20,          // shortest wait between two lines
     maxMinutes: 40,          // longest wait between two lines
   },
+  appRules: [],              // per-app show/hide/sleep rules (app-presence.js)
   skills: normalizeSkills(), // per-skill switches (skills.js): all on until you turn one off
   behavior: {
     greetings: true,
@@ -305,6 +306,7 @@ function load() {
     gaming: { ...DEFAULTS.gaming, ...(saved.gaming || {}) },
     greeting: { ...DEFAULTS.greeting, ...(saved.greeting || {}) },
     comments: { ...DEFAULTS.comments, ...(saved.comments || {}) },
+    appRules: Array.isArray(saved.appRules) ? saved.appRules : [],
     skills: { ...DEFAULTS.skills, ...(saved.skills || {}) },
     behavior: (() => {
       const behavior = { ...DEFAULTS.behavior, ...(saved.behavior || {}) };
@@ -382,6 +384,7 @@ function save(patch) {
     gaming: { ...DEFAULTS.gaming, ...(current.gaming || {}), ...(patch.gaming || {}) },
     greeting: { ...DEFAULTS.greeting, ...(current.greeting || {}), ...(patch.greeting || {}) },
     comments: { ...DEFAULTS.comments, ...(current.comments || {}), ...(patch.comments || {}) },
+    appRules: Array.isArray(patch.appRules) ? patch.appRules : (Array.isArray(current.appRules) ? current.appRules : []),
     skills: { ...DEFAULTS.skills, ...(current.skills || {}), ...(patch.skills || {}) },
     behavior: (() => {
       const behavior = { ...DEFAULTS.behavior, ...(current.behavior || {}), ...(patch.behavior || {}) };

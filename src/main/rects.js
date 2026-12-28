@@ -30,6 +30,7 @@ function foreground(snap) {
     fgExe: snap?.fgExe,
     fgTitle: snap?.fgTitle,
     fgFull: Boolean(snap?.fgFull),
+    fgMax: Boolean(snap?.fgMax),
     fgRect: snap?.fgRect || null,
   };
 }

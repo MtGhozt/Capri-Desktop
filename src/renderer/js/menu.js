@@ -498,7 +498,7 @@ export class AppMenu {
     if (!this.settingsMode || applySearch(body, this.searchQuery)) return; // Ctrl+F searches every tab
     const groups = {
       model: ['model'], agents: ['agents'], memory: ['memory'], hearing: ['hearing'], apps: ['apps', 'apps-add', 'apps-found', 'apps-test'],
-      bubble: ['bubble'], music: ['music'], shortcuts: ['shortcuts'], behavior: ['behavior'], reminders: ['reminders'],
+      bubble: ['bubble'], music: ['music'], shortcuts: ['shortcuts'], behavior: ['behavior', 'app-rules'], reminders: ['reminders'],
       about: ['about'],
     };
     const allowed = new Set(groups[this.settingsSection] || []);

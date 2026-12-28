@@ -55,6 +55,7 @@ export async function act(app, id, value) {
     || id === 'desktop-shortcut'
     || id === 'greetings' || id === 'unlock-greeting' || id === 'caresses' || id === 'music-dance'
     || id === 'skill' || id === 'app-fx' || id === 'scanlines' || id === 'game-list'
+    || id === 'app-rule-save' || id === 'app-rule-remove' || id === 'app-rule-pick'
     || id === 'time-zone' || id === 'time-format' || id === 'weather-place' || id === 'lang' || id === 'reminder-update' || id === 'reminder-delete';
   if (keep && app.open && optimisticAct(app, id, value)) {
     app.render(app.lastState);

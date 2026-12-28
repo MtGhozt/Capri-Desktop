@@ -16,14 +16,10 @@ const { resolveLang: resolveSpeechLang, systemLanguages, withSpeechLang } = requ
 const { createBridge } = require('./bridge');
 const { startWindowWatch } = require('./windows');
 const { createLlm } = require('./llm');
-const {
-  PROVIDERS, providerOptions, BRAIN_GROUPS, FREE_KEY_LINKS, OWN_KEY_LINKS,
-  provider,
-} = require('./chat-providers');
-const {
-  keepCaptureFile,
-} = require('./screen-look');
+const { PROVIDERS, providerOptions, BRAIN_GROUPS, FREE_KEY_LINKS, OWN_KEY_LINKS, provider } = require('./chat-providers');
+const { keepCaptureFile } = require('./screen-look');
 const { gameAppKey, windowedGameInFront } = require('./game-detect');
+const { createAppPresence } = require('./app-presence');
 const { detectAgents, pickAuto, openAgentIds, runAgent } = require('./agent-brain');
 const { renderSwitches, HINTS: RENDER_HINTS, SOFTWARE_CONFIRM } = require('./render-mode');
 const { createLms } = require('./lms');
@@ -34,10 +30,7 @@ const { createVoiceInstall, voiceInstallDir, hasNvidiaGpu } = require('./voice-i
 const { VC_URL, missingVcRuntime } = require('./vc-runtime');
 const { activeVoiceLabel } = require('./voice-ref');
 const { createSpeakQueue } = require('./speak');
-const {
-  createReminders, formatWhen, deliverReminder,
-  resolveFireAt, durationText, parseMoveTarget,
-} = require('./reminders');
+const { createReminders, formatWhen, deliverReminder, resolveFireAt, durationText, parseMoveTarget } = require('./reminders');
 const { createWeather, isWeatherOrHolidayQuestion } = require('./weather');
 const pcActions = require('./pc-actions');
 const { createQuitFlow } = require('./quit-flow');
@@ -70,9 +63,7 @@ const { registerOverlayIpc } = require('./ipc-overlay');
 const { registerSettingsIpc } = require('./ipc-settings');
 const { registerVoiceIpc } = require('./ipc-voice');
 const { registerMiscIpc } = require('./ipc-misc');
-const {
-  normalizeGamingMode, gameCommentVoiceReady, canGameComment, gameCommentKind,
-} = require('./game-comment');
+const { normalizeGamingMode, gameCommentVoiceReady, canGameComment, gameCommentKind } = require('./game-comment');
 const { vramText } = require('./vram');
 const { logEvent, voiceLogPath } = require('./log');
 const { createVoiceWiring } = require('./voice-wiring');
@@ -84,9 +75,7 @@ const { createChatVisible } = require('./chat-visible');
 const { saveClip, clipFolderLabel } = require('./clips');
 const { micActive } = require('./voice-config');
 const { createFollowUp, readMs } = require('./follow-up');
-const {
-  SENS_MIN, SENS_MAX, SENS_STEP, pctFromThreshold,
-} = require('./hearing');
+const { SENS_MIN, SENS_MAX, SENS_STEP, pctFromThreshold } = require('./hearing');
 const { createAppFx } = require('./app-fx');
 const { createMenuGuard } = require('./menu-guard');
 const { createRendererRecover } = require('./renderer-recover');
@@ -662,7 +651,13 @@ const screenCapture = createScreenCapture({
   reapplyClickThrough: () => setClickThrough(getClickThrough()),
   targetDisplay,
 });
-const { captureFilePath, snapScreenForLook, armAutoLook } = screenCapture;
+const { captureFilePath, snapScreenForLook, armAutoLook, lookDisplay } = screenCapture;
+const appPresence = createAppPresence({
+  getRules: () => config.load().appRules || [],
+  isUserVisible: () => config.load().visible !== false, isOverlayFolded: () => Boolean(state.overlayFolded),
+  isGameActive: () => Boolean(gameMode?.active?.()), sameMonitor: () => lookDisplay()?.id === targetDisplay()?.id,
+  sendCommand, closeChat: () => { if (chatVisible.get()) closeChat('presence'); }, onExternalExe: (exe) => { state.lastExternalExe = exe; },
+});
 
 function sayWithoutLlm(text) {
   const line = String(text || '').trim();
@@ -770,7 +765,7 @@ const applyMenuAction = createMenuActions({
   getWeather: () => weather,
   getLlm: () => llm,
   getUserFiles: () => userFiles,
-  getLastWindows: () => lastWindows,
+  getLastWindows: () => lastWindows, appPresence,
 });
 
 
@@ -1332,6 +1327,7 @@ function main() {
         lastWindows = data;
         winTrace.noteForeground({ fg: data.fg, selfHwnd: overlayHwnd() });
         gameMode?.update(data);
+        appPresence.update(data);
         const cfg = config.load();
         const gameApps = cfg.gaming?.apps || [];
         // Comment + fullscreen game in foreground, or a known windowed game: keep Capri above.

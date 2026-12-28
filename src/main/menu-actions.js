@@ -15,6 +15,7 @@ const { reviveMigratedTts } = require('./config');
 const { provider, isCloud } = require('./chat-providers');
 const { consentNotice } = require('./screen-look');
 const { patchGamingApps } = require('./game-detect');
+const { upsertAppRule, removeAppRule } = require('./app-presence');
 const { isAllowedOpenUrl } = require('./about');
 const { installUpdate, status: updateStatus } = require('./update-install');
 const { detectAgents } = require('./agent-brain');
@@ -111,6 +112,7 @@ function createMenuActions(deps) {
     getLlm,
     getUserFiles,
     getLastWindows,
+    appPresence,
   } = deps;
 
   function applyAppsAction(id, value) {
@@ -123,6 +125,21 @@ function createMenuActions(deps) {
       case 'apps-test': return { ok: true, text: apps().dryRun(value) };
       case 'apps-rescan': return rescanApps();
       case 'apps-promote': return promoteApp(value);
+      case 'app-rule-save':
+        updateConfig({ appRules: upsertAppRule(config.load().appRules, value) });
+        appPresence?.syncRules?.(getLastWindows());
+        return { ok: true };
+      case 'app-rule-remove':
+        updateConfig({ appRules: removeAppRule(config.load().appRules, value) });
+        appPresence?.syncRules?.(getLastWindows());
+        return { ok: true };
+      case 'app-rule-pick':
+        return pickProgram({ add: false }).then((res) => {
+          if (!res?.ok || !res.exe) return res;
+          updateConfig({ appRules: upsertAppRule(config.load().appRules, { exe: res.exe, name: res.name, action: 'hide', when: 'maximized' }) });
+          appPresence?.syncRules?.(getLastWindows());
+          return { ok: true, name: res.name, exe: res.exe };
+        }).catch((err) => ({ ok: false, message: uiFill(actMsg().couldNot, { detail: err.message }) }));
       case 'clips-dir': openClipsFolder(config.load()); break;
       default: return NOT_MINE;
     }

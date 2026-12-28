@@ -153,6 +153,7 @@ module.exports = {
   windowedGameInFront,
   normalizePath,
   normalizeAppEntry,
+  entryMatches,
   isIgnoredExe,
   gameAppKey,
   patchGamingApps,

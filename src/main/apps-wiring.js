@@ -160,7 +160,7 @@ function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }
     return { ok: true, name: entry.name };
   }
 
-  async function pickProgram() {
+  async function pickProgram({ add = true } = {}) {
     const res = await dialog.showOpenDialog(getOverlay(), {
       title: A().pickProgramTitle,
       properties: ['openFile'],
@@ -175,6 +175,10 @@ function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }
       if (link) ({ target, args } = link);
     }
     const name = path.basename(file).replace(/\.(exe|lnk)$/i, '');
+    if (!add) {
+      const exe = /\.exe$/i.test(target) ? processName(target) : path.basename(target);
+      return { ok: true, name, exe, target };
+    }
     return addApp({
       name, aliases: [], type: 'program', target, args,
       processes: /\.exe$/i.test(target) ? [processName(target)] : [], close: 'graceful',

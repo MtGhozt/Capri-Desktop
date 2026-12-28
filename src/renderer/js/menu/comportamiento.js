@@ -1,5 +1,5 @@
-import { timeZoneOptions, validTimeZone, resolvedTimeZone } from './widgets.js';
-import { textInput } from './widgets.js';
+import { timeZoneOptions, validTimeZone, resolvedTimeZone, textInput } from './widgets.js';
+import { fillUi } from '../ui-labels.js';
 
 export function render(menu, state, ctx) {
   const { cfg } = state;
@@ -106,6 +106,77 @@ export function render(menu, state, ctx) {
     const warn = build('div', 'appmenu__hint', menu.gamePlayNote);
     warn.dataset.setting = 'behavior';
     body.append(warn);
+  }
+
+  // REGLAS POR APP
+  section(m.appRulesSection, 'app-rules');
+  const rulesHint = build('div', 'appmenu__hint', m.appRulesHint);
+  rulesHint.dataset.setting = 'app-rules';
+  body.append(rulesHint);
+  action(m.appRulesPick, {
+    setting: 'app-rules',
+    onClick: () => menu.act('app-rule-pick'),
+  });
+  const fgKey = cfg.presenceFg?.key || cfg.gaming?.fgKey || '';
+  if (fgKey) {
+    action(fillUi(m.appRulesAddCurrent, { name: fgKey }), {
+      setting: 'app-rules',
+      onClick: () => menu.act('app-rule-save', { exe: fgKey, action: 'hide', when: 'maximized' }),
+    });
+  } else {
+    const noFg = build('div', 'appmenu__hint', m.appRulesNoCurrent);
+    noFg.dataset.setting = 'app-rules';
+    body.append(noFg);
+  }
+  const ruleToggle = (options, current, onPick) => {
+    const group = build('div', 'appmenu__toggle');
+    for (const [id, text] of options) {
+      const pressed = id === current;
+      const btn = build('button', 'appmenu__toggle-btn', text);
+      btn.type = 'button';
+      btn.classList.toggle('is-active', pressed);
+      btn.setAttribute('aria-pressed', String(pressed));
+      btn.addEventListener('click', (e) => {
+        e.stopPropagation();
+        onPick(id);
+      });
+      group.append(btn);
+    }
+    return group;
+  };
+  const rules = Array.isArray(cfg.appRules) ? cfg.appRules : [];
+  if (!rules.length) {
+    const empty = build('div', 'appmenu__hint', m.appRulesEmpty);
+    empty.dataset.setting = 'app-rules';
+    body.append(empty);
+  }
+  for (const rule of rules) {
+    const row = build('div', 'appmenu__row');
+    row.dataset.setting = 'app-rules';
+    const label = rule.name && rule.name.toLowerCase() !== rule.exe.replace(/\.exe$/i, '')
+      ? `${rule.name} (${rule.exe})`
+      : rule.exe;
+    const title = build('span', 'appmenu__label', label);
+    title.title = rule.exe;
+    row.append(title, ruleToggle(
+      [['show', m.appRuleShow], ['hide', m.appRuleHide], ['sleep', m.appRuleSleep]],
+      rule.action,
+      (act) => menu.act('app-rule-save', { ...rule, action: act }),
+    ));
+    const sub = build('div', 'appmenu__row appmenu__row--sub');
+    sub.dataset.setting = 'app-rules';
+    const del = build('button', 'appmenu__toggle-btn', m.appRuleDelete);
+    del.type = 'button';
+    del.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menu.act('app-rule-remove', rule.exe);
+    });
+    sub.append(ruleToggle(
+      [['any', m.appRuleAny], ['maximized', m.appRuleMax]],
+      rule.when,
+      (when) => menu.act('app-rule-save', { ...rule, when }),
+    ), del);
+    body.append(row, sub);
   }
 }
 

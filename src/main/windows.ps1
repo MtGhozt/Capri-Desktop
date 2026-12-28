@@ -171,6 +171,7 @@ public static class CapriWindows {
       .Append(",\"fgExe\":").Append(Quote(fgExe))
       .Append(",\"fgTitle\":").Append(Quote(TitleOf(fg)))
       .Append(",\"fgFull\":").Append(Fullscreen(fg) ? "true" : "false")
+      .Append(",\"fgMax\":").Append((fg != IntPtr.Zero && IsZoomed(fg)) ? "true" : "false")
       .Append(",\"fgRect\":");
     RECT fr;
     if (FrameOf(fg, out fr)) {
