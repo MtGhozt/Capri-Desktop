@@ -44,7 +44,7 @@ Versiones publicadas y trabajo cerrado: [`../CHANGELOG.md`](../CHANGELOG.md) y e
 - Voz local gratis para todos (ex Fase 7), varias voces de referencia.
 - Retomar respuesta tras interrupción; decir «Capri» de nuevo mientras habla sin cortar/resetear la entrada de voz.
 - **Voz con GPU AMD/Intel (idea de la comunidad):** probar DirectML (ONNX Runtime o torch-directml) empezando por Kokoro en ONNX; OmniVoice depende de CUDA y queda solo NVIDIA. ROCm en Windows todavía no es confiable. Necesita un tester con AMD. Mientras tanto, AMD usa Kokoro por CPU (el perfil automático lo recomienda).
-- **Memoria por voz/chat (solo ideas):** «acordate de que…», «olvidate de…», «¿qué recordás de mí?» sobre `memory.md`.
+- **Memoria por voz/chat:** «acordate de que…», «olvidate de…», «¿qué recordás de mí?» sobre `memory.md`.
 - **Posponer recordatorios (solo ideas):** «10 min más» al sonar.
 - **Salida de audio por voz (solo ideas):** cambiar entre auriculares y parlantes por voz.
 

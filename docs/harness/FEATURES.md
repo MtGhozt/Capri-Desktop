@@ -20,6 +20,7 @@ Concise inventory of what Capri Desktop already ships today. Check this before b
 - Side chat uses a translucent Settings-like look (no dead plus button).
 - Providers: Gemini (default `gemini-flash-lite-latest`), Groq, OpenRouter, Anthropic, Grok/xAI, LM Studio (local), Ollama, and CLI coding agents (Claude, Codex, Cursor, OpenCode).
 - `persona.md` and `memory.md` customization.
+- Voice/chat memory commands: remember, forget, and recall notes in `memory.md`.
 - Direct commands and multi-command routing without calling the LLM.
 
 ## Reminders

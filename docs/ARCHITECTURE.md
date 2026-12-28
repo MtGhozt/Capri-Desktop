@@ -94,6 +94,7 @@ El estado mutable compartido está en `state.js`.
 | `quit-command.js`, `quit-flow.js` | Cerrar Capri con resistencia: pregunta una vez. |
 | `clip-command.js`, `clips.js` | "Guarda eso": dispara el hotkey de Instant Replay y abre la carpeta. |
 | `mic-command.js`, `stop-tts-command.js`, `forget-command.js` | Micrófono, callarse, olvidar la conversación. |
+| `memory-command.js` | «acordate de que…», «olvidate de…», «¿qué recordás de mí?» sobre `memory.md`. |
 | `fix-command.js` | "Cuando digo X quiero decir Y". |
 | `name-command.js` | Cómo llamarte. |
 | `system-command.js` | Apagar, reiniciar, suspender: preguntan primero. |

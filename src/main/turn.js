@@ -15,6 +15,7 @@ const { isQuitCommand } = require('./quit-command');
 const { isClipCommand } = require('./clip-command');
 const { isMuteCommand, isUnmuteCommand } = require('./mic-command');
 const { isForgetCommand } = require('./forget-command');
+const { parseMemoryCommand, runMemoryCommand, memoryReply } = require('./memory-command');
 const { isStopTtsCommand } = require('./stop-tts-command');
 const { parseNameCommand } = require('./name-command');
 const { isWhatsNewCommand } = require('./whats-new');
@@ -140,6 +141,12 @@ function createTurn(deps) {
     if (isMuteCommand(line)) return goMicReply(false);
     if (isUnmuteCommand(line)) return goMicReply(true);
     if (isForgetCommand(line)) return goForgetReply();
+    const memoryOrder = parseMemoryCommand(line);
+    if (memoryOrder) {
+      const result = runMemoryCommand(memoryOrder);
+      if (result.wrote) getLlm()?.reloadPersona?.();
+      return { ok: true, line: announce(memoryReply(result), { chat: true, badge: 'MEM' }) };
+    }
     // typing to her while she's DORMANT (or asking her to wake) brings her back, no model needed
     if (state.overlayFolded || isWakeCommand(line)) return goWakeReply();
     if (isOpenChatCommand(line)) {
