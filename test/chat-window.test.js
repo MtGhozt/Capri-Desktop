@@ -121,3 +121,23 @@ test('chat bounds stay on the saved display and fall back to primary', () => {
   assert.equal(fresh.height, 620);
   assert.ok(fresh.y >= 160);
 });
+
+test('chat window uses translucent frameless options without shadow', () => {
+  let captured = null;
+  class FakeWindow {
+    constructor(opts) {
+      captured = opts;
+      this.webContents = { isLoading: () => false };
+    }
+    isDestroyed() { return false; }
+    on() {}
+    once() {}
+    loadURL() {}
+  }
+  createChatWindow({ BrowserWindow: FakeWindow, existing: null });
+  assert.equal(captured.transparent, true);
+  assert.equal(captured.backgroundColor, '#00000000');
+  assert.equal(captured.frame, false);
+  assert.equal(captured.hasShadow, false);
+  assert.equal(captured.resizable, true);
+});

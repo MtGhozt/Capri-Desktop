@@ -167,8 +167,10 @@ function createChatWindow({
     resizable: true,
     show: false,
     frame: false,
+    transparent: true,
+    hasShadow: false,
     title: 'Capri',
-    backgroundColor: '#0b0712',
+    backgroundColor: '#00000000',
     autoHideMenuBar: true,
     webPreferences: {
       preload: path.join(__dirname, '..', 'preload.js'),
