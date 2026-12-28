@@ -46,6 +46,31 @@ class TtsTextTests(unittest.TestCase):
         self.assertEqual(clean_for_tts("Jajaja, tontito"), "ja, ja, ja, tontito")
         self.assertEqual(clean_for_tts("jajajajajajajaja"), "ja, ja, ja, ja")
 
+    def test_splits_english_laughs_without_touching_normal_words(self):
+        cases = [
+            ("haha", "ha, ha"),
+            ("hahaha", "ha, ha, ha"),
+            ("HAHAHA", "ha, ha, ha"),
+            ("hehe", "he, he"),
+            ("hehehe", "he, he, he"),
+            ("hahah", "ha, ha"),
+            ("ahah", "ha, ha"),
+            ("ahaha", "ha, ha"),
+            ("ahahaha", "ha, ha, ha"),
+            ("hahahahahahahaha", "ha, ha, ha, ha"),
+            ("Hahaha, nice try!", "ha, ha, ha, nice try!"),
+        ]
+        for raw, expected in cases:
+            with self.subTest(raw=raw):
+                self.assertEqual(clean_for_tts(raw), expected)
+
+        for word in (
+            "have", "hello", "here", "happy", "head", "hat", "ahead", "aha",
+            "he", "hi", "huh", "ahem", "uhoh", "behind", "behavior",
+        ):
+            with self.subTest(word=word):
+                self.assertEqual(clean_for_tts(word), word)
+
     def test_splits_long_phrases_at_commas_for_omnivoice_chunks(self):
         parts = split_for_tts(
             "Hola choom, hoy apunta a lluvia leve, probabilidad alta, máx veintisiete, "

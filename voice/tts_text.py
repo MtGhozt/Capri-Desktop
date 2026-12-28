@@ -19,8 +19,12 @@ _DRIVE = re.compile(r"\b([A-Za-z]):(?!\d)")
 _IPV4 = re.compile(r"\b(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})\b")
 _NUM = re.compile(r"\b\d{1,6}\b")
 _SPACE = re.compile(r"\s+")
-# laughs only: run of "ja/je/ji/..." syllables as a standalone token (caja, abeja untouched)
-_LAUGH = re.compile(r"\b(?:j[aeiou]){2,}\b", re.I)
+# laughs only: standalone Spanish (ja/je/...) or English (ha/he/..., ahah/eheh) laugh tokens
+_LAUGH = re.compile(
+    r"\b(?:(?:j[aeiou]){2,}j?|(?:h[aeiou]){2,}h?|(?:[ae]h){2,}[ae]?)\b",
+    re.I,
+)
+_LAUGH_BEAT = re.compile(r"[jh][aeiou]", re.I)
 _TTS_CHUNK = 80
 _BYTE_WORDS = {"GB": "gigas", "MB": "megas", "TB": "teras"}
 
@@ -131,9 +135,11 @@ def split_for_tts(text: str, limit: int = _TTS_CHUNK) -> list[str]:
 
 
 def _laugh_beats(match: re.Match) -> str:
-    # cap at 4 beats so a long laugh does not become a list
-    raw = match.group(0)
-    return ", ".join(raw[i : i + 2].lower() for i in range(0, min(len(raw), 8), 2))
+    # cap at 4 beats so a long laugh does not become a list; odd tails like "hahah" drop the lone letter
+    beats = [b.lower() for b in _LAUGH_BEAT.findall(match.group(0))[:4]]
+    if len(beats) == 1:
+        beats.append(beats[0])
+    return ", ".join(beats)
 
 
 def clean_for_tts(text: str) -> str:
