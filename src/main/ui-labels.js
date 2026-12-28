@@ -107,6 +107,9 @@ const UI = {
       profileBubble: 'Tu PC rinde mejor con {body}. ¿Lo aplico?',
       profileBody: 'voz {voice} y Whisper {whisper}',
       profileLightFx: ' y animaciones ligeras',
+      healthAsk: 'Llevás 2 horas seguidas. ¿Te levantás, te estirás o tomás agua?',
+      healthDone: 'Listo',
+      healthLater: 'Más tarde (30 min)',
     },
     update: {
       nonePending: 'No hay una actualización pendiente.',
@@ -259,6 +262,9 @@ const UI = {
       profileBubble: 'Your PC runs better with {body}. Apply it?',
       profileBody: '{voice} voice and Whisper {whisper}',
       profileLightFx: ' and lighter animations',
+      healthAsk: "You've been going for 2 hours. Stand up, stretch, or drink some water?",
+      healthDone: 'Done',
+      healthLater: 'Later (30 min)',
     },
     update: {
       nonePending: 'No update is pending.',

@@ -125,7 +125,8 @@ El estado mutable compartido está en `state.js`.
 | `voice-install.js`, `voice-ref.js`, `voice-config.js`, `vc-runtime.js` | Instalar la voz, tu propia referencia, lo que recibe el sidecar, el runtime VC++. |
 | `voice-wiring.js` | Diálogos de Ajustes › AUDIO (carpeta, instalar, ref propia) y si la respuesta hablada está encendida. |
 | `chat-settings.js` | Cerebro: proveedor, modelo, claves cifradas y el probe desde Ajustes. |
-| `offers.js` | Burbujas opcionales al arrancar: actualización en GitHub y perfil de hardware. |
+| `offers.js` | Burbujas opcionales al arrancar: actualización en GitHub y perfil de hardware. Arranca y para `health-breaks.js`. |
+| `health-breaks.js` | Pausas de salud: 2 h activas (idle ≥ 5 min reinicia) → burbuja Listo / Más tarde (30 min). Toggle en Comportamiento. |
 | `recommend-profile.js`, `assistants.js`, `agent-brain.js` | Perfiles sugeridos, agentes que vigila y usarlos como cerebro. |
 | `hearing.js` | Sensibilidad de la wake word, hotkey del push-to-talk y el texto de «Probar micrófono» (`voice.micTest()` ↔ evento `mic_test` del sidecar). |
 | `game-detect.js`, `game-mode.js`, `game-quiet.js`, `game-window.js`, `game-comment.js` | Un juego a pantalla completa: bajarse de la GPU, no robar foco ni clics, comentar sólo con voz. |

@@ -262,6 +262,33 @@ export function wireCommands({
         };
         break;
       }
+      case 'health-break': {
+        const P = pickUi(config.lang).menu.panel;
+        const prevAction = panel.onAction;
+        panel.say({
+          kind: 'info',
+          badge: 'PAUSA',
+          line: cmd.text,
+          hold: null,
+          actions: [
+            { id: 'health-done', label: cmd.done || P.healthDone, primary: true },
+            { id: 'health-later', label: cmd.later || P.healthLater },
+          ],
+        });
+        panel.onAction = (id) => {
+          if (id === 'health-done' || id === 'health-later') {
+            host.menuAction({
+              id: 'health-break-answer',
+              value: id === 'health-later' ? 'later' : 'done',
+            }).catch(() => {});
+            panel.onAction = prevAction;
+            panel.hide();
+            return;
+          }
+          prevAction?.(id);
+        };
+        break;
+      }
       case 'profile-ask': { // auto profile from PC hardware (Aplicar / Ahora no)
         const P = pickUi(config.lang).menu.panel;
         const prevAction = panel.onAction;

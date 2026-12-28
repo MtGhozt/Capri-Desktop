@@ -69,6 +69,7 @@ function createMenuActions(deps) {
     maybeOfferProfile,
     answerProfilePrompt,
     answerReminderFire,
+    answerHealthBreak,
     runDiagnostics,
     armAutoLook,
     doQuit,
@@ -340,6 +341,8 @@ function createMenuActions(deps) {
         return answerProfilePrompt(value);
       case 'reminder-fired-answer':
         return answerReminderFire(value);
+      case 'health-break-answer':
+        return answerHealthBreak(value);
       case 'share-logs': {
         const file = voiceLogPath();
         fs.mkdirSync(path.dirname(file), { recursive: true });
@@ -508,6 +511,7 @@ function createMenuActions(deps) {
       case 'unlock-greeting': updateConfig({ behavior: { unlockGreeting: Boolean(value) } }); break;
       case 'caresses': updateConfig({ behavior: { caresses: Boolean(value) } }); break;
       case 'music-dance': updateConfig({ behavior: { musicDance: Boolean(value) } }); break;
+      case 'health-breaks': updateConfig({ behavior: { healthBreaks: Boolean(value) } }); break;
       case 'compact-mode': break; // removed: ignore legacy menu / config compact
       case 'app-fx': updateConfig({ fx: { apps: Boolean(value) } }); break;
       case 'scanlines': updateConfig({ fx: { scanlines: Boolean(value) } }); break;

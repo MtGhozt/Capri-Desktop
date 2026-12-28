@@ -3,13 +3,14 @@
 // Optional bubbles after boot: a new Capri release on GitHub, and a hardware profile suggestion.
 // Pending answers live here so main.js only wires sendCommand / updateConfig.
 
-const { app, shell } = require('electron');
+const { app, shell, powerMonitor } = require('electron');
 
 const config = require('./config');
 const { resolveLang, systemLanguages } = require('./lang');
 const { uiLabels, uiFill } = require('./ui-labels');
 const { checkForUpdate } = require('./updates');
 const { setAvailable, setCheckResult, installUpdate } = require('./update-install');
+const { createHealthBreaks } = require('./health-breaks');
 const {
   recommendProfile, detectHardware, hardwareFingerprint, shouldOfferBubble,
   applyPatch, bubbleLine, matchesConfig,
@@ -21,6 +22,7 @@ function createOffers(deps) {
     sendCommand,
     appLog,
     gameQuietActive,
+    isGameActive = () => false,
   } = deps;
 
   let pendingUpdate = null;
@@ -29,6 +31,17 @@ function createOffers(deps) {
   function speechLang() {
     return resolveLang(config.load().lang, systemLanguages(app));
   }
+
+  const healthBreaks = createHealthBreaks({
+    sendCommand,
+    getIdleTime: () => {
+      try { return powerMonitor.getSystemIdleTime(); } catch { return 0; }
+    },
+    enabled: () => config.load().behavior?.healthBreaks !== false,
+    visible: () => config.load().visible !== false,
+    gameActive: () => Boolean(isGameActive()),
+    lang: () => speechLang(),
+  });
 
   function askUpdate(update, text) {
     pendingUpdate = update;
@@ -130,6 +143,9 @@ function createOffers(deps) {
     answerUpdatePrompt,
     maybeOfferProfile,
     answerProfilePrompt,
+    startHealthBreaks: () => healthBreaks.start(),
+    stopHealthBreaks: () => healthBreaks.stop(),
+    answerHealthBreak: (value) => healthBreaks.answer(value),
   };
 }
 

@@ -84,6 +84,8 @@ const PACK = {
         commentFreq: 'Frecuencia (min–máx)', minMin: 'Mínimo en minutos', maxMin: 'Máximo en minutos',
         musicDance: 'Bailar con música', comments: 'Comentarios', greetings: 'Saludos',
         unlockGreeting: 'Saludo al desbloquear', caresses: 'Caricias', recommendProfile: 'Recomendar perfil para mi PC',
+        healthBreaks: 'Pausas de salud',
+        healthBreaksHint: 'Tras 2 horas seguidas, te sugiere levantarte, estirarte o tomar agua.',
         saveClip: 'Guardar clip', clipsFolder: 'Abrir carpeta de clips', clipsSection: 'CLIPS', behaviorSection: 'COMPORTAMIENTO',
         skillsHint: 'HABILIDADES: apagá lo que no uses. Capri deja de buscarlo y el modelo ya no lo lee (prompt más chico y rápido). «Sentir la PC» avisa si conectás o sacás auriculares/mando/celu, el cargador, CPU alta o batería baja.',
         appRulesSection: 'REGLAS POR APP',
@@ -189,6 +191,7 @@ const PACK = {
         updateNow: 'Actualizar ahora', updatePage: 'Abrir página', updateLater: 'Más tarde', updateSkip: 'Saltar esta versión',
         profileApply: 'Aplicar', profileLater: 'Ahora no', quitYes: 'Sí', quitNo: 'No',
         reminderDone: 'Listo', reminderSnooze: '10 min más',
+        healthDone: 'Listo', healthLater: 'Más tarde (30 min)',
       },
       vozPanel: {
         audioSection: 'AUDIO', hearingSection: 'OÍDO Y VOZ', defaultMic: 'Predeterminado',
@@ -296,6 +299,8 @@ const PACK = {
         commentFreq: 'Frequency (min–max)', minMin: 'Minimum minutes', maxMin: 'Maximum minutes',
         musicDance: 'Dance to music', comments: 'Comments', greetings: 'Greetings',
         unlockGreeting: 'Greeting on unlock', caresses: 'Petting', recommendProfile: 'Recommend profile for my PC',
+        healthBreaks: 'Health breaks',
+        healthBreaksHint: 'After 2 hours in a row, she suggests standing up, stretching, or drinking water.',
         saveClip: 'Save clip', clipsFolder: 'Open clips folder', clipsSection: 'CLIPS', behaviorSection: 'BEHAVIOR',
         skillsHint: 'SKILLS: turn off what you do not use. Capri stops matching them and the model reads less (smaller, faster prompt). “Sense the PC” notices headphones, gamepad, phone, charger, high CPU, or low battery.',
         appRulesSection: 'APP RULES',
@@ -401,6 +406,7 @@ const PACK = {
         updateNow: 'Update now', updatePage: 'Open page', updateLater: 'Later', updateSkip: 'Skip this version',
         profileApply: 'Apply', profileLater: 'Not now', quitYes: 'Yes', quitNo: 'No',
         reminderDone: 'Done', reminderSnooze: '10 more min',
+        healthDone: 'Done', healthLater: 'Later (30 min)',
       },
       vozPanel: {
         audioSection: 'AUDIO', hearingSection: 'HEARING & VOICE', defaultMic: 'Default',

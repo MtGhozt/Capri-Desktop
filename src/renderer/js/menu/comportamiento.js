@@ -244,6 +244,15 @@ export function renderTail(menu, state, ctx) {
     labels: yn,
     onChange: (on) => menu.act('music-dance', on),
   });
+  toggle(m.healthBreaks, {
+    setting: 'behavior',
+    on: cfg.behavior?.healthBreaks !== false,
+    labels: yn,
+    onChange: (on) => menu.act('health-breaks', on),
+  });
+  const healthHint = build('div', 'appmenu__hint', m.healthBreaksHint);
+  healthHint.dataset.setting = 'behavior';
+  body.append(healthHint);
   const skillsHint = build('div', 'appmenu__hint', m.skillsHint);
   skillsHint.dataset.setting = 'behavior';
   body.append(skillsHint);

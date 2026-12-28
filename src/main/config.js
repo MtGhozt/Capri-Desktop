@@ -109,6 +109,7 @@ const DEFAULTS = {
     unlockGreeting: true,
     caresses: true,
     musicDance: true,
+    healthBreaks: true,      // suggest a stand / stretch / water break after 2 h active
   },
   hearing: {
     fixes: [],               // what she hears wrong, read as what you meant: [{ heard, meant }] (see fixes.js)

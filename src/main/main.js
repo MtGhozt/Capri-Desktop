@@ -579,9 +579,9 @@ const offers = createOffers({
   updateConfig,
   sendCommand,
   appLog: (text) => appLog(text),
-  gameQuietActive: () => gameQuiet.active(),
+  gameQuietActive: () => gameQuiet.active(), isGameActive: () => Boolean(gameMode?.active?.()),
 });
-const { runUpdateCheck, answerUpdatePrompt, maybeOfferProfile, answerProfilePrompt } = offers;
+const { runUpdateCheck, answerUpdatePrompt, maybeOfferProfile, answerProfilePrompt, startHealthBreaks, stopHealthBreaks, answerHealthBreak } = offers;
 
 async function maybeOpenSetupHint() {
   const cfg = config.load();
@@ -754,7 +754,7 @@ const applyMenuAction = createMenuActions({
   sendCommand, playDemo, toggleVisible, updateConfig, pickVoiceDir, runVoiceInstall,
   pickVoiceRefWav, pickVoiceRefText, saveVoiceRef, clearVoiceRef, setChatProvider, reorderBrains,
   setChatModel, setChatKey, probeChatFromMenu, runUpdateCheck, answerUpdatePrompt,
-  maybeOfferProfile, answerProfilePrompt, answerReminderFire: (v) => reminderFire.answer(v),
+  maybeOfferProfile, answerProfilePrompt, answerHealthBreak, answerReminderFire: (v) => reminderFire.answer(v),
   runDiagnostics, armAutoLook, doQuit, connectSpotify,
   disconnectSpotify, fitOverlay,
   rebuildTray: (...args) => rebuildTray(...args),
@@ -1294,7 +1294,7 @@ function main() {
       onRelock: () => gameWindow.relock(),
     });
     createTrayIcon();
-    comments.start();
+    comments.start(); startHealthBreaks();
     pcSense = wirePcSense({ config, state, sendCommand, speakLine, isGameActive: () => Boolean(gameMode?.active?.()), log: (line) => logEvent(voiceLogPath(), `[capri] ${line}`) });
     pcSense.start();
     armAutoLook();
@@ -1414,7 +1414,7 @@ function main() {
     windowWatch?.stop();
     gameMode?.stop();
     reminders?.stop();
-    comments?.stop();
+    comments?.stop(); stopHealthBreaks?.();
     pcSense?.stop();
     voice?.stop();
     lms?.unload();

@@ -140,6 +140,7 @@ function createMenuState(deps) {
           unlockGreeting: cfg.behavior?.unlockGreeting !== false,
           caresses: cfg.behavior?.caresses !== false,
           musicDance: cfg.behavior?.musicDance !== false,
+          healthBreaks: cfg.behavior?.healthBreaks !== false,
         },
         appFx: cfg.fx?.apps !== false,
         scanlines: cfg.fx?.scanlines !== false,
