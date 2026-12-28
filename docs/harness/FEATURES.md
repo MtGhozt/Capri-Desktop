@@ -5,16 +5,19 @@ Concise inventory of what Capri Desktop already ships today. Check this before b
 ## Overlay & character
 - Click-through desktop overlay; sits on windows, taskbar, or corner; cross-monitor drag.
 - `DORMANT` fold, biochip stow, animations/FX, `cyberpunk` and `capri` themes.
+- Per-app show/hide/sleep rules with same-monitor awareness (`app-presence.js`).
 
 ## Voice pipeline & languages
 - Python 3.11 sidecar on `127.0.0.1` (wake word, STT, TTS).
 - OpenWakeWord + Whisper wake word; keyboard PTT + gamepad PTT.
 - faster-whisper STT with hearing fixes and follow-up listening.
 - OmniVoice TTS with Kokoro fallback and custom voice clone.
+- TTS text cleanup splits Spanish (`jaja`) and English (`haha`/`hehe`) laughs into beats.
 - Full ES/EN localization across UI, tray, updater, apps, voice, and errors, plus `auto` OS language detection.
 
 ## Chat & brains
 - Overlay speech bubble and standalone side-chat window sharing one turn pipeline.
+- Side chat uses a translucent Settings-like look (no dead plus button).
 - Providers: Gemini (default `gemini-flash-lite-latest`), Groq, OpenRouter, Anthropic, Grok/xAI, LM Studio (local), Ollama, and CLI coding agents (Claude, Codex, Cursor, OpenCode).
 - `persona.md` and `memory.md` customization.
 - Direct commands and multi-command routing without calling the LLM.
@@ -44,6 +47,7 @@ Concise inventory of what Capri Desktop already ships today. Check this before b
 
 ## Updater & diagnostics
 - GitHub Releases check every 24h, SHA-256 verified installer download and launch.
+- About shows an Ankar-style Updates view: release notes, status, progress bar, silent install with `--force-run` relaunch, and `%TEMP%\capri-update` cleanup.
 - Hardware profile recommender, redacted Diagnostics report, and `voice.log`.
 
 ## Settings tabs

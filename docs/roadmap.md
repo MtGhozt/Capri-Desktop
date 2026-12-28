@@ -12,8 +12,7 @@ Versiones publicadas y trabajo cerrado: [`../CHANGELOG.md`](../CHANGELOG.md) y e
 
 ## Lo próximo
 
-- **0.6.0:** lista de apps en Ajustes (mostrar/ocultar/dormir según app activa, con conciencia por monitor) + rediseño visual del chat lateral; pasada dedicada de código muerto justo después de la 0.6.0.
-- **0.6.1:** pestaña/vista de Actualizaciones estilo Ankar (notas del release antes de instalar, estado visible, barra de progreso, `--force-run` al relanzar, limpiar `%TEMP%\capri-update`) + fix de `_LAUGH` en `voice/tts_text.py` para `ha/he` en inglés.
+- **0.6.0:** lista de apps en Ajustes (mostrar/ocultar/dormir según app activa, con conciencia por monitor) + rediseño visual del chat lateral + vista de Actualizaciones estilo Ankar (notas del release antes de instalar, estado visible, barra de progreso, `--force-run` al relanzar, limpiar `%TEMP%\capri-update`) + fix de `_LAUGH` en `voice/tts_text.py` para `ha/he` en inglés; pasada dedicada de código muerto justo después de la 0.6.0.
 - **0.7.0:** solo WhatsApp (siempre confirmando antes de enviar, apagado jugando online).
 - **0.8.0:** solo modo música al ritmo (con las animaciones existentes).
 - **AMD/Intel GPU:** sin número de versión hasta conseguir tester con AMD (Kokoro en CPU mientras tanto).

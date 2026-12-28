@@ -176,7 +176,8 @@ function createAppsWiring({ log, announce, sendCommand, zap, spark, getOverlay }
     }
     const name = path.basename(file).replace(/\.(exe|lnk)$/i, '');
     if (!add) {
-      const exe = /\.exe$/i.test(target) ? processName(target) : path.basename(target);
+      const exe = /\.exe$/i.test(target) ? path.basename(target) : '';
+      if (!exe) return { ok: false, message: '' };
       return { ok: true, name, exe, target };
     }
     return addApp({

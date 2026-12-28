@@ -4,20 +4,27 @@
 // active (always or only when maximized/fullscreen). Hide and sleep only act on Capri's monitor so
 // full-screen/maximized work on a second screen leaves her alone. Never mutates config.visible.
 
-const { gameAppKey, entryMatches, normalizeAppEntry } = require('./game-detect');
+const { gameAppKey, normalizeAppEntry } = require('./game-detect');
 
 const SELF_EXES = new Set(['capri.exe', 'electron.exe']);
 const ACTIONS = ['show', 'hide', 'sleep'];
 const WHENS = ['any', 'maximized'];
 
+// Basename only: substring matching would treat `code.exe` as a hit for `encode.exe`.
+function ruleExeKey(value) {
+  const exe = gameAppKey(value);
+  if (!exe) return '';
+  return exe.endsWith('.exe') ? exe : `${exe}.exe`;
+}
+
 function isSelfExe(exePath) {
-  return SELF_EXES.has(gameAppKey(exePath));
+  return SELF_EXES.has(ruleExeKey(exePath));
 }
 
 function normalizeRule(raw) {
   const parsed = normalizeAppEntry(raw);
   if (!parsed) return null;
-  const exe = gameAppKey(parsed.match);
+  const exe = ruleExeKey(parsed.match);
   if (!exe || SELF_EXES.has(exe)) return null;
   const rawAction = String(raw?.action || '').trim().toLowerCase();
   const action = ACTIONS.includes(rawAction) ? rawAction : 'hide';
@@ -43,7 +50,7 @@ function upsertAppRule(rules, raw) {
   const list = cleanAppRules(rules);
   const entry = normalizeRule(raw);
   if (!entry) return list;
-  const idx = list.findIndex((r) => r.exe === entry.exe || entryMatches(r.exe, entry.exe));
+  const idx = list.findIndex((r) => r.exe === entry.exe);
   if (idx >= 0) {
     const explicitName = String(raw?.name || '').trim();
     list[idx] = { ...entry, name: explicitName || list[idx].name };
@@ -54,15 +61,15 @@ function upsertAppRule(rules, raw) {
 }
 
 function removeAppRule(rules, exe) {
-  const key = gameAppKey(exe);
+  const key = ruleExeKey(exe);
   if (!key) return cleanAppRules(rules);
-  return cleanAppRules(rules).filter((r) => r.exe !== key && !entryMatches(r.exe, exe));
+  return cleanAppRules(rules).filter((r) => r.exe !== key);
 }
 
 function matchesShowRule(windows, rules) {
-  const key = gameAppKey(windows?.fgExe);
+  const key = ruleExeKey(windows?.fgExe);
   if (!key || SELF_EXES.has(key)) return false;
-  const rule = cleanAppRules(rules).find((r) => entryMatches(r.exe, windows.fgExe));
+  const rule = cleanAppRules(rules).find((r) => r.exe === key);
   if (!rule || rule.action !== 'show') return false;
   if (rule.when === 'maximized' && !windows?.fgMax && !windows?.fgFull) return false;
   return true;
@@ -70,9 +77,9 @@ function matchesShowRule(windows, rules) {
 
 function evaluatePresence({ windows, rules, sameMonitor = true, gameActive = false } = {}) {
   if (gameActive && !matchesShowRule(windows, rules)) return { kind: 'defer', reason: 'game-mode' };
-  const key = gameAppKey(windows?.fgExe);
+  const key = ruleExeKey(windows?.fgExe);
   if (!key || SELF_EXES.has(key)) return { kind: 'ignore', reason: 'self' };
-  const rule = cleanAppRules(rules).find((r) => entryMatches(r.exe, windows.fgExe));
+  const rule = cleanAppRules(rules).find((r) => r.exe === key);
   if (!rule) return { kind: 'none' };
   if (rule.when === 'maximized' && !windows?.fgMax && !windows?.fgFull) {
     return { kind: 'none', reason: 'not-maximized' };

@@ -53,6 +53,29 @@ test('normalizeRule, cleanAppRules, upsertAppRule, and removeAppRule manage rule
   ]);
 });
 
+test('rule exe keys keep .exe, collapse pick-program names, and match the basename exactly', () => {
+  assert.equal(normalizeRule({ exe: 'capri', action: 'hide' }), null);
+  assert.deepEqual(
+    normalizeRule({ exe: 'Code', name: 'VS Code', action: 'hide', when: 'maximized' }),
+    { exe: 'code.exe', name: 'VS Code', action: 'hide', when: 'maximized' },
+  );
+
+  const picked = upsertAppRule([], { exe: 'Code', name: 'VS Code', action: 'hide', when: 'maximized' });
+  const merged = upsertAppRule(picked, { exe: 'code.exe', action: 'sleep', when: 'any' });
+  assert.deepEqual(merged, [{ exe: 'code.exe', name: 'VS Code', action: 'sleep', when: 'any' }]);
+  assert.deepEqual(removeAppRule(merged, 'Code'), []);
+
+  const rules = [{ exe: 'code.exe', name: 'VS Code', action: 'hide', when: 'any' }];
+  assert.equal(
+    evaluatePresence({ windows: { fgExe: 'C:\\Tools\\Code.exe' }, rules }).action,
+    'hide',
+  );
+  assert.deepEqual(
+    evaluatePresence({ windows: { fgExe: 'C:\\Tools\\encode.exe' }, rules }),
+    { kind: 'none' },
+  );
+});
+
 test('evaluatePresence respects when, per-monitor, self exe, and game mode', () => {
   const rules = [
     { exe: 'code.exe', name: 'Code', action: 'hide', when: 'maximized' },
