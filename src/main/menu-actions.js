@@ -127,10 +127,12 @@ function createMenuActions(deps) {
       case 'apps-promote': return promoteApp(value);
       case 'app-rule-save':
         updateConfig({ appRules: upsertAppRule(config.load().appRules, value) });
+        getGameMode()?.update?.(getLastWindows());
         appPresence?.syncRules?.(getLastWindows());
         return { ok: true };
       case 'app-rule-remove':
         updateConfig({ appRules: removeAppRule(config.load().appRules, value) });
+        getGameMode()?.update?.(getLastWindows());
         appPresence?.syncRules?.(getLastWindows());
         return { ok: true };
       case 'app-rule-pick':

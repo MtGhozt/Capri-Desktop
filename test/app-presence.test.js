@@ -8,9 +8,11 @@ const {
   cleanAppRules,
   upsertAppRule,
   removeAppRule,
+  matchesShowRule,
   evaluatePresence,
   createAppPresence,
 } = require('../src/main/app-presence');
+const { createGameMode } = require('../src/main/game-mode');
 
 test('isSelfExe recognizes Capri and Electron executables', () => {
   assert.equal(isSelfExe('C:\\Apps\\Capri.exe'), true);
@@ -167,26 +169,47 @@ test('sleep uses sleep/wake and does not wake when already folded', () => {
   assert.deepEqual(cmds, []);
 });
 
-test('show temporarily unhides and wakes, then syncRules restores on delete', () => {
+test('show respects manual stow, restores hide/sleep without double wake, and syncRules restores hide', () => {
   const cmds = [];
-  let rules = [{ exe: 'discord.exe', action: 'show', when: 'any' }];
+  let rules = [
+    { exe: 'discord.exe', action: 'show', when: 'any' },
+    { exe: 'code.exe', action: 'hide', when: 'any' },
+    { exe: 'obs64.exe', action: 'sleep', when: 'any' },
+  ];
   let visible = false;
   let folded = true;
   const presence = createAppPresence({
     getRules: () => rules,
     isUserVisible: () => visible,
     isOverlayFolded: () => folded,
-    sendCommand: (name, payload) => cmds.push([name, payload]),
+    sendCommand: (name, payload) => cmds.push(payload ? [name, payload] : [name]),
   });
 
+  // (a) Manual stow (isUserVisible() === false) is respected by show.
   presence.update({ fgExe: 'C:\\Discord.exe' });
-  assert.deepEqual(cmds, [['stow', { on: false }], ['wake', { silent: true }]]);
+  assert.deepEqual(cmds, []);
   assert.equal(visible, false);
 
-  // Deleting the active rule while Settings/self is in front restores immediately.
-  rules = [];
+  // (b) Switching from automatic sleep or hide to show restores cleanly without double-waking.
+  visible = true;
+  folded = false;
+  presence.update({ fgExe: 'C:\\obs64.exe' });
+  folded = true;
+  presence.update({ fgExe: 'C:\\Discord.exe' });
+  assert.deepEqual(cmds, [['sleep'], ['wake', { silent: true }]]);
+
+  cmds.length = 0;
+  folded = false;
+  presence.update({ fgExe: 'C:\\Code.exe' });
+  presence.update({ fgExe: 'C:\\Discord.exe' });
+  assert.deepEqual(cmds, [['stow', { on: true }], ['stow', { on: false }]]);
+
+  // (c) Deleting an active hide rule while Settings/self is in front restores immediately.
+  cmds.length = 0;
+  presence.update({ fgExe: 'C:\\Code.exe' });
+  rules = [{ exe: 'discord.exe', action: 'show', when: 'any' }];
   presence.syncRules({ fgExe: 'C:\\Apps\\Capri.exe' });
-  assert.deepEqual(cmds, [['stow', { on: false }], ['wake', { silent: true }], ['stow', { on: true }]]);
+  assert.deepEqual(cmds, [['stow', { on: true }], ['stow', { on: false }]]);
 });
 
 test('game mode defers without restoring an already-applied rule', () => {
@@ -202,4 +225,59 @@ test('game mode defers without restoring an already-applied rule', () => {
   gameActive = true;
   presence.update({ fgExe: 'D:\\Games\\Game.exe', fgFull: true });
   assert.deepEqual(cmds, [['stow', { on: true }]]);
+});
+
+test('explicit show rule overrides gameMode for fullscreen non-game apps like ankar.exe', () => {
+  const cmds = [];
+  let rules = [{ exe: 'ankar.exe', action: 'show', when: 'any' }];
+  let folded = false;
+  const gameMode = createGameMode({
+    enabled: () => true,
+    apps: () => [],
+    showOverride: (w) => matchesShowRule(w, rules),
+    onEnter: () => { folded = true; },
+    onExit: () => { folded = false; },
+  });
+  const presence = createAppPresence({
+    getRules: () => rules,
+    isUserVisible: () => true,
+    isOverlayFolded: () => folded,
+    isGameActive: () => gameMode.active(),
+    sendCommand: (name, payload) => cmds.push(payload ? [name, payload] : [name]),
+  });
+
+  const tick = (win) => {
+    gameMode.update(win);
+    presence.update(win);
+  };
+
+  // Fullscreen ankar.exe with when:'any' stays out of game mode and never sleeps.
+  tick({ fgExe: 'C:\\Apps\\ankar.exe', fgFull: true });
+  assert.equal(gameMode.active(), false);
+  assert.deepEqual(cmds, []);
+
+  // Real fullscreen game enters game mode and folds Capri.
+  tick({ fgExe: 'D:\\Games\\Hades.exe', fgFull: true });
+  assert.equal(gameMode.active(), true);
+  assert.equal(folded, true);
+
+  // Switching to ankar.exe exits game mode immediately and wakes cleanly even if still folded.
+  gameMode.update({ fgExe: 'C:\\Apps\\ankar.exe', fgFull: true });
+  assert.equal(gameMode.active(), false);
+  folded = true;
+  presence.update({ fgExe: 'C:\\Apps\\ankar.exe', fgFull: true });
+  assert.deepEqual(cmds, [['wake', { silent: true }]]);
+  folded = false;
+
+  // Returning to Hades.exe clears the show rule and re-enters game mode normally.
+  tick({ fgExe: 'D:\\Games\\Hades.exe', fgFull: true });
+  assert.equal(gameMode.active(), true);
+  assert.equal(folded, true);
+
+  // when:'maximized' with fgFull:true also overrides game mode.
+  rules = [{ exe: 'ankar.exe', action: 'show', when: 'maximized' }];
+  tick({ fgExe: 'C:\\Apps\\ankar.exe', fgFull: true });
+  assert.equal(gameMode.active(), false);
+  assert.equal(folded, false);
+  assert.deepEqual(cmds, [['wake', { silent: true }]]);
 });

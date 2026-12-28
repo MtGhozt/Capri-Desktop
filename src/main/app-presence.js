@@ -59,8 +59,17 @@ function removeAppRule(rules, exe) {
   return cleanAppRules(rules).filter((r) => r.exe !== key && !entryMatches(r.exe, exe));
 }
 
+function matchesShowRule(windows, rules) {
+  const key = gameAppKey(windows?.fgExe);
+  if (!key || SELF_EXES.has(key)) return false;
+  const rule = cleanAppRules(rules).find((r) => entryMatches(r.exe, windows.fgExe));
+  if (!rule || rule.action !== 'show') return false;
+  if (rule.when === 'maximized' && !windows?.fgMax && !windows?.fgFull) return false;
+  return true;
+}
+
 function evaluatePresence({ windows, rules, sameMonitor = true, gameActive = false } = {}) {
-  if (gameActive) return { kind: 'defer', reason: 'game-mode' };
+  if (gameActive && !matchesShowRule(windows, rules)) return { kind: 'defer', reason: 'game-mode' };
   const key = gameAppKey(windows?.fgExe);
   if (!key || SELF_EXES.has(key)) return { kind: 'ignore', reason: 'self' };
   const rule = cleanAppRules(rules).find((r) => entryMatches(r.exe, windows.fgExe));
@@ -87,11 +96,11 @@ function createAppPresence({
   let hidHer = false;
   let sleptHer = false;
   let wasFoldedBeforeSleep = false;
-  let showedHer = false;
   let appliedExe = '';
   let appliedAction = '';
 
   function restore() {
+    let woke = false;
     if (hidHer) {
       hidHer = false;
       if (isUserVisible()) sendCommand('stow', { on: false });
@@ -100,14 +109,14 @@ function createAppPresence({
       sleptHer = false;
       const prevFolded = wasFoldedBeforeSleep;
       wasFoldedBeforeSleep = false;
-      if (!prevFolded && isUserVisible()) sendCommand('wake', { silent: true });
-    }
-    if (showedHer) {
-      showedHer = false;
-      if (!isUserVisible()) sendCommand('stow', { on: true });
+      if (!prevFolded && isUserVisible()) {
+        sendCommand('wake', { silent: true });
+        woke = true;
+      }
     }
     appliedExe = '';
     appliedAction = '';
+    return woke;
   }
 
   function update(windows) {
@@ -118,13 +127,29 @@ function createAppPresence({
       sameMonitor: sameMonitor(windows),
       gameActive: isGameActive(),
     });
-    if (decision.kind === 'defer' || decision.kind === 'ignore') return;
+    if (decision.kind === 'defer') {
+      if (appliedAction === 'show') {
+        appliedExe = '';
+        appliedAction = '';
+      }
+      return;
+    }
+    if (decision.kind === 'ignore') return;
     if (decision.kind === 'none') {
       restore();
       return;
     }
     const { action, rule } = decision;
     if (action === appliedAction && rule.exe === appliedExe) return;
+    if (action === 'show') {
+      const wokeByRestore = appliedAction && appliedAction !== 'show' ? restore() : false;
+      appliedExe = rule.exe;
+      appliedAction = action;
+      if (isUserVisible() && isOverlayFolded() && !wokeByRestore) {
+        sendCommand('wake', { silent: true });
+      }
+      return;
+    }
     if (appliedAction && appliedAction !== action) restore();
     appliedExe = rule.exe;
     appliedAction = action;
@@ -140,12 +165,6 @@ function createAppPresence({
         sleptHer = true;
         if (!wasFoldedBeforeSleep) sendCommand('sleep');
       }
-    } else if (action === 'show') {
-      if (!showedHer && !isUserVisible()) {
-        showedHer = true;
-        sendCommand('stow', { on: false });
-      }
-      if (isOverlayFolded()) sendCommand('wake', { silent: true });
     }
   }
 
@@ -168,6 +187,7 @@ module.exports = {
   cleanAppRules,
   upsertAppRule,
   removeAppRule,
+  matchesShowRule,
   evaluatePresence,
   createAppPresence,
 };

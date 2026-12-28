@@ -19,7 +19,7 @@ const { createLlm } = require('./llm');
 const { PROVIDERS, providerOptions, BRAIN_GROUPS, FREE_KEY_LINKS, OWN_KEY_LINKS, provider } = require('./chat-providers');
 const { keepCaptureFile } = require('./screen-look');
 const { gameAppKey, windowedGameInFront } = require('./game-detect');
-const { createAppPresence } = require('./app-presence');
+const { createAppPresence, matchesShowRule } = require('./app-presence');
 const { detectAgents, pickAuto, openAgentIds, runAgent } = require('./agent-brain');
 const { renderSwitches, HINTS: RENDER_HINTS, SOFTWARE_CONFIRM } = require('./render-mode');
 const { createLms } = require('./lms');
@@ -1279,6 +1279,7 @@ function main() {
     gameMode = createGameMode({
       enabled: () => normalizeGamingMode(config.load().gaming?.mode) !== 'off',
       apps: () => config.load().gaming?.apps || [],
+      showOverride: (windows) => matchesShowRule(windows, config.load().appRules),
       setWakeMuted: (on) => voice?.setWakeMuted?.(on),
       exitDelayMs: FOCUS_LOSS_DEBOUNCE_MS, // focus must be gone 10 s: a flicker never ends game mode
       onDecision: (decision) => gameWindow.log(`game decision=${decision.reason} rule=${decision.rule} exe=${decision.exe || '?'} full=${decision.full}`),

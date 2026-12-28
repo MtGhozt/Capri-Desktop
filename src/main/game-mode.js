@@ -19,6 +19,7 @@ function exeKey(windows) {
 function createGameMode({
   enabled = () => true,
   apps = () => [],
+  showOverride = () => false,
   onEnter = () => {},
   onExit = () => {},
   onUnlock = () => {}, // focus lost: clicks/chat back while VRAM grace still runs
@@ -68,6 +69,13 @@ function createGameMode({
 
     if (!enabled()) {
       leave(); // switched to OFF while she was away
+      return;
+    }
+    if (showOverride(windows)) {
+      onDecision({
+        reason: 'overridden', rule: 'app-show', exe: windows?.fgExe, full: Boolean(windows?.fgFull),
+      });
+      leave();
       return;
     }
     if (gameOnScreen(windows, apps())) {
