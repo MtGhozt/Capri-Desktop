@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.5.2] - 2026-12-27
+
+### Idioma
+
+- **Localización al inglés completa:** interfaz, bandeja del sistema, actualizador, apps, estado de voz y errores visibles para el usuario, incluida la resolución automática (`auto`) del idioma del sistema.
+- **Notas de agente al cambiar de idioma:** se refrescan las notas en caché al cambiar el idioma.
+
+### Limpieza y documentación
+
+- **Código muerto eliminado:** se quitaron restos de idiomas eliminados y el panel heredado inalcanzable de cerebro en Ajustes.
+- **Documentación:** se actualizó `docs/roadmap.md`.
+
 ## [0.5.1] - 2026-12-22
 
 ### Voz
