@@ -3,12 +3,12 @@
 const PACK = {
   es: {
     common: {
-      yes: 'SÍ', no: 'NO', on: 'ACTIVO', off: 'INACTIVO', muted: 'MUTEADO', close: 'Cerrar',
+      yes: 'SÍ', no: 'NO', on: 'ACTIVO', muted: 'MUTEADO', close: 'Cerrar',
       loading: 'Cargando…', confirm: 'CONFIRMAR', ready: 'LISTO', default: 'PREDETERMINADO',
       tzAuto: 'Automático (Windows)', settingsLoadFail: 'No pude cargar los ajustes.',
-      capture: 'PULSA LA COMBINACIÓN…', change: 'CAMBIAR', copy: 'COPIAR', copied: 'COPIADO',
+      capture: 'PULSA LA COMBINACIÓN…', change: 'CAMBIAR', copied: 'COPIADO',
       save: 'GUARDAR', saved: 'GUARDADO', deleted: 'BORRADO', author: 'Autor',
-      moreProviders: 'Más proveedores…', activeDot: ' · activo', fail: 'Falló.', ok: 'Listo.',
+      moreProviders: 'Más proveedores…', activeDot: ' · activo', fail: 'Falló.',
     },
     tabs: {
       model: 'Cerebro', agents: 'Agentes', memory: 'Memoria y personalidad', hearing: 'Oído y voz',
@@ -79,7 +79,7 @@ const PACK = {
         tz: 'País / zona horaria', city: 'Ciudad / país (clima)', cityPh: 'Ej.: Madrid, España',
         cityEmpty: 'Vacío = sin clima ni feriados.', startup: 'Iniciar con Windows',
         deskShortcut: 'Acceso directo en Escritorio', userName: 'Tu nombre',
-        timeFormat: 'Formato de hora', time12: '12 h', time24: '24 h', gaming: 'En juegos',
+        timeFormat: 'Formato de hora', gaming: 'En juegos',
         gamingQuiet: 'No molestar', gamingComment: 'Comentar de vez en cuando',
         commentFreq: 'Frecuencia (min–máx)', minMin: 'Mínimo en minutos', maxMin: 'Máximo en minutos',
         musicDance: 'Bailar con música', comments: 'Comentarios', greetings: 'Saludos',
@@ -118,15 +118,11 @@ const PACK = {
         noAudio: 'Ningún audio elegido todavía.', transcriptPh: 'Qué dice el audio (palabra por palabra)',
         refMissingWav: 'Falta elegir el audio', refMissingTranscript: 'Falta escribir lo que dice el audio',
       },
-      atajos: {
-        captureHint: 'Ctrl, Alt o Win más una tecla. Esc cancela.',
-        captureFail: 'No se pudo registrar: elige otra combinación.',
-      },
       about: {
         section: 'ACERCA DE', community: 'Comunidad', dev: 'Desarrollo', donate: 'Donar', other: 'Otros',
         diag: 'Diagnóstico', releasePage: 'Abrir página del release', copyReport: 'Copiar reporte',
         updates: 'Actualizaciones', checkOpenYes: 'Buscar al abrir: SÍ', checkOpenNo: 'Buscar al abrir: NO',
-        updating: 'Actualizando…', updateNow: 'Actualizar ahora (v{version})',
+        updating: 'Actualizando…',
         currentVer: 'Versión actual: v{version}', checkNow: 'Buscar actualizaciones',
         updateRestart: 'Actualizar y reiniciar', statusIdle: 'Listo para comprobar.',
         statusChecking: 'Buscando actualizaciones…', statusUpToDate: 'Estás al día (v{version}).',
@@ -219,12 +215,12 @@ const PACK = {
   },
   en: {
     common: {
-      yes: 'YES', no: 'NO', on: 'ACTIVE', off: 'INACTIVE', muted: 'MUTED', close: 'Close',
+      yes: 'YES', no: 'NO', on: 'ACTIVE', muted: 'MUTED', close: 'Close',
       loading: 'Loading…', confirm: 'CONFIRM', ready: 'DONE', default: 'DEFAULT',
       tzAuto: 'Automatic (Windows)', settingsLoadFail: 'Could not load settings.',
-      capture: 'PRESS THE COMBO…', change: 'CHANGE', copy: 'COPY', copied: 'COPIED',
+      capture: 'PRESS THE COMBO…', change: 'CHANGE', copied: 'COPIED',
       save: 'SAVE', saved: 'SAVED', deleted: 'DELETED', author: 'Author',
-      moreProviders: 'More providers…', activeDot: ' · active', fail: 'Failed.', ok: 'Done.',
+      moreProviders: 'More providers…', activeDot: ' · active', fail: 'Failed.',
     },
     tabs: {
       model: 'Brain', agents: 'Agents', memory: 'Memory & persona', hearing: 'Hearing & voice',
@@ -294,7 +290,7 @@ const PACK = {
         tz: 'Country / time zone', city: 'City / country (weather)', cityPh: 'e.g. Madrid, Spain',
         cityEmpty: 'Empty = no weather or holidays.', startup: 'Start with Windows',
         deskShortcut: 'Desktop shortcut', userName: 'Your name',
-        timeFormat: 'Time format', time12: '12 h', time24: '24 h', gaming: 'In games',
+        timeFormat: 'Time format', gaming: 'In games',
         gamingQuiet: 'Do not disturb', gamingComment: 'Comment sometimes',
         commentFreq: 'Frequency (min–max)', minMin: 'Minimum minutes', maxMin: 'Maximum minutes',
         musicDance: 'Dance to music', comments: 'Comments', greetings: 'Greetings',
@@ -333,15 +329,11 @@ const PACK = {
         noAudio: 'No audio chosen yet.', transcriptPh: 'What the audio says (word for word)',
         refMissingWav: 'Pick the audio first', refMissingTranscript: 'Type what the audio says',
       },
-      atajos: {
-        captureHint: 'Ctrl, Alt, or Win plus a key. Esc cancels.',
-        captureFail: 'Could not register: pick another combo.',
-      },
       about: {
         section: 'ABOUT', community: 'Community', dev: 'Development', donate: 'Donate', other: 'Other',
         diag: 'Diagnostics', releasePage: 'Open release page', copyReport: 'Copy report',
         updates: 'Updates', checkOpenYes: 'Check on open: YES', checkOpenNo: 'Check on open: NO',
-        updating: 'Updating…', updateNow: 'Update now (v{version})',
+        updating: 'Updating…',
         currentVer: 'Current version: v{version}', checkNow: 'Check for updates',
         updateRestart: 'Update & Restart', statusIdle: 'Ready to check.',
         statusChecking: 'Checking for updates…', statusUpToDate: 'You are up to date (v{version}).',

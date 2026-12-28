@@ -128,15 +128,6 @@ def raise_if_disk_failure(err, hf_home) -> None:
     raise OmniVoiceUnavailable(disk_block_tag(drive_letter(hf_home))) from err
 
 
-def ensure_disk_for_omni_download(models_dir, log, hf_home, repo_id: str = OMNI_MODEL_REPO) -> None:
-    tag = check_omni_download_disk(models_dir, log, Path(hf_home) / "hub", repo_id)
-    if not tag:
-        return
-    from tts import OmniVoiceUnavailable
-
-    raise OmniVoiceUnavailable(tag)
-
-
 def check_omni_download_disk(models_dir, log, hub, repo_id: str = OMNI_MODEL_REPO) -> str | None:
     """Return a session disk-block tag when HF_HOME needs space for a first download, else None."""
     hub_path = Path(hub)

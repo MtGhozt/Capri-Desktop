@@ -6,7 +6,6 @@
 const UI = {
   es: {
     vcMessage: 'Falta Microsoft Visual C++ Redistributable (x64). Instalalo, reiniciá la PC y abrí Capri de nuevo.',
-    settingsTitle: 'Capri · Ajustes',
     voiceInstalled: 'Voz instalada',
     voiceInstall: {
       missingPython: 'Falta Python 3.11. Instalálo desde python.org (marcá “Add python.exe to PATH”) y volvé a tocar Instalar voz.',
@@ -159,7 +158,6 @@ const UI = {
   },
   en: {
     vcMessage: 'Microsoft Visual C++ Redistributable (x64) is missing. Install it, restart your PC, and open Capri again.',
-    settingsTitle: 'Capri · Settings',
     voiceInstalled: 'Voice installed',
     voiceInstall: {
       missingPython: 'Python 3.11 is missing. Install it from python.org (check “Add python.exe to PATH”) and tap Install voice again.',
