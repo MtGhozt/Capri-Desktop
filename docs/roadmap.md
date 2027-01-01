@@ -1,4 +1,4 @@
-# Capri — Roadmap (actualizado 2026-12-27)
+# Capri — Roadmap (actualizado 2027-01-01)
 
 Upstream de referencia: mochiiwuff/capri-desktop v0.4.0 (`bde7b42`). Nunca push a upstream. Desde **mochiiwuff 0.4.4 en adelante: solo ideas, nunca código** (PolyForm Noncommercial; ver la nota de licencia al final).
 
@@ -8,11 +8,11 @@ Varias ideas de velocidad, PC y juego vienen de **Capri 1.0.3** (referencia; sol
 
 Versiones publicadas y trabajo cerrado: [`../CHANGELOG.md`](../CHANGELOG.md) y el historial de git. Ya no quedan abiertos de fases anteriores: el chat al lado (0.4.2), español/inglés de punta a punta incluido interfaz y comandos directos (0.5.0), Anthropic y Grok/xAI como proveedores propios, sentir la PC con `pc-sense.js`, push-to-talk con mando (`gamepad-ptt.js`), clips sin NVIDIA vía Xbox Game Bar (Win+Alt+G), y dos pedidos en una frase (`multi-command.js`).
 
+- **v0.6.0:** reglas por app en Ajustes (mostrar/ocultar/dormir, siempre o solo maximizada, por monitor; una regla de mostrar le gana al modo juego; coinciden con el .exe y no con otro nombre); rediseño del chat al lado; vista de actualizaciones (notas antes de instalar, estado, barra de progreso, se reabre sola y limpia temporales); risa en inglés que ya no se deletrea; memoria por voz o chat; recordatorios con 10 min más; pausas de salud que se pueden apagar; limpieza de código muerto en esta versión.
 - **v0.5.2:** localización completa al inglés en interfaz, bandeja, actualizador, apps, voz y errores; resolución automática (`auto`) del idioma del sistema; refresco de notas de agente y limpieza de código muerto.
 
 ## Lo próximo
 
-- **0.6.0:** lista de apps en Ajustes (mostrar/ocultar/dormir según app activa, con conciencia por monitor) + rediseño visual del chat lateral + vista de Actualizaciones estilo Ankar (notas del release antes de instalar, estado visible, barra de progreso, `--force-run` al relanzar, limpiar `%TEMP%\capri-update`) + fix de `_LAUGH` en `voice/tts_text.py` para `ha/he` en inglés; pasada dedicada de código muerto justo después de la 0.6.0.
 - **0.7.0:** solo WhatsApp (siempre confirmando antes de enviar, apagado jugando online).
 - **0.8.0:** solo modo música al ritmo (con las animaciones existentes).
 - **AMD/Intel GPU:** sin número de versión hasta conseguir tester con AMD (Kokoro en CPU mientras tanto).
@@ -44,8 +44,6 @@ Versiones publicadas y trabajo cerrado: [`../CHANGELOG.md`](../CHANGELOG.md) y e
 - Voz local gratis para todos (ex Fase 7), varias voces de referencia.
 - Retomar respuesta tras interrupción; decir «Capri» de nuevo mientras habla sin cortar/resetear la entrada de voz.
 - **Voz con GPU AMD/Intel (idea de la comunidad):** probar DirectML (ONNX Runtime o torch-directml) empezando por Kokoro en ONNX; OmniVoice depende de CUDA y queda solo NVIDIA. ROCm en Windows todavía no es confiable. Necesita un tester con AMD. Mientras tanto, AMD usa Kokoro por CPU (el perfil automático lo recomienda).
-- **Memoria por voz/chat:** «acordate de que…», «olvidate de…», «¿qué recordás de mí?» sobre `memory.md`.
-- **Posponer recordatorios (solo ideas):** «10 min más» al sonar.
 - **Salida de audio por voz (solo ideas):** cambiar entre auriculares y parlantes por voz.
 
 ### P5 — Personalidad y diversión
@@ -56,7 +54,6 @@ Versiones publicadas y trabajo cerrado: [`../CHANGELOG.md`](../CHANGELOG.md) y e
 - **Animaciones (idea de la comunidad):** animación de música (sentada en la burbuja con audífonos); animaciones de estados de ánimo; reaccionar si la tirás muy seguido; respuesta especial al hacer clic en su cara. Sentarse en las ventanas ya existe. **En pausa hasta conseguir animador/a.**
 - **Modo zoom/acercamiento (idea de la comunidad):** no es solo agrandar a Capri: una animación nueva donde se acerca a la pantalla y molesta un poco, a modo de juego. **En pausa hasta conseguir animador/a.**
 - **Modo música:** escuchar el audio del sistema, detectar BPM y moverse al ritmo (solo escucha, sin tocar juegos).
-- **Pausas de salud (solo ideas):** avisar tras ~2 h sin 5 min reales de inactividad, nunca jugando, posponer 30 min, desactivable.
 
 ### Sin fecha, no agendado
 
