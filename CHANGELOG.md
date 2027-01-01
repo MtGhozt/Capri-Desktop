@@ -7,7 +7,7 @@
 - **Reglas por app:** en Ajustes › Comportamiento podés mostrar, ocultar o dormir según la app activa, siempre o solo maximizada, y por monitor. Una regla de mostrar le gana al modo juego.
 - **Coincidencia de apps:** las reglas ya no pierden el .exe ni coinciden con otro nombre.
 
-### Chat al lado
+### Chat lateral
 
 - **Rediseño:** translúcido, sin esquinas cortadas, nuevo ícono de enviar y sin el botón + que no hacía nada.
 
@@ -17,17 +17,17 @@
 
 ### Memoria y recordatorios
 
-- **Memoria por voz o chat:** acordate de, olvidate de, qué recordás de mí.
+- **Memoria por voz o chat:** decile «acordate de…», «olvidate de…» o «¿qué recordás de mí?».
 - **Recordatorios:** botón de 10 min más.
 
 ### Salud y voz
 
-- **Pausas de salud:** se pueden apagar.
+- **Pausas de salud:** después de unas 2 horas sin descanso, Capri te sugiere levantarte y tomar agua (nunca mientras jugás). Se pueden apagar en Ajustes › Comportamiento.
 - **Risa en inglés:** ya no se deletrea.
 
 ### Limpieza
 
-- **Código muerto:** limpieza de código muerto.
+- **Código muerto:** se quitaron textos y funciones que ya no se usaban.
 
 ## [0.5.2] - 2026-12-27
 
